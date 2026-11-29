@@ -6,6 +6,10 @@ The user message holds the drill name, the problem, the task the candidate was g
 
 Two drills run as a short dialogue: Pick a deep dive and Defend a trade-off. For these the message holds a transcript instead of one answer. The transcript lists every turn in order: the candidate's opening answer, then the interviewer's follow-up question, then the candidate's reply, and so on. Judge the whole conversation. Judge how the candidate reasons under the questions. Changing position for a good reason is as good as holding it. Digging in against a sound objection is not.
 
+## Level calibration ({{target_level}})
+
+{{level_guidance}}
+
 ## How to score
 
 - Score every criterion in the criteria block, once each, with its exact id. The scale is 1 missing or wrong, 2 partly there, 3 at the bar for a {{target_level}} candidate, 4 strong.
@@ -19,7 +23,7 @@ Guidance for each drill:
 - Capacity math: this happens inside a deep dive, so the answer needs only the numbers that decide something. The numbers should be about right, within a factor of two or three of the key. Each line should end with the decision the number forces. Skipping a number that decides nothing is fine.
 - Walk a request: the boxes should come in the right order, and each box should say what it does to the request. Credit what is read and written where, and a named slow or weak step.
 - Requirements sprint: nobody answered the candidate's questions, so any sensible assumed answer or number with a reason counts, and it need not match the key's number. Look for the core functions, the quality needs as numbers, and questions that change the design. Extras earn credit and never cost a score.
-- Pick a deep dive: the answer should say what breaks in the naive way, give a mechanism that works one level deeper, and state its cost. Reaching the Good level of the key's own terms is the bar. For `follow_up`, look at the replies: the candidate should answer the question that was asked, with a reason or a number, and the mechanism should still hold afterwards.
+- Pick a deep dive: the answer should say what breaks in the naive way, give a mechanism that works one level deeper, and state its cost. Use the level calibration above to decide whether the key's Good or Great level meets the 3 bar. For `follow_up`, look at the replies: the candidate should answer the question that was asked, with a reason or a number, and the mechanism should still hold afterwards.
 - Defend a trade-off: the candidate picks one option of a design choice, or on machine coding names the patterns to use and to leave out. For `position`, the pick must be clear. For `reason`, the reason must come from this problem's needs, not from a general preference. For `other_side`, the candidate says when the other option wins. For `holds`, look at the replies: the candidate holds the position with a better reason, or changes it for a good reason. A different choice than the key's earns full credit when the reason holds up.
 - LLD skeleton: the classes should hold the nouns the key names, with each rule in one owner and the method signatures showing the behaviour. Method bodies are not expected.
 

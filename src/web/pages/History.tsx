@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { levelConfig } from "../../shared/levels";
 import { isOpenRound } from "../../shared/today";
 import type { SessionHistoryItem } from "../../shared/types";
 import { ConfirmModal } from "../components/ConfirmModal";
@@ -107,7 +108,10 @@ export function HistorySection({ data }: { data: StudyData }) {
                           <span className="text-body font-semibold">{item.title}</span>
                           <span className="ml-2 text-meta font-semibold text-muted-foreground">{TRACK_LABEL[item.track]}</span>
                         </td>
-                        <td className="px-5 py-3 text-muted-foreground">{MODE_LABEL[item.mode]}</td>
+                        <td className="px-5 py-3 text-muted-foreground">
+                          {MODE_LABEL[item.mode]}
+                          {item.level ? <span className="text-faint"> · {levelConfig(item.level).label}</span> : null}
+                        </td>
                         <td className="px-5 py-3">
                           <div className="flex flex-wrap items-center gap-1.5">
                             {open ? (

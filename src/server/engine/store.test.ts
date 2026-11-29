@@ -126,8 +126,34 @@ describe("pause reason on load", () => {
       lldScenarios: [],
     };
     const loaded = await loadSaved({ status: "debriefed", scorecard: rawCard });
-    expect(loaded?.scorecard?.verdict).toMatchObject({ sde2: "hire", senior: "lean_no_hire", targetLevel: "SDE-2", stretchLevel: "senior" });
+    expect(loaded?.level).toBe("mid");
+    expect(loaded?.scorecard?.verdict).toMatchObject({ sde2: "hire", senior: "lean_no_hire", targetLevel: "Mid-level", stretchLevel: "Senior" });
     expect(store.history()[0]?.verdict).toBe("hire");
+    expect(store.history()[0]?.level).toBe("mid");
+  });
+
+  it("normalizes unknown saved levels, replaces blank verdict labels, and keeps Junior without a lower call", async () => {
+    const blankCard = {
+      verdict: { sde2: "hire", senior: "no_hire", targetLevel: "  ", stretchLevel: "", confidence: "high", summary: "Good." },
+      dimensions: [],
+      steps: [],
+      strengths: [],
+      gaps: [],
+      timeline: [],
+      practiceTask: "t",
+      trackerMark: "[x]",
+      trackerMarkReason: "r",
+      lldScenarios: [],
+    };
+    const unknown = await loadSaved({ level: "bogus" as never, status: "debriefed", scorecard: blankCard });
+    expect(unknown?.level).toBe("mid");
+    expect(unknown?.scorecard?.verdict).toMatchObject({ targetLevel: "Mid-level", stretchLevel: "Senior" });
+
+    const junior = await loadSaved({ level: "junior", status: "debriefed", scorecard: blankCard });
+    expect(junior?.level).toBe("junior");
+    expect(junior?.scorecard?.verdict).toMatchObject({ targetLevel: "Junior", stretchLevel: "Mid-level" });
+    expect(junior?.scorecard?.verdict.below).toBeUndefined();
+    expect(junior?.scorecard?.verdict.belowLevel).toBeUndefined();
   });
 });
 

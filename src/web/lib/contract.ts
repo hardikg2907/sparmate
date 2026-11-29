@@ -1,3 +1,4 @@
+import { DEFAULT_LEVEL } from "../../shared/levels";
 import type { LIMITS } from "../../shared/protocol";
 import type { Settings } from "../../shared/types";
 import { DEFAULT_DSA_GOAL, DEFAULT_WEEKLY_PLAN } from "../../shared/week";
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5", coach: "claude-opus-5-5", scribe: "claude-opus-5-5", grader: "claude-sonnet-5-5" },
   effort: { interviewer: "low", judge: "high", coach: "medium", scribe: "medium", grader: "medium" },
   durations: { hld: 45, lld: 120 },
+  level: DEFAULT_LEVEL,
   theme: "dark",
   weeklyPlan: [...DEFAULT_WEEKLY_PLAN],
   dsaWeeklyGoal: DEFAULT_DSA_GOAL,

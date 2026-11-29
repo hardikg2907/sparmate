@@ -142,24 +142,18 @@ The study folder is yours. The app reads it and writes to it only in the ways li
 | `TRACKER.md`  | Your plan and progress. Each problem has a mark: `[ ]` not started, `[~]` taught but not yet recalled, `[x]` solved at the bar.                                                       |
 | `REVIEW.md`   | Recall questions. The app adds new ones after a round, and the coach re-tests old ones.                                                                                               |
 | `TEACHING.md` | The rules the coach follows when it teaches you. Edit it to change how you are taught.                                                                                                |
-| `ABOUT_ME.md` | Your profile. It sets the bar for every round.                                                                                                                                        |
+| `ABOUT_ME.md` | Your personal background (stack, C++ subset, strengths, areas to probe).                                                                                                              |
 | `notes/`      | What you have learnt, one file per topic.                                                                                                                                             |
 | `lld/`        | Your C++ attempts, as `lld/<problem>/attempt-<date>.cpp`. You can edit them in any editor and the page picks up the change.                                                           |
 | `rounds/`     | Session transcripts, boards, scores, settings, the drill schedule (`drills.json`) and every drill attempt (`drill-attempts/`), and the usage ledger. The app writes here as you work. |
 
 **The app writes study files only when you click Save.** That covers `TRACKER.md`, `REVIEW.md` and `notes/`. It also refuses to write if a file changed after it drafted the edit. The two exceptions are `rounds/` (round data) and the new `.cpp` file that an LLD round creates.
 
-### Set your target in `ABOUT_ME.md`
+### Target level and `ABOUT_ME.md`
 
-One line sets the bar:
+Pick your target level in **Settings**: **Junior**, **Mid-level** (default), **Senior**, or **Staff+**. That setting calibrates how the interviewer probes, how guided step checks and rubrics judge you, and how the coach and drills work.
 
-```
-Target: SDE-2; stretch: senior; company: Series A to C startup
-```
-
-`stretch` is the level above your target, and `company` is the kind of employer. Each part is optional. A missing part keeps its default, which is the value shown above. The judge scores you against the target level.
-
-The rest of the file is free text. You can list stacks you know well, for example Postgres, Kafka and Kubernetes. The coach then uses them as a bridge when it explains a new idea. The comparison is never the main lesson. Keep this file short and factual.
+`ABOUT_ME.md` is optional free text for personal context. You can list stacks you know well, for example Postgres, Kafka and Kubernetes. The coach then uses them as a bridge when it explains a new idea. The comparison is never the main lesson. Keep this file short and factual.
 
 ## A round, step by step
 
@@ -168,7 +162,7 @@ The rest of the file is free text. You can list stacks you know well, for exampl
 3. **Work through the steps.** The step bar shows where you are. Click a step to move there.
    - **HLD:** draw on the whiteboard with the component palette and talk in the chat, typed or spoken. Each step has its own frame, and the frame comes into view when the step changes. "What the interviewer sees" shows how your diagram reads as text, so you can fix an unlabelled box or a loose arrow.
    - **LLD:** write C++ in the editor and press Run. Autocomplete is off on purpose. The file also lives in your study folder.
-4. **Step checks.** A fast checker reads your work when you leave a step and when the round ends. In guided mode you can also press "Check this step". The guide then says "Passed" or "Not yet" with the one thing missing. After two "Not yet" checks on a step it says only how many things are still open, and "Hint" gives a nudge toward the next one (a machine coding build step still names the cause of a failing compile or run). The checklist waits for the debrief. A step passes only when the checker finds at least half of its checklist in your chat, the step's frame or your written answer (one item for Deep dives, both for the machine coding Extension), so a pass rests on the same work the debrief reads. When the checker cannot read the step, the guide decides alone. Interview mode shows none of this until the debrief.
+4. **Step checks.** A fast checker reads your work when you leave a step and when the round ends. In guided mode you can also press "Check this step". The guide then says "Passed" or "Not yet" with the one thing missing. After a level-dependent number of "Not yet" checks on a step (3 for Junior, 2 for Mid-level and Senior, 1 for Staff+) it says only how many things are still open, and "Hint" gives a nudge toward the next one (a machine coding build step still names the cause of a failing compile or run). The checklist waits for the debrief. A step passes only when the checker finds enough of its checklist in your chat, the step's frame or your written answer (from half at Junior and Mid-level up to three-quarters at Staff+; one item for Deep dives, both for the machine coding Extension), so a pass rests on the same work the debrief reads. When the checker cannot read the step, the guide decides alone. Interview mode shows none of this until the debrief.
 5. **Pause or end.** Pause when you must step away. A round also pauses about a minute after you close its tab. "Discard round" deletes a round that has no debrief. "End interview" ends the round and starts the debrief.
 6. **Debrief.** You get the verdict at your target and stretch levels, a score for each dimension with your own words quoted, and the gaps in order. You also get the time for each phase and each step's frame with what held and what is missing. For LLD, the tester's scenario results run against your code. "Reference answer" opens the model design.
 7. **Coach.** The chat on the right teaches the gaps one at a time. Push back if a score looks wrong.

@@ -1,4 +1,5 @@
 import { candidateOwnText } from "../../shared/blocks";
+import { levelConfig, type LevelId } from "../../shared/levels";
 import type { Problem } from "../../shared/problem";
 import { MAX_GAPS, type Scorecard, type Session } from "../../shared/types";
 import { formatStamp, roundTimeMs } from "./clock";
@@ -303,7 +304,10 @@ export function mostSevereGaps<G extends { severity: keyof typeof SEVERITY_RANK 
  * Rules the engine owns regardless of what the judge wrote. Hint caps are not applied: a hint carries free text and
  * no dimension, so which score it caps is a judgement the judge makes.
  */
-export function enforceRules(card: JudgedCard, ctx: { mode: Session["mode"]; track: Session["track"]; tester: TesterOutput | null; belowLevel?: string }): JudgedCard {
+export function enforceRules(
+  card: JudgedCard,
+  ctx: { mode: Session["mode"]; track: Session["track"]; tester: TesterOutput | null; level?: LevelId; belowLevel?: string | null },
+): JudgedCard {
   const out: JudgedCard = { ...card };
   // Scenario results come from the tester alone; without one, a judge's own list would be unchecked model text.
   if (ctx.track === "lld") out.lldScenarios = ctx.tester ? ctx.tester.scenarios.map((s) => ({ ...s })) : [];
@@ -316,10 +320,25 @@ export function enforceRules(card: JudgedCard, ctx: { mode: Session["mode"]; tra
   const verdicts = verdictsFor(ctx.track, card.dimensions);
   const confidence = ctx.mode === "guided" && card.verdict.confidence === "high" ? "medium" : card.verdict.confidence;
   out.verdict = { ...card.verdict, ...(verdicts ?? {}), confidence };
-  // Without a full set of scores the judge's own lower call stands, but passing the target always passes the level under it.
-  if (verdicts === null && passes(out.verdict.sde2)) out.verdict.below = "strong_hire";
-  // An older prompt or a model slip can leave the name out; the lower call is useless without it.
-  if (out.verdict.below !== undefined && out.verdict.belowLevel === undefined && ctx.belowLevel !== undefined) out.verdict.belowLevel = ctx.belowLevel;
+
+  const cfg = ctx.level !== undefined ? levelConfig(ctx.level) : null;
+  if (cfg) {
+    // Fixed level labels come from the session's level config, never from unchecked model text.
+    out.verdict.targetLevel = cfg.targetLabel;
+    out.verdict.stretchLevel = cfg.stretchLabel;
+  }
+  const resolvedBelow = cfg ? cfg.belowLabel : ctx.belowLevel;
+  // Junior has no tier below it, so drop any lower-level call the judge emitted.
+  if (resolvedBelow === null) {
+    delete out.verdict.below;
+    delete out.verdict.belowLevel;
+  } else {
+    // Without a full set of scores the judge's own lower call stands, but passing the target always passes the level under it.
+    if (verdicts === null && passes(out.verdict.sde2)) out.verdict.below = "strong_hire";
+    if (out.verdict.below !== undefined && resolvedBelow !== undefined) {
+      if (cfg || !out.verdict.belowLevel?.trim()) out.verdict.belowLevel = resolvedBelow;
+    }
+  }
 
   if (out.trackerMark === "[x]") {
     const reasons: string[] = [];

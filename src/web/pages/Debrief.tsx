@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { AnchorTarget } from "../../shared/blocks";
 import { stepOfElement } from "../../shared/graph/frames";
+import { levelConfig } from "../../shared/levels";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { ApiError, api } from "../backend";
 import { findStepFrame } from "../board/stepFrames";
@@ -154,7 +155,8 @@ export function DebriefView({ ctl, session, theme, boardImageUrl }: DebriefViewP
             {session.title}
           </h1>
           <span className="hidden shrink-0 text-ui text-muted-foreground sm:inline" title={TRACK_TITLE[session.track]}>
-            {TRACK_LABEL[session.track]} {MODE_LABEL[session.mode].toLowerCase()}, {formatDate(session.createdAt)}
+            {TRACK_LABEL[session.track]} {MODE_LABEL[session.mode].toLowerCase()}
+            {session.level ? ` · ${levelConfig(session.level).label}` : ""}, {formatDate(session.createdAt)}
             {roundMs !== null ? `, ${debriefClockText(session.mode, roundMs, session.clock.durationMs)}` : ""}
           </span>
           {session.status === "debriefed" ? null : (
@@ -389,8 +391,8 @@ function ScorecardBody({
 
   return (
     <>
-      <VerdictCard scorecard={scorecard} />
-      <ScoreRow scorecard={scorecard} onEvidence={openEvidence} />
+      <VerdictCard scorecard={scorecard} level={session.level} />
+      <ScoreRow scorecard={scorecard} level={session.level} onEvidence={openEvidence} />
       <div className="space-y-2">
         <NextStep next={next} busy={practising !== null || starting} canSend={canSend} onAct={act} />
         <GapProgressLine counts={counts} states={gaps.map((gap) => gapState(marks.get(gap.title)))} />

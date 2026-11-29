@@ -8,6 +8,7 @@ import { deriveChecklist } from "../../shared/checklist";
 import { gapDividerText, gapForTeachMessage } from "../../shared/gaps";
 import { frameEvidence, pinTargets, pinTargetsText, stepFrames, withFrameMembership } from "../../shared/graph/frames";
 import { graphToText, sceneToGraph } from "../../shared/graph/sceneToGraph";
+import { levelConfig } from "../../shared/levels";
 import { lintProse } from "../../shared/lint";
 import { isPhaseOf, phasePlan, phasesFor, type PhaseDef } from "../../shared/phases";
 import type { Problem } from "../../shared/problem";
@@ -113,7 +114,6 @@ import { computeReadiness } from "./readiness";
 import {
   checksCountOnly,
   emptyStepRefusalText,
-  NAMED_CHECKS,
   openCountPhrase,
   openCountText,
   parseStepVerdict,
@@ -1500,8 +1500,9 @@ export class SessionRuntime {
         const phase = this.phases.find((p) => p.id === phaseId);
         const label = phase?.label ?? phaseId;
         const written = (this.session.stepNotes[phaseId] ?? "").trim();
+        const checks = this.levelCfg().namedChecks;
         const ifNotYet = this.countsOnly(phaseId)
-          ? `This step already had ${NAMED_CHECKS} "Not yet" checks, so this check names nothing. If it does not pass, do not say what is missing, in the reply or in the gap: say that ${openCountPhrase(this.openCount(phaseId))} still open, and that pressing Hint gives a nudge toward the next one. Pin nothing in this reply.`
+          ? `This step already had ${checks} "Not yet" ${checks === 1 ? "check" : "checks"}, so this check names nothing. If it does not pass, do not say what is missing, in the reply or in the gap: say that ${openCountPhrase(this.openCount(phaseId))} still open, and that pressing Hint gives a nudge toward the next one. Pin nothing in this reply.`
           : "If it does not pass, name the one most important gap, as a missing question or a missing decision and not its answer.";
         const body = [
           `The candidate pressed "Check this step" for the step "${label}"${phase ? ` (goal: ${phase.goal})` : ""}. Give feedback on this step only. Call step_verdict once for this step (phase "${phaseId}") before you write the verdict, and call it again with "not_yet" if the app refuses a pass. Then write one thing that holds and the verdict. ${ifNotYet}`,
@@ -1618,7 +1619,7 @@ export class SessionRuntime {
 
   private passRuleText(phase: string): string {
     const items = this.session.checklist[phase] ?? [];
-    const need = passNeed(this.phases.find((p) => p.id === phase) ?? {}, items.length);
+    const need = passNeed(this.phases.find((p) => p.id === phase) ?? {}, items.length, this.levelCfg().passFloor);
     return `The server refuses a pass while fewer than ${need} of these ${items.length} items are covered. That is a floor, not the bar: pass only when the step meets the level bar. If he covered more than the reading shows, call recheck_step before you decide.`;
   }
 
@@ -1738,6 +1739,10 @@ export class SessionRuntime {
     await this.endRound("interviewer");
   }
 
+  private levelCfg() {
+    return levelConfig(this.session.level);
+  }
+
   private async baseVars() {
     return commonVars({
       date: localDate(),
@@ -1746,6 +1751,7 @@ export class SessionRuntime {
       mode: this.session.mode,
       durationMin: this.durationMin,
       candidateProfile: await this.deps.prompts.candidateProfile(),
+      level: this.levelCfg().id,
     });
   }
 
@@ -2007,7 +2013,7 @@ export class SessionRuntime {
     else if (run.lastKey !== evidenceKey(built.evidence)) await settleWithin(this.checkStep(phase), RECHECK_WAIT_MS);
     if (this.disposed || (this.session.status !== "live" && this.session.status !== "paused")) return notLive;
     if (run.done === before && run.lastKey !== evidenceKey(built.evidence)) return null;
-    const result = passCheck(def ?? {}, this.session.checklist[phase] ?? [], this.session.stepChecks[phase]);
+    const result = passCheck(def ?? {}, this.session.checklist[phase] ?? [], this.session.stepChecks[phase], this.levelCfg().passFloor);
     return result.ok ? null : passRefusalText(label, result);
   }
 
@@ -2410,7 +2416,7 @@ export class SessionRuntime {
           this.log.warn(`Second judge pass failed in session ${s.id}; keeping the first`, err);
         }
       }
-      const ruled = enforceRules(card, { mode: s.mode, track: s.track, tester, belowLevel: (await this.baseVars()).below_level });
+      const ruled = enforceRules(card, { mode: s.mode, track: s.track, tester, level: this.levelCfg().id });
       const scorecard: Scorecard = {
         ...ruled,
         ...(s.mode === "guided" ? { readiness: computeReadiness(s, this.plan) } : {}),
@@ -2520,7 +2526,15 @@ export class SessionRuntime {
               rubric: await this.deps.prompts.rubric(s.track),
             }),
           tools,
-          fake: { problem: this.problem, track: s.track, mode: s.mode, candidateLines: candidateLines(s), tester, pinTargets: () => pinTargets(this.boardElements) },
+          fake: {
+            problem: this.problem,
+            track: s.track,
+            mode: s.mode,
+            level: this.levelCfg().id,
+            candidateLines: candidateLines(s),
+            tester,
+            pinTargets: () => pinTargets(this.boardElements),
+          },
           usage: { sessionId: s.id, problemId: s.problemId, track: s.track, mode: s.mode },
           turn: {
             text: judgeMessage(input, note),

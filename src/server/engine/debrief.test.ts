@@ -370,10 +370,10 @@ describe("verdict and confidence rules", () => {
         mode: "interview",
         track,
         tester: track === "lld" ? goodTester : null,
-        belowLevel: "SDE-1",
+        belowLevel: "Junior",
       }).verdict;
     // Passing the target always passes the level under it.
-    expect(below(HLD_IDS, { depth: 2, communication: 2 }, "hld")).toMatchObject({ sde2: "hire", below: "strong_hire", belowLevel: "SDE-1" });
+    expect(below(HLD_IDS, { depth: 2, communication: 2 }, "hld")).toMatchObject({ sde2: "hire", below: "strong_hire", belowLevel: "Junior" });
     expect(below(HLD_IDS, { depth: 1 }, "hld")).toMatchObject({ sde2: "lean_no_hire", below: "hire" });
     expect(below(HLD_IDS, { design: 3, navigation: 2, depth: 3 }, "hld", 2)).toMatchObject({ below: "hire" });
     expect(below(HLD_IDS, { design: 2 }, "hld", 3)).toMatchObject({ below: "lean_no_hire" });
@@ -387,14 +387,36 @@ describe("verdict and confidence rules", () => {
   });
 
   it("keeps the judge's lower-level call when a score is missing, raised when the target passes", () => {
-    const ctx = { mode: "interview" as const, track: "hld" as const, tester: null, belowLevel: "SDE-1" };
+    const ctx = { mode: "interview" as const, track: "hld" as const, tester: null, belowLevel: "Junior" };
     const dimensions = scored(["navigation", "design"], {});
     const kept = enforceRules(card({ dimensions, verdict: { sde2: "lean_no_hire", senior: "no_hire", below: "hire", confidence: "low", summary: "s" } }), ctx).verdict;
-    expect(kept).toMatchObject({ below: "hire", belowLevel: "SDE-1" });
+    expect(kept).toMatchObject({ below: "hire", belowLevel: "Junior" });
     const raised = enforceRules(card({ dimensions, verdict: { sde2: "hire", senior: "no_hire", below: "no_hire", confidence: "low", summary: "s" } }), ctx).verdict;
     expect(raised.below).toBe("strong_hire");
     const none = enforceRules(card({ dimensions, verdict: { sde2: "lean_no_hire", senior: "no_hire", confidence: "low", summary: "s" } }), ctx).verdict;
     expect(none.below).toBeUndefined();
+  });
+
+  it("authoritatively stamps level labels when level is passed and drops below for Junior", () => {
+    const senior = enforceRules(
+      card({
+        dimensions: scored(HLD_IDS, { depth: 2 }),
+        verdict: { sde2: "hire", senior: "no_hire", below: "strong_hire", targetLevel: "", stretchLevel: "wrong", belowLevel: "SDE-1", confidence: "high", summary: "s" },
+      }),
+      { mode: "interview", track: "hld", tester: null, level: "senior" },
+    ).verdict;
+    expect(senior).toMatchObject({ targetLevel: "Senior", stretchLevel: "Staff+", belowLevel: "Mid-level", below: "strong_hire" });
+
+    const junior = enforceRules(
+      card({
+        dimensions: scored(HLD_IDS, { depth: 2 }),
+        verdict: { sde2: "hire", senior: "no_hire", below: "strong_hire", belowLevel: "Intern", confidence: "high", summary: "s" },
+      }),
+      { mode: "interview", track: "hld", tester: null, level: "junior" },
+    ).verdict;
+    expect(junior).toMatchObject({ targetLevel: "Junior", stretchLevel: "Mid-level", sde2: "hire" });
+    expect(junior.below).toBeUndefined();
+    expect(junior.belowLevel).toBeUndefined();
   });
 
   it("leaves the verdict alone when a required dimension is missing", () => {

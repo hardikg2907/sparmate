@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DrillType } from "../../shared/drills";
+import type { LevelId } from "../../shared/levels";
 import type { Mode, PhaseDef, Track } from "../../shared/phases";
 import type { Problem } from "../../shared/problem";
 import type { PinTarget } from "../../shared/graph/frames";
@@ -99,6 +100,7 @@ export interface FakeFacts {
   phases?: readonly PhaseDef[];
   track?: Track;
   mode?: Mode;
+  level?: LevelId;
   session?: () => Readonly<Session>;
   candidateLines?: string[];
   dimensionIds?: string[];

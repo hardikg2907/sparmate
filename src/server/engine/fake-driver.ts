@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { DRILL_RUBRIC } from "../../shared/drills";
+import { levelConfig } from "../../shared/levels";
 import type { PhaseDef } from "../../shared/phases";
 import type { BookkeepingOp, Scorecard } from "../../shared/types";
 import type { GraderOutput } from "./drill-grader";
@@ -296,12 +297,14 @@ function fakeScorecard(facts: FakeFacts): Scorecard {
     if (!line) return null;
     return line.split(/\s+/).slice(0, 8).join(" ");
   };
+  const cfg = levelConfig(facts.level);
   return {
     verdict: {
       sde2: "lean_no_hire",
       senior: "no_hire",
-      below: "hire",
-      belowLevel: "SDE-1",
+      ...(cfg.belowLabel !== null ? { below: "hire" as const, belowLevel: cfg.belowLabel } : {}),
+      targetLevel: cfg.targetLabel,
+      stretchLevel: cfg.stretchLabel,
       confidence: "medium",
       summary: "The round covered the opening steps with clear requirements. The design stopped before the deep dives. The numbers did not yet drive the choices.",
     },

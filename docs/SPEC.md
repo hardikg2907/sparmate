@@ -218,8 +218,9 @@ Tool definitions (zod input schemas, every input validated, size-capped):
   round. For `not_yet`, `gap` is required: control characters and line breaks become spaces, it is trimmed, and it must
   be 1 to 200 characters of plain text; for `pass`, `gap` is dropped. It is stored in `Session.stepVerdicts[phase]` as
   `{ verdict, gap?, at, misses? }` (`at` is round time in ms; `misses` counts the step's `not_yet` calls, and a
-  session saved without it counts a held `not_yet` as one) and the session state is broadcast. After a step's second
-  `not_yet` its checks give only a count (`checksCountOnly`), whether he pressed "Check this step" or asked in the
+  session saved without it counts a held `not_yet` as one) and the session state is broadcast. After the session level's
+  named-check limit (`namedChecks` in `src/shared/levels.ts`: 3 for Junior, 2 for Mid-level and Senior, 1 for Staff+)
+  its checks give only a count (`checksCountOnly`), whether he pressed "Check this step" or asked in the
   chat: the request and the `steps:` line ("checks give only a count: Requirements") tell the guide to name nothing
   that is missing, a guide `pin_note` on an element of a counted step (or, outside every frame, while the current step is counted) is refused, and the server stores the gap as
   `openCountText` ("3 things are still open. Press Hint for a nudge toward the next one."), whatever gap the guide
@@ -235,7 +236,7 @@ Tool definitions (zod input schemas, every input validated, size-capped):
   that is already running, else runs one only when the evidence changed since the last finished reading, and waits at
   most 60 s), then counts the items read as `covered`. An edit he makes while the checker reads does not void the
   reading that just finished.
-  A pass needs at least half of the step's items, rounded up and at least one (`passNeed`); Deep dives needs one,
+  A pass needs at least the session level's share of the step's items (`passFloor` in `src/shared/levels.ts`: 50% for Junior and Mid-level, 65% for Senior, 75% for Staff+), rounded up and clamped to `[1, total]` (`passNeed`); Deep dives needs one,
   because its level bar asks for one deep dive done properly, and Extension needs both of its items, because it is
   done only when the demo runs after the change. A partial item does not count. A step he has said, drawn and
   written nothing for is refused, and so is a pass after the round ended. Too few covered items refuse the pass with an
@@ -278,7 +279,7 @@ gap and quoting the judge's "what good looks like", so the guide steers every st
 known it also names that step and says the gap counts as practised when that step passes with no "I'm stuck" on it.
 
 Common variables: `date` (YYYY-MM-DD), `problem_title`, `track` ("hld"/"lld"), `mode`, `duration_min`,
-`candidate_profile` (read from `<studyRoot>/ABOUT_ME.md` when present, else `content/candidate.md`). The bar comes from one line of that profile, `Target: SDE-2; stretch: senior; company: Series A to C startup`, read by `src/shared/target.ts`. Each part is optional and defaults to the value shown; the line is matched only as `Target:` at the start of a line, so other wording never changes the bar. It fills `target_level`, `stretch_level` and `target_company`, and the same variables fill the rubric text before it enters a prompt. The page never names a fixed level: it says "target level" and "stretch level" (the Library result badge reads "Result at your target level", and the top score word is "Stretch signal"). The judge copies the two level names into `verdict.targetLevel` and `verdict.stretchLevel`, and the debrief shows them; the stored verdict keys stay `sde2` (the target level call) and `senior` (the stretch level call). `problem_brief` is the problem file body.
+`candidate_profile` (read from `<studyRoot>/ABOUT_ME.md` when present, else `content/candidate.example.md`). The bar comes from `settings.level` (`junior`, `mid`, `senior`, `staff`, defaulting to `mid`, defined in `src/shared/levels.ts`) and is snapshotted on each `Session` at round start. Each level sets `target_level`, `stretch_level`, `below_level` (empty for Junior), role-specific calibration blocks loaded from `content/levels/<level>.md`, and deterministic guided-mode rules (`namedChecks` and `passFloor`). The same level calibration fills the rubric text before it enters a prompt. The page never names a fixed level: it says "target level" and "stretch level" (the Library result badge reads "Result at your target level", and the top score word is "Stretch signal"). The judge copies the level names into `verdict.targetLevel`, `verdict.stretchLevel` and (when present) `verdict.belowLevel`, and the debrief shows them; the stored verdict keys stay `sde2` (the target level call), `senior` (the stretch level call) and `below` (optional, omitted for Junior). `problem_brief` is the problem file body.
 `teaching_md` is the study root's `TEACHING.md`, read fresh at role start. `rubric` is
 `content/rubrics/<track>.md`. `phase_plan` is one line per phase: `- <label>: about <n> min — <goal>`.
 
