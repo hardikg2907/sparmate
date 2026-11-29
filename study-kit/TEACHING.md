@@ -9,7 +9,7 @@
 | **Name** | |
 | **Experience** | e.g. two years backend |
 | **Day-to-day stack** | languages, database, queue, cloud, anything they run in production |
-| **Target role** | the `Target:` line in `ABOUT_ME.md` sets the level, the stretch level, the level below and the company type |
+| **Target role** | configured in Settings (Junior, Mid-level, Senior, or Staff+) |
 | **LLD language** | the language they will write code in for Track B |
 | **Known strong areas** | where they already have real depth |
 | **Known weak areas** | if they already know |
@@ -293,7 +293,7 @@ Either way, write each accepted item into `TRACKER.md` as a sub-bullet under the
 
 ## 10. Interview mode, and the target bar
 
-They are targeting the level on the `Target:` line of the profile. This section describes the default bar, **SDE-2 with senior as the stretch**, so they are not being measured against a junior and not against a staff engineer. For another target, move the expectations below up or down one level and keep the same habits. That bar is specific, and it changes what you emphasise.
+They are targeting the level configured in Settings. This section describes the default bar, **Mid-level with Senior as the stretch**, so they are not being measured against a junior and not against a staff engineer. For another target, follow the level calibration provided with the session and keep the same habits. That bar is specific, and it changes what you emphasise.
 
 **What is expected at this level. Push them on all of it.**
 

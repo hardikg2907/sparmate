@@ -120,6 +120,15 @@ describe("passCheck", () => {
     expect(passCheck({}, items, { status: "failed", checkedAt: null, usedImage: false, items: {} })).toEqual({ ok: true });
   });
 
+  it("scales the checklist pass floor for higher levels while preserving one/all steps", () => {
+    expect(passNeed({}, 5, 0.5)).toBe(3);
+    expect(passNeed({}, 5, 0.65)).toBe(4);
+    expect(passNeed({}, 4, 0.75)).toBe(3);
+    expect(passNeed({ passNeeds: "one" }, 5, 0.75)).toBe(1);
+    expect(passNeed({ passNeeds: "all" }, 2, 0.5)).toBe(2);
+    expect(passCheck({}, items, reading({ a: "covered", b: "covered", c: "covered" }), 0.65)).toMatchObject({ ok: false, need: 4 });
+  });
+
   it("tells the guide to name one open item and never to mention the reading", () => {
     const out = passCheck({}, items, reading({ a: "covered" }));
     if (out.ok) throw new Error("expected a refusal");
@@ -176,5 +185,14 @@ describe("repeated checks", () => {
     expect(checksCountOnly({ track: "lld", mode: "guided" }, "entities", twice)).toBe(true);
     for (const phase of ["skeleton", "thin_slice", "fill_out", "extend"]) expect(checksCountOnly({ track: "lld", mode: "guided" }, phase, twice)).toBe(false);
     expect(checksCountOnly({ track: "hld", mode: "interview" }, "requirements", twice)).toBe(false);
+  });
+
+  it("applies level-specific named-check limits in guided mode", () => {
+    const once = { verdict: "not_yet" as const, gap: "x", at: 1, misses: 1 };
+    const twice = { verdict: "not_yet" as const, gap: "x", at: 1, misses: 2 };
+    const thrice = { verdict: "not_yet" as const, gap: "x", at: 1, misses: 3 };
+    expect(checksCountOnly({ track: "hld", mode: "guided", level: "junior" }, "requirements", twice)).toBe(false);
+    expect(checksCountOnly({ track: "hld", mode: "guided", level: "junior" }, "requirements", thrice)).toBe(true);
+    expect(checksCountOnly({ track: "hld", mode: "guided", level: "staff" }, "requirements", once)).toBe(true);
   });
 });

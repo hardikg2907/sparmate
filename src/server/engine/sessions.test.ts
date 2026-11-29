@@ -177,3 +177,18 @@ describe("a gap practised by two gap rounds", () => {
     expect(rt!.session.gapPractice?.[focus.title]).toBeUndefined();
   });
 });
+
+describe("session target level snapshotting", () => {
+  it("snapshots settings.level at creation and keeps it when settings change later", async () => {
+    const current = stack.settings.get();
+    await stack.settings.save({ ...current, level: "senior" });
+    const id = await stack.manager.create({ problemId: "c2-url-shortener", mode: "interview" });
+    expect((await stack.manager.session(id))?.level).toBe("senior");
+    expect(stack.manager.history().find((h) => h.id === id)?.level).toBe("senior");
+
+    await stack.settings.save({ ...current, level: "junior" });
+    expect((await stack.manager.session(id))?.level).toBe("senior");
+    const onDisk = JSON.parse(await readFile(join(stack.store.dir(id), "session.json"), "utf8")) as Session;
+    expect(onDisk.level).toBe("senior");
+  });
+});

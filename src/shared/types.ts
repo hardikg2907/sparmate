@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ChatBlock } from "./blocks";
+import { DEFAULT_LEVEL, LEVEL_IDS, type LevelId } from "./levels";
 import type { Mode, Track } from "./phases";
 import { DrillTypeSchema, type DrillType } from "./drills";
 import { LIMITS } from "./protocol";
@@ -33,6 +34,8 @@ export const SettingsSchema = z.strictObject({
     hld: z.union([z.literal(45), z.literal(60)]),
     lld: z.union([z.literal(90), z.literal(120)]),
   }),
+  /** The career bar the interviewer, guide, judge, coach and drills calibrate against. */
+  level: z.enum(LEVEL_IDS).default(DEFAULT_LEVEL),
   theme: z.enum(["light", "dark"]),
   // The three below arrived after the first settings files, so a file without them loads with these defaults.
   weeklyPlan: z
@@ -53,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5", coach: "claude-opus-5-5", scribe: "claude-opus-5-5", grader: "claude-sonnet-5-5" },
   effort: { interviewer: "low", judge: "high", coach: "medium", scribe: "medium", grader: "medium" },
   durations: { hld: 45, lld: 120 },
+  level: DEFAULT_LEVEL,
   theme: "dark",
   weeklyPlan: [...DEFAULT_WEEKLY_PLAN],
   dsaWeeklyGoal: DEFAULT_DSA_GOAL,
@@ -222,6 +226,8 @@ export interface Session {
   title: string;
   track: Track;
   mode: Mode;
+  /** The target level snapshotted when the round started. Older saved sessions load with the default level. */
+  level?: LevelId;
   custom: boolean;
   createdAt: string;
   durationMs: number;
@@ -310,6 +316,7 @@ export interface SessionHistoryItem {
   title: string;
   track: Track;
   mode: Mode;
+  level?: LevelId;
   createdAt: string;
   /** When the round ended. Absent while it is open and for summaries saved before this existed. */
   endedAt?: string;

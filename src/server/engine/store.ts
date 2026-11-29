@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, realpath, rm, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { levelConfig } from "../../shared/levels";
 import { withCurrentPlan } from "../../shared/phases";
 import { notesWereSaved } from "../../shared/studyNotes";
-import { DEFAULT_TARGET } from "../../shared/target";
 import type { Proposal, Session, SessionHistoryItem } from "../../shared/types";
 import { resolveInside } from "../study/files";
 import { writeFileAtomic } from "./fsutil";
@@ -70,6 +70,7 @@ export function summarize(s: Session): SessionSummary {
     title: s.title,
     track: s.track,
     mode: s.mode,
+    ...(s.level ? { level: s.level } : {}),
     createdAt: s.createdAt,
     ...(s.endedAt ? { endedAt: s.endedAt } : {}),
     status: s.status,
@@ -103,11 +104,16 @@ function withDefaults(s: Session): Session {
   s.focus ??= null;
   s.gapProgress ??= {};
   s.studyNotes ??= null;
+  const cfg = levelConfig(s.level);
+  s.level = cfg.id;
   if (s.scorecard && !s.scorecard.steps) s.scorecard.steps = [];
   // Rounds judged before the level was a setting were judged at the default bar.
   if (s.scorecard) {
-    s.scorecard.verdict.targetLevel ??= DEFAULT_TARGET.level;
-    s.scorecard.verdict.stretchLevel ??= DEFAULT_TARGET.stretch;
+    if (!s.scorecard.verdict.targetLevel?.trim()) s.scorecard.verdict.targetLevel = cfg.targetLabel;
+    if (!s.scorecard.verdict.stretchLevel?.trim()) s.scorecard.verdict.stretchLevel = cfg.stretchLabel;
+    if (s.scorecard.verdict.below !== undefined && !s.scorecard.verdict.belowLevel?.trim() && cfg.belowLabel !== null) {
+      s.scorecard.verdict.belowLevel = cfg.belowLabel;
+    }
   }
   return s;
 }

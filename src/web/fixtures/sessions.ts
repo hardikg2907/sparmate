@@ -211,6 +211,7 @@ export function buildSession(o: BuildOptions): PublicSession {
     title: o.title,
     track: o.track,
     mode: o.mode,
+    level: "mid",
     custom: false,
     createdAt: startedAt,
     durationMs: o.durationMin * MIN,

@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, SettingsSchema } from "./types";
 import { DEFAULT_WEEKLY_PLAN, planIndex, weekStart } from "./week";
 
-const { weeklyPlan: _plan, dsaWeeklyGoal: _goal, ...OLD_FILE } = DEFAULT_SETTINGS;
+const { weeklyPlan: _plan, dsaWeeklyGoal: _goal, level: _level, ...OLD_FILE } = DEFAULT_SETTINGS;
 
 describe("settings schema", () => {
-  it("loads a file saved before the weekly plan existed and fills the defaults", () => {
+  it("loads a file saved before newer settings existed and fills the defaults", () => {
     const parsed = SettingsSchema.parse(OLD_FILE);
     expect(parsed.weeklyPlan).toEqual(["dsa", "hld", "dsa", "hld", "dsa", "lld", "redo"]);
     expect(parsed.dsaWeeklyGoal).toBe(3);
+    expect(parsed.level).toBe("mid");
     expect(parsed.leetcodeUsername).toBeUndefined();
   });
 
@@ -19,12 +20,22 @@ describe("settings schema", () => {
     expect(DEFAULT_WEEKLY_PLAN[0]).toBe("dsa");
   });
 
-  it("accepts a full, valid file", () => {
-    const next = { ...DEFAULT_SETTINGS, weeklyPlan: ["rest", "rest", "hld", "lld", "dsa", "redo", "rest"], leetcodeUsername: "some_user-1", dsaWeeklyGoal: 30 };
+  it("accepts a full, valid file and every target level", () => {
+    const next = {
+      ...DEFAULT_SETTINGS,
+      level: "senior" as const,
+      weeklyPlan: ["rest", "rest", "hld", "lld", "dsa", "redo", "rest"],
+      leetcodeUsername: "some_user-1",
+      dsaWeeklyGoal: 30,
+    };
     expect(SettingsSchema.parse(next)).toEqual(next);
+    for (const level of ["junior", "mid", "senior", "staff"] as const) {
+      expect(SettingsSchema.parse({ ...DEFAULT_SETTINGS, level }).level).toBe(level);
+    }
   });
 
   it.each([
+    ["an unknown target level", { level: "principal" }],
     ["a plan with six days", { weeklyPlan: ["dsa", "hld", "dsa", "hld", "dsa", "lld"] }],
     ["a plan with eight days", { weeklyPlan: [...DEFAULT_WEEKLY_PLAN, "rest"] }],
     ["an unknown day kind", { weeklyPlan: ["dsa", "hld", "dsa", "hld", "dsa", "lld", "gym"] }],

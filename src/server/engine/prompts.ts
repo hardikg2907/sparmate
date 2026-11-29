@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { DEFAULT_LEVEL, levelConfig, type LevelId } from "../../shared/levels";
 import { phasesFor, phasePlan, EXTENSION_LEAD_MINUTES, type Mode, type Track } from "../../shared/phases";
 import { requiredSections } from "../../shared/problem";
-import { parseTarget } from "../../shared/target";
 
 export class PromptError extends Error {
   override name = "PromptError";
@@ -26,18 +26,7 @@ export function renderPrompt(template: string, vars: Readonly<Record<string, str
   return template.replace(PLACEHOLDER, (_m, key: string) => vars[key] ?? "");
 }
 
-export const COMMON_VARS = [
-  "date",
-  "problem_title",
-  "track",
-  "mode",
-  "duration_min",
-  "candidate_profile",
-  "target_level",
-  "stretch_level",
-  "below_level",
-  "target_company",
-] as const;
+export const COMMON_VARS = ["date", "problem_title", "track", "mode", "duration_min", "candidate_profile", "level_id", "target_level", "stretch_level", "below_level"] as const;
 
 /** Each prompt file and the variables it may use, besides the common ones. */
 export const PROMPT_VARS = {
@@ -57,12 +46,97 @@ export const PROMPT_VARS = {
   "drill-follow-up": [],
 } as const;
 
-function levelVars(vars: Readonly<Record<string, string>>): Record<string, string> {
-  return { target_level: vars.target_level ?? "", stretch_level: vars.stretch_level ?? "", below_level: vars.below_level ?? "", target_company: vars.target_company ?? "" };
-}
-
 export type PromptName = keyof typeof PROMPT_VARS;
 export type PromptVars = Record<(typeof COMMON_VARS)[number], string> & Record<string, string>;
+
+/** Which section of `content/levels/<level>.md` calibrates each prompt. */
+export const LEVEL_PROMPT_SECTION: Partial<Record<PromptName, string>> = {
+  "interviewer-hld": "Interviewer (HLD)",
+  "interviewer-lld": "Interviewer (LLD)",
+  "guide-hld": "Guide (HLD)",
+  "guide-lld": "Guide (LLD)",
+  coach: "Coach",
+  "brief-writer": "Brief writer",
+  "drill-grader": "Drills",
+  "drill-follow-up": "Drills",
+};
+
+const LEVEL_RUBRIC_SECTION: Partial<Record<PromptName, string>> = {
+  "judge-hld": "Rubric (HLD)",
+  "judge-lld": "Rubric (LLD)",
+};
+
+export const REQUIRED_LEVEL_SECTIONS = [
+  "Interviewer (HLD)",
+  "Interviewer (LLD)",
+  "Guide (HLD)",
+  "Guide (LLD)",
+  "Rubric (HLD)",
+  "Rubric (LLD)",
+  "Coach",
+  "Drills",
+  "Brief writer",
+] as const;
+
+const ORDINALS: Record<number, string> = { 1: "first", 2: "second", 3: "third" };
+
+/** Splits a level calibration markdown file into a map of `## Heading` -> trimmed body. */
+export function parseLevelSections(markdown: string): Record<string, string> {
+  const sections: Record<string, string> = {};
+  let current: string | null = null;
+  let lines: string[] = [];
+  const flush = () => {
+    if (current !== null) sections[current] = lines.join("\n").trim();
+  };
+  for (const line of markdown.split(/\r?\n/)) {
+    const match = /^##\s+(.+?)\s*$/.exec(line);
+    if (match?.[1]) {
+      flush();
+      current = match[1];
+      lines = [];
+    } else if (current !== null) {
+      lines.push(line);
+    }
+  }
+  flush();
+  return sections;
+}
+
+function levelDerivedVars(levelId: string | undefined, guidance: string): Record<string, string> {
+  const cfg = levelConfig(levelId);
+  const namedChecksOrdinal = ORDINALS[cfg.namedChecks] ?? String(cfg.namedChecks);
+  const coachNudgesPhrase = cfg.coachNudges === 1 ? "one nudge doesn't" : "two nudges don't";
+  const belowVerdictRule =
+    cfg.belowLabel !== null
+      ? `- \`verdict.below\`: the call at the ${cfg.belowLabel} bar, from the rubric's third column. \`verdict.belowLevel\` is "${cfg.belowLabel}", written exactly like that. Always give both.`
+      : `- \`verdict.below\` and \`verdict.belowLevel\`: there is no level below ${cfg.targetLabel}, so leave both out.`;
+  const belowSummaryRule =
+    cfg.belowLabel !== null
+      ? ` When the ${cfg.targetLabel} call is lean_no_hire or no_hire, end the summary with one sentence that gives the ${cfg.belowLabel} call and the main reason for it, for example "At ${cfg.belowLabel} this is a hire: your design met the requirements, and depth was the gap."`
+      : "";
+  return {
+    level_guidance: guidance,
+    named_checks_ordinal: namedChecksOrdinal,
+    coach_nudges_phrase: coachNudgesPhrase,
+    below_verdict_rule: belowVerdictRule,
+    below_summary_rule: belowSummaryRule,
+  };
+}
+
+function rubricVars(levelId: string | undefined, rubricGuidance: string): Record<string, string> {
+  const cfg = levelConfig(levelId);
+  return {
+    target_level: cfg.targetLabel,
+    stretch_level: cfg.stretchLabel,
+    below_level: cfg.belowLabel ?? "",
+    below_column_header: cfg.belowLabel ?? "Lower level (unused)",
+    below_rubric_note:
+      cfg.belowLabel !== null
+        ? `The ${cfg.belowLabel} column uses the same scores, which measure against the ${cfg.targetLabel} bar. A 2 there means short of ${cfg.targetLabel}, which is often enough for ${cfg.belowLabel}.`
+        : `There is no level below ${cfg.targetLabel}, so ignore the third column and leave \`verdict.below\` and \`verdict.belowLevel\` out.`,
+    rubric_level_guidance: rubricGuidance,
+  };
+}
 
 export class PromptLoader {
   constructor(
@@ -75,12 +149,35 @@ export class PromptLoader {
     return this.readContent(join("prompts", `${name}.md`), `prompt file content/prompts/${name}.md`);
   }
 
+  async levelSections(level: LevelId): Promise<Record<string, string>> {
+    const raw = await this.readContent(join("levels", `${level}.md`), `level calibration file content/levels/${level}.md`);
+    return parseLevelSections(raw);
+  }
+
   async render(name: PromptName, vars: PromptVars): Promise<string> {
     const allowed = new Set<string>([...COMMON_VARS, ...PROMPT_VARS[name]]);
     const scoped: Record<string, string> = {};
     for (const [k, v] of Object.entries(vars)) if (allowed.has(k)) scoped[k] = v;
+
+    const cfg = levelConfig(scoped.level_id);
+    const promptSection = LEVEL_PROMPT_SECTION[name];
+    const rubricSection = LEVEL_RUBRIC_SECTION[name];
+    const sections = promptSection || rubricSection ? await this.levelSections(cfg.id) : {};
+
+    const guidance = promptSection ? sections[promptSection] : "";
+    if (promptSection && !guidance) {
+      throw new PromptError(`Missing section "## ${promptSection}" in content/levels/${cfg.id}.md`);
+    }
+    Object.assign(scoped, levelDerivedVars(cfg.id, guidance ?? ""));
+
     // The rubric is inserted as a value, so its own level placeholders need filling before it goes in.
-    if (scoped.rubric !== undefined) scoped.rubric = renderPrompt(scoped.rubric, levelVars(scoped), "rubric");
+    if (scoped.rubric !== undefined) {
+      const rubricGuidance = rubricSection ? sections[rubricSection] : "";
+      if (rubricSection && !rubricGuidance) {
+        throw new PromptError(`Missing section "## ${rubricSection}" in content/levels/${cfg.id}.md`);
+      }
+      scoped.rubric = renderPrompt(scoped.rubric, rubricVars(cfg.id, rubricGuidance ?? ""), "rubric");
+    }
     // The study folder's TEACHING.md is the learner's own copy and can lag behind, so the chat writing rules ship with the app.
     if ((PROMPT_VARS[name] as readonly string[]).includes("chat_voice")) scoped.chat_voice = await this.readContent("voice.md", "content/voice.md");
     return renderPrompt(await this.template(name), scoped, `content/prompts/${name}.md`);
@@ -154,8 +251,9 @@ export function commonVars(input: {
   mode: Mode;
   durationMin: number;
   candidateProfile: string;
+  level?: LevelId;
 }): Record<(typeof COMMON_VARS)[number], string> {
-  const target = parseTarget(input.candidateProfile);
+  const cfg = levelConfig(input.level ?? DEFAULT_LEVEL);
   return {
     date: input.date,
     problem_title: input.problemTitle,
@@ -163,9 +261,9 @@ export function commonVars(input: {
     mode: input.mode,
     duration_min: String(input.durationMin),
     candidate_profile: input.candidateProfile,
-    target_level: target.level,
-    stretch_level: target.stretch,
-    below_level: target.below,
-    target_company: target.company,
+    level_id: cfg.id,
+    target_level: cfg.targetLabel,
+    stretch_level: cfg.stretchLabel,
+    below_level: cfg.belowLabel ?? "",
   };
 }

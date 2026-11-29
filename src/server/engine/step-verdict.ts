@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { levelConfig, type LevelId } from "../../shared/levels";
 import type { Mode, PhaseDef, Track } from "../../shared/phases";
 import { codeScopeFor } from "../../shared/stepCode";
 import type { ChecklistItem, Session, StepCheck, StepVerdict } from "../../shared/types";
@@ -53,19 +54,19 @@ export function notYetCount(held: StepVerdict | undefined): number {
   return held.misses ?? 1;
 }
 
-/** After this many "not yet" checks, a check gives only a count of what is open, so repeated presses cannot list the answer. */
+/** Default count of "not yet" checks that name a specific gap before switching to a count only. */
 export const NAMED_CHECKS = 2;
 
-export function countOnly(held: StepVerdict | undefined): boolean {
-  return notYetCount(held) >= NAMED_CHECKS;
+export function countOnly(held: StepVerdict | undefined, namedChecks: number = NAMED_CHECKS): boolean {
+  return notYetCount(held) >= namedChecks;
 }
 
 /**
  * Whether checks of a step give only a count of what is open. A machine-coding build step is never counted: its check
  * names the exact cause of a failing compile or run, which is a fact about his code and not the answer.
  */
-export function checksCountOnly(round: { track: Track; mode: Mode }, phase: string, held: StepVerdict | undefined): boolean {
-  return round.mode === "guided" && codeScopeFor(round.track, phase) !== "file" && countOnly(held);
+export function checksCountOnly(round: { track: Track; mode: Mode; level?: LevelId }, phase: string, held: StepVerdict | undefined): boolean {
+  return round.mode === "guided" && codeScopeFor(round.track, phase) !== "file" && countOnly(held, levelConfig(round.level).namedChecks);
 }
 
 /** "3 things are", "one thing is" or "some things are", for a count of open items that may be unknown. */
@@ -81,11 +82,11 @@ export function openCountText(open: number | null): string {
 }
 
 /** The fewest covered checklist items a guided pass needs on this step. */
-export function passNeed(phase: Pick<PhaseDef, "passNeeds">, total: number): number {
+export function passNeed(phase: Pick<PhaseDef, "passNeeds">, total: number, passFloor = 0.5): number {
   if (total === 0) return 0;
   if (phase.passNeeds === "one") return 1;
   if (phase.passNeeds === "all") return total;
-  return Math.max(1, Math.ceil(total / 2));
+  return Math.min(total, Math.max(1, Math.ceil(total * passFloor)));
 }
 
 export type PassCheck = { ok: true } | { ok: false; covered: number; total: number; need: number; open: string[] };
@@ -95,10 +96,10 @@ export type PassCheck = { ok: true } | { ok: false; covered: number; total: numb
  * A step with no checklist, or with no finished reading (the checker failed or never ran), is left to the guide:
  * a broken checker must not lock a step.
  */
-export function passCheck(phase: Pick<PhaseDef, "passNeeds">, items: readonly ChecklistItem[], check: StepCheck | undefined): PassCheck {
+export function passCheck(phase: Pick<PhaseDef, "passNeeds">, items: readonly ChecklistItem[], check: StepCheck | undefined, passFloor = 0.5): PassCheck {
   if (items.length === 0 || check?.checkedAt == null) return { ok: true };
   const covered = items.filter((i) => check.items[i.id]?.state === "covered").length;
-  const need = passNeed(phase, items.length);
+  const need = passNeed(phase, items.length, passFloor);
   if (covered >= need) return { ok: true };
   const open = items.filter((i) => check.items[i.id]?.state !== "covered").map((i) => i.label);
   return { ok: false, covered, total: items.length, need, open };

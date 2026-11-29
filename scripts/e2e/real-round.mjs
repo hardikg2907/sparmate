@@ -386,7 +386,9 @@ try {
     .map((m) => m.stage + (m.detail ? ` (${m.detail})` : ""));
   const sc = ready.scorecard;
   console.log(`\n[${stamp()}] DEBRIEF in ${((Date.now() - endAt) / 1000).toFixed(0)}s · stages: ${stages.join(" → ")}`);
-  console.log(`verdict SDE-2: ${sc.verdict.sde2} · senior: ${sc.verdict.senior} · confidence: ${sc.verdict.confidence}`);
+  console.log(
+    `verdict ${sc.verdict.targetLevel ?? "target"}: ${sc.verdict.sde2} · ${sc.verdict.stretchLevel ?? "stretch"}: ${sc.verdict.senior} · confidence: ${sc.verdict.confidence}`,
+  );
   console.log(`summary: ${sc.verdict.summary}`);
   for (const d of sc.dimensions) console.log(`  ${d.id.padEnd(18)} ${d.score}  (${d.evidence.length} quotes)`);
   const checks = sc.quoteChecks ?? [];

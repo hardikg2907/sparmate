@@ -3674,4 +3674,104 @@ describe("rich chat blocks", () => {
     ]);
     guidedRt.dispose();
   });
+
+  it("applies session target level to debrief labels, Junior below omission, Staff+ count-only limit, and Senior pass floor", async () => {
+    // 1. Junior debrief drops below/belowLevel and stamps Junior / Mid-level.
+    const juniorSetup = setup(createFakeDriver({ chunkDelayMs: 0 }), "interview");
+    const juniorSession = { ...newSession("interview"), level: "junior" as const };
+    const juniorRt = await juniorSetup.start(juniorSession);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await juniorRt.handle({ type: "session.end" }, juniorSetup.peer);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(juniorSession.status).toBe("debriefed");
+    expect(juniorSession.scorecard?.verdict).toMatchObject({ targetLevel: "Junior", stretchLevel: "Mid-level" });
+    expect(juniorSession.scorecard?.verdict.below).toBeUndefined();
+    expect(juniorSession.scorecard?.verdict.belowLevel).toBeUndefined();
+    juniorRt.dispose();
+
+    // 2. Senior debrief authoritatively sets Senior / Staff+ / Mid-level even if the judge omits level labels.
+    const baseDriver = createFakeDriver({ chunkDelayMs: 0 });
+    const bareJudgeDriver: Driver = {
+      kind: "fake",
+      startConversation: (s) => baseDriver.startConversation(s),
+      async runOnce(s) {
+        const res = await baseDriver.runOnce(s);
+        if (s.role === "judge" && res.output) {
+          const card = structuredClone(res.output as unknown as { verdict: Record<string, unknown> });
+          delete card.verdict.targetLevel;
+          delete card.verdict.stretchLevel;
+          delete card.verdict.belowLevel;
+          return { ...res, output: card as never };
+        }
+        return res;
+      },
+    };
+    const seniorSetup = setup(bareJudgeDriver, "interview");
+    const seniorSession = { ...newSession("interview"), level: "senior" as const };
+    const seniorRt = await seniorSetup.start(seniorSession);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await seniorRt.handle({ type: "session.end" }, seniorSetup.peer);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(seniorSession.status).toBe("debriefed");
+    expect(seniorSession.scorecard?.verdict).toMatchObject({ targetLevel: "Senior", stretchLevel: "Staff+", belowLevel: "Mid-level" });
+    seniorRt.dispose();
+
+    // 3. Staff+ switches to count-only after 1 not_yet (with singular wording), while Senior enforces a 65% pass floor.
+    const capturedTurns: string[] = [];
+    let verdictTool: ((args: unknown) => Promise<{ content: { type: string; text?: string }[]; isError?: boolean }>) | null = null;
+    const captureDriver: Driver = {
+      kind: "fake",
+      startConversation(s) {
+        verdictTool = s.tools.find((t) => t.name === "step_verdict")?.run ?? null;
+        return {
+          sdkSessionId: () => "fake-cap",
+          async send(turn, handlers) {
+            capturedTurns.push(turn.text);
+            handlers.onTextDelta("Okay.");
+            return { text: "Okay.", stats: { durationMs: 1, costUsd: 0 } };
+          },
+          close() {},
+        };
+      },
+      runOnce: (s) => baseDriver.runOnce(s),
+    };
+    const staffSetup = setup(captureDriver, "guided");
+    const staffSession = {
+      ...newSession("guided"),
+      level: "staff" as const,
+      stepVerdicts: { requirements: { verdict: "not_yet" as const, gap: "Ask scale.", at: 1_000, misses: 1 } },
+      stepNotes: { requirements: "We create and redirect short links." },
+      checklist: {
+        requirements: [
+          { id: "r1", label: "Create link" },
+          { id: "r2", label: "Redirect link" },
+          { id: "r3", label: "Scale numbers" },
+          { id: "r4", label: "Latency target" },
+        ],
+      },
+      stepChecks: {
+        requirements: {
+          status: "done" as const,
+          checkedAt: 1_000,
+          usedImage: false,
+          items: {
+            r1: { state: "covered" as const, source: "notes" as const, at: null, quote: "create", detail: "" },
+            r2: { state: "covered" as const, source: "notes" as const, at: null, quote: "redirect", detail: "" },
+          },
+        },
+      },
+    };
+    const staffRt = await staffSetup.start(staffSession);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await staffRt.handle({ type: "guided.feedback" }, staffSetup.peer);
+    await vi.advanceTimersByTimeAsync(1_000);
+    const feedbackPrompt = capturedTurns.at(-1) ?? "";
+    expect(feedbackPrompt).toContain('This step already had 1 "Not yet" check, so this check names nothing.');
+    expect(feedbackPrompt).toContain("fewer than 3 of these 4 items are covered");
+    expect(verdictTool).not.toBeNull();
+    // 2 of 4 covered is 50%, which fails the Staff+ 75% floor (needs 3).
+    const passAttempt = await verdictTool!({ phase: "requirements", verdict: "pass" });
+    expect(passAttempt.isError).toBe(true);
+    staffRt.dispose();
+  });
 });

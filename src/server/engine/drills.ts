@@ -872,6 +872,7 @@ export class DrillService {
             mode: "guided",
             durationMin: content.prompt.minutes,
             candidateProfile: await this.deps.prompts.candidateProfile(),
+            level: settings.level,
           }),
         ),
       tools: [],

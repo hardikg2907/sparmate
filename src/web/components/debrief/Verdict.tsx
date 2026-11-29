@@ -1,4 +1,4 @@
-import { DEFAULT_TARGET } from "../../../shared/target";
+import { levelConfig, type LevelId } from "../../../shared/levels";
 import type { Scorecard } from "../../../shared/types";
 import { VERDICT_TONE } from "../../lib/format";
 import { READINESS_TITLE, VERDICT_EXPLANATION, VERDICT_LABEL } from "../../lib/verdict";
@@ -11,12 +11,18 @@ export function jumpTo(id: string): void {
   scrollToInScroller(target, { behavior: "smooth" });
 }
 
-/** The level names the round was judged at; a card saved without them was judged at the defaults. */
-export function levelNames(verdict: Scorecard["verdict"]): { target: string; stretch: string; below: string } {
+const nonEmpty = (value: string | undefined, fallback: string): string => {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : fallback;
+};
+
+/** The level names the round was judged at; a card saved without them falls back to the session's level (or default). */
+export function levelNames(verdict: Scorecard["verdict"], level?: LevelId): { target: string; stretch: string; below: string } {
+  const fallback = levelConfig(level);
   return {
-    target: verdict.targetLevel ?? DEFAULT_TARGET.level,
-    stretch: verdict.stretchLevel ?? DEFAULT_TARGET.stretch,
-    below: verdict.belowLevel ?? DEFAULT_TARGET.below,
+    target: nonEmpty(verdict.targetLevel, fallback.targetLabel),
+    stretch: nonEmpty(verdict.stretchLevel, fallback.stretchLabel),
+    below: nonEmpty(verdict.belowLevel, fallback.belowLabel ?? ""),
   };
 }
 
@@ -28,10 +34,10 @@ const sameLevel = (a: string, b: string) => a.replace(/[\s-]/g, "").toLowerCase(
  * before that call existed stays silent, and so does one whose lower level is the target itself, where the line would
  * repeat the headline.
  */
-export function highestLevelPassed(verdict: Scorecard["verdict"]): string | null {
+export function highestLevelPassed(verdict: Scorecard["verdict"], level?: LevelId): string | null {
   if (verdict.below === undefined) return null;
-  const levels = levelNames(verdict);
-  if (sameLevel(levels.below, levels.target)) return null;
+  const levels = levelNames(verdict, level);
+  if (!levels.below || sameLevel(levels.below, levels.target)) return null;
   if (passes(verdict.senior)) return levels.stretch;
   if (passes(verdict.sde2)) return levels.target;
   if (passes(verdict.below)) return levels.below;
@@ -42,13 +48,13 @@ export function highestLevelPassed(verdict: Scorecard["verdict"]): string | null
  * The call in three lines. A guided round with a readiness call answers "Ready for interview mode?"; an interview
  * round, or a guided round saved before the call existed, names the call at the target level.
  */
-export function VerdictCard({ scorecard }: { scorecard: Scorecard }) {
+export function VerdictCard({ scorecard, level }: { scorecard: Scorecard; level?: LevelId }) {
   const { verdict } = scorecard;
   const readiness = scorecard.readiness;
   const tone = readiness ? (readiness.call === "ready" ? "good" : "warn") : VERDICT_TONE[verdict.sde2];
-  const levels = levelNames(verdict);
+  const levels = levelNames(verdict, level);
   const confidence = `${verdict.confidence} confidence`;
-  const highest = readiness ? null : highestLevelPassed(verdict);
+  const highest = readiness ? null : highestLevelPassed(verdict, level);
   return (
     <section id="verdict" aria-labelledby="verdict-heading">
       <h2 id="verdict-heading" className="sr-only">
@@ -75,8 +81,8 @@ export function VerdictCard({ scorecard }: { scorecard: Scorecard }) {
  * The scores as one strip of equal cells: name, score out of 4 and a four-segment meter. Scores below the bar are in
  * the warning colour, the rest in the success colour. Each cell opens the evidence for its own dimension.
  */
-export function ScoreRow({ scorecard, onEvidence }: { scorecard: Scorecard; onEvidence: (dimensionId: string) => void }) {
-  const target = levelNames(scorecard.verdict).target;
+export function ScoreRow({ scorecard, level, onEvidence }: { scorecard: Scorecard; level?: LevelId; onEvidence: (dimensionId: string) => void }) {
+  const target = levelNames(scorecard.verdict, level).target;
   const caption = `Scores run from 1 to 4. A 3 meets the ${target} bar. Select a score to read its evidence.`;
   return (
     <Tooltip content={caption} side="top">

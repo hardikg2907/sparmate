@@ -251,6 +251,7 @@ export class SessionManager {
       title: problem.meta.title,
       track: problem.meta.track,
       mode: req.mode,
+      level: settings.level,
       custom: problem.custom,
       createdAt: iso,
       durationMs: durationMin * 60_000,

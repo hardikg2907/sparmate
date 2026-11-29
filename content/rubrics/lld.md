@@ -1,6 +1,6 @@
 # Machine coding rubric
 
-The bar is a {{target_level}} or {{stretch_level}} backend engineer at a {{target_company}}, in a 90 to 120 minute machine coding round: a running, in-memory C++ program, then one new requirement near the end. Score each dimension from 1 to 4. There are eight dimensions, in this order: `requirements`, `working_code`, `design`, `extensibility`, `edge_cases`, `concurrency`, `code_quality` and `communication_time`. Each one has its own section below, headed by its id, with its display name on the line under the heading. Concurrency is scored only in the cases its section names.
+The bar is a {{target_level}} or {{stretch_level}} backend engineer on a strong product engineering team, in a 90 to 120 minute machine coding round: a running, in-memory C++ program, then one new requirement near the end. Score each dimension from 1 to 4. There are eight dimensions, in this order: `requirements`, `working_code`, `design`, `extensibility`, `edge_cases`, `concurrency`, `code_quality` and `communication_time`. Each one has its own section below, headed by its id, with its display name on the line under the heading. Concurrency is scored only in the cases its section names.
 
 | Score | Label | When to give it |
 |---|---|---|
@@ -18,6 +18,10 @@ A red flag caps its dimension at 2, unless they noticed and fixed it themselves 
 Working, demoable code is the gate in this format. A clean design that does not run is not a hire. After that, the round grades how well the design takes the new requirement. Over-engineering is a more common failure than a missing pattern.
 
 The order of their seven steps is not graded. Judge what they produced.
+
+## Level calibration ({{target_level}})
+
+{{rubric_level_guidance}}
 
 ## Outside the bar
 
@@ -194,14 +198,14 @@ Score every dimension first, then apply these rules. Never move a score to reach
 
 For each column, take the first row from the top that matches.
 
-| Verdict | {{target_level}} | {{stretch_level}} | {{below_level}} |
+| Verdict | {{target_level}} | {{stretch_level}} | {{below_column_header}} |
 |---|---|---|---|
 | strong_hire | Every scored dimension is at 3 or more, and at least two are at 4. | Every scored dimension is at 3 or more, and at least five are at 4, including working_code, design and extensibility. | The {{target_level}} call is hire or strong_hire. |
 | hire | There are no 1s, working_code, design and extensibility are all at 3 or more, and at least five scored dimensions are at 3 or more. | Every scored dimension is at 3 or more, and at least three are at 4, including design and extensibility. | working_code is at 3 or more, design is at 2 or more, at most one scored dimension is at 1, and at least three scored dimensions are at 3 or more. |
 | no_hire | working_code is at 1, or design or extensibility is at 1, or two or more dimensions are at 1. | Any scored dimension is below 3. | working_code is at 1, or design is at 1, or two or more dimensions are at 1. |
 | lean_no_hire | Everything else. A working_code score below 3 never gets better than this. | Everything else. | Everything else. A working_code score below 3 never gets better than this. |
 
-The {{below_level}} column uses the same scores, which measure against the {{target_level}} bar. A 2 there means short of {{target_level}}, which is often enough for {{below_level}}.
+{{below_rubric_note}}
 
 Confidence:
 - **high** when the round reached the extension, the tester ran every scenario, and every score rests on direct quotes or test results.

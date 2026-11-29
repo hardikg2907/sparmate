@@ -1,8 +1,10 @@
+import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DsaStatus } from "../../shared/dsa";
+import { LEVEL_LIST } from "../../shared/levels";
 import type { Effort, ModelId, Settings } from "../../shared/types";
 import { DAY_KINDS, DEFAULT_WEEKLY_PLAN, DSA_GOAL_MAX, DSA_GOAL_MIN, LEETCODE_USERNAME_PATTERN, WEEKDAYS, isPastOrToday, localDay, type DayKind } from "../../shared/week";
-import { CalendarIcon, CheckIcon, ClockIcon, CodeIcon, FolderIcon, MicIcon, MinusIcon, NetworkIcon, PlusIcon, SpinnerIcon, WarnIcon } from "../components/icons";
+import { CalendarIcon, CheckIcon, ClockIcon, CodeIcon, FolderIcon, MicIcon, MinusIcon, NetworkIcon, PlusIcon, SlidersIcon, SpinnerIcon, WarnIcon } from "../components/icons";
 import { PageHeader, PageShell } from "../components/PageShell";
 import { Select } from "../components/Select";
 import { Alert, Button, Card, Input, Segmented, Switch, cn } from "../components/ui";
@@ -45,6 +47,7 @@ const DAY_LABEL: Record<DayKind, string> = { hld: "HLD", lld: "LLD", dsa: "DSA",
 const DAY_OPTIONS = DAY_KINDS.map((value) => ({ value, label: DAY_LABEL[value] }));
 
 const SECTIONS = [
+  { id: "level", label: "Target level", icon: SlidersIcon },
   { id: "plan", label: "Weekly plan", icon: CalendarIcon },
   { id: "dsa", label: "DSA and LeetCode", icon: CodeIcon },
   { id: "rounds", label: "Rounds", icon: ClockIcon },
@@ -212,6 +215,36 @@ export function SettingsView({ settings, studyRoot, testMode, onSave, onApplyThe
           </nav>
 
           <div className="flex max-w-[880px] flex-col gap-5">
+            <Section
+              id="level"
+              title="Target level"
+              help="Sets how the interviewer probes, how guided checks and rubrics judge you, and how the coach teaches. Applies to new rounds and drills."
+              refFor={register}
+            >
+              <div className="py-4">
+                <RadioGroupPrimitive.Root
+                  aria-label="Target level"
+                  value={draft.level}
+                  onValueChange={(value) => edit({ level: value as Settings["level"] })}
+                  className="grid gap-2.5 sm:grid-cols-2"
+                >
+                  {LEVEL_LIST.map((lvl) => (
+                    <RadioGroupPrimitive.Item
+                      key={lvl.id}
+                      value={lvl.id}
+                      className="flex flex-col gap-1 rounded-xl bg-sunken p-3.5 text-left ring-1 ring-inset ring-border transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-primary-soft data-[state=checked]:ring-primary/50"
+                    >
+                      <span className="flex w-full items-baseline justify-between gap-2">
+                        <span className="text-body font-semibold text-foreground">{lvl.label}</span>
+                        <span className="text-meta text-muted-foreground">{lvl.subtitle}</span>
+                      </span>
+                      <span className="text-ui text-muted-foreground">{lvl.summary}</span>
+                    </RadioGroupPrimitive.Item>
+                  ))}
+                </RadioGroupPrimitive.Root>
+              </div>
+            </Section>
+
             <Section id="plan" title="Weekly plan" help="Today picks its session from this. A new problem of the day's track comes before a redo." refFor={register}>
               <div className="py-4">
                 <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4 xl:grid-cols-7">
