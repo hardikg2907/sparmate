@@ -22,7 +22,7 @@ export interface TempStudyDir {
   cleanup(): Promise<void>;
 }
 
-/** A fresh temp study root holding copies of the frozen TRACKER.md, REVIEW.md, notes/_TEMPLATE.md and one notes file. */
+/** A fresh temp study folder holding copies of the frozen TRACKER.md, REVIEW.md, notes/_TEMPLATE.md and one notes file. */
 export async function makeStudyDir(): Promise<TempStudyDir> {
   const root = await mkdtemp(join(tmpdir(), "ir-study-"));
   await mkdir(join(root, "notes"));
@@ -38,7 +38,7 @@ export async function makeStudyDir(): Promise<TempStudyDir> {
   };
 }
 
-/** A temp study root with hand-written TRACKER.md and REVIEW.md, for cases the real files cannot show. */
+/** A temp study folder with hand-written TRACKER.md and REVIEW.md, for cases the real files cannot show. */
 export async function makeCustomRoot(files: Record<string, string>): Promise<TempStudyDir> {
   const root = await mkdtemp(join(tmpdir(), "ir-study-custom-"));
   await mkdir(join(root, "notes"));

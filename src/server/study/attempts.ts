@@ -13,7 +13,7 @@ export function attemptHeader(title: string, date: string): string {
   return `// ${oneLine(title)} — ${date}\n`;
 }
 
-/** Creates lld/<folder>/attempt-YYYY-MM-DD[-n].cpp with a one-line header; returns the path relative to the study root. */
+/** Creates lld/<folder>/attempt-YYYY-MM-DD[-n].cpp with a one-line header; returns the path relative to the study folder. */
 export async function createAttemptFile(studyDir: string, folder: string, title: string, date: string): Promise<string> {
   if (!FOLDER.test(folder)) throw new Error("Invalid problem folder");
   if (!DATE.test(date)) throw new Error("Invalid date");
@@ -24,7 +24,7 @@ export async function createAttemptFile(studyDir: string, folder: string, title:
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_DAY; attempt++) {
     const name = attempt === 1 ? `attempt-${date}.cpp` : `attempt-${date}-${attempt}.cpp`;
-    // Re-resolve per candidate so a symlink planted at the file name cannot lead out of the study root.
+    // Re-resolve per candidate so a symlink planted at the file name cannot lead out of the study folder.
     const path = await resolveInside(studyDir, `lld/${folder}/${name}`);
     if (dirname(path) !== folderPath || basename(path) !== name) throw new Error("Path is outside the allowed folder");
     try {

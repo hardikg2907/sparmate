@@ -8,7 +8,7 @@ import { stepChecklistText } from "./checker";
 import { readableTranscript, stepNotesText, stepSummariesText } from "./envelope";
 import { scorecardWithCurrentPlan } from "./store";
 
-const STUDY_READABLE = /^(TRACKER\.md|REVIEW\.md|notes\/[A-Za-z0-9_][A-Za-z0-9_-]*\.md)$/;
+const STUDY_READABLE = /^(TRACKER\.md|REVIEW\.md|notes\/[a-z0-9][a-z0-9-]*\.md)$/;
 
 /** Reads a study file by a fixed relative path; null when it does not exist. Never follows a link out of the root. */
 export async function readStudyFile(studyDir: string, relative: string): Promise<string | null> {

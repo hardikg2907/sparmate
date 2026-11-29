@@ -15,7 +15,7 @@ afterEach(async () => {
 });
 
 describe("createAttemptFile", () => {
-  it("creates the file with a one-line header and returns the path relative to the study root", async () => {
+  it("creates the file with a one-line header and returns the path relative to the study folder", async () => {
     const path = await createAttemptFile(root, "parking-lot", "Parking Lot", "2026-10-30");
     expect(path).toBe("lld/parking-lot/attempt-2026-10-30.cpp");
     expect(await readFile(join(root, path), "utf8")).toBe("// Parking Lot — 2026-10-30\n");
@@ -48,7 +48,7 @@ describe("createAttemptFile", () => {
     expect((await stat(join(root, "lld", "elevator-system"))).isDirectory()).toBe(true);
   });
 
-  it("creates the lld folder too when the study root has none", async () => {
+  it("creates the lld folder too when the study folder has none", async () => {
     const bare = await realpath(await mkdtemp(join(tmpdir(), "ir-attempts-bare-")));
     try {
       expect(await createAttemptFile(bare, "vending-machine", "Vending Machine", "2026-11-02")).toBe("lld/vending-machine/attempt-2026-11-02.cpp");
@@ -78,7 +78,7 @@ describe("createAttemptFile", () => {
     expect(header.length).toBeLessThan(150);
   });
 
-  it("refuses to write through a symlinked folder that leaves the study root", async () => {
+  it("refuses to write through a symlinked folder that leaves the study folder", async () => {
     const outside = await realpath(await mkdtemp(join(tmpdir(), "ir-attempts-out-")));
     try {
       await symlink(outside, join(root, "lld", "escape"));
@@ -180,7 +180,7 @@ describe("removeAttemptIfUntouched", () => {
     expect(await exists(real)).toBe(true);
   });
 
-  it("refuses a symlinked problem folder that leaves the study root", async () => {
+  it("refuses a symlinked problem folder that leaves the study folder", async () => {
     const outside = await realpath(await mkdtemp(join(tmpdir(), "ir-attempts-out-")));
     try {
       await writeFile(join(outside, "attempt-2026-10-30.cpp"), attemptHeader("T", "2026-10-30"));

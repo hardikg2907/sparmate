@@ -352,6 +352,7 @@ async function prepare() {
   const data = join(root, "data");
   const study = join(data, "study");
   await mkdir(join(study, "lld"), { recursive: true });
+  await mkdir(join(study, "notes"), { recursive: true });
   await mkdir(data, { recursive: true });
   await copyStudyKit(study);
   // An earlier attempt's notes file makes the scribe append to it instead of creating a new one.

@@ -61,6 +61,17 @@ describe("readStudyFile", () => {
     await expect(readStudyFile(dir, "../etc/passwd")).rejects.toThrow();
     await expect(readStudyFile(dir, "notes/evil.md")).rejects.toThrow(/outside/);
   });
+
+  it("does not read the teaching contract or a notes template from the study folder", async () => {
+    dir = await mkdtemp(join(tmpdir(), "ir-study-"));
+    await mkdir(join(dir, "notes"));
+    await writeFile(join(dir, "TEACHING.md"), "t");
+    await writeFile(join(dir, "ABOUT_ME.md"), "t");
+    await writeFile(join(dir, "notes", "_TEMPLATE.md"), "t");
+    for (const file of ["TEACHING.md", "ABOUT_ME.md", "notes/_TEMPLATE.md"]) {
+      await expect(readStudyFile(dir, file), file).rejects.toThrow(/Not a readable study file/);
+    }
+  });
 });
 
 describe("buildScribeInput transcript", () => {

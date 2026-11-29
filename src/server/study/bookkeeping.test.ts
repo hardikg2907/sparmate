@@ -487,7 +487,7 @@ describe("notes_create and notes_append", () => {
     }
   });
 
-  it("blocks a notes path that leaves the study root through a symlinked folder", async () => {
+  it("blocks a notes path that leaves the study folder through a symlinked folder", async () => {
     const outside = await mkdtemp(join(tmpdir(), "ir-bk-out-"));
     const custom = await makeCustomRoot({ "TRACKER.md": "x\n" });
     try {

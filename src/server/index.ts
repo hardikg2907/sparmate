@@ -1,4 +1,6 @@
+import { realpathSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadPrivacyGuard, type PrivacyGuard } from "./guard/privacy";
 import { createCppRunner, type CppRunner } from "./runner/cpp";
 import { createClaudeDriver } from "./engine/claude-driver";
@@ -168,7 +170,12 @@ async function main(): Promise<void> {
   process.on("SIGHUP", () => void stop("SIGHUP"));
 }
 
-main().catch((err) => {
-  process.stderr.write(`Sparmate failed to start: ${describeError(err)}\n`);
-  process.exit(1);
-});
+// Importing this file for its helpers must not start a server or create the data folder.
+const isEntryPoint = process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+
+if (isEntryPoint) {
+  main().catch((err) => {
+    process.stderr.write(`Sparmate failed to start: ${describeError(err)}\n`);
+    process.exit(1);
+  });
+}
