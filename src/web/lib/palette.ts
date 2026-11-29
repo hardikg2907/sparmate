@@ -79,7 +79,7 @@ const SETTINGS_SECTIONS: { id: string; label: string }[] = [
   { id: "rounds", label: "Rounds" },
   { id: "models", label: "Models" },
   { id: "voice", label: "Voice and theme" },
-  { id: "folder", label: "Study folder" },
+  { id: "folder", label: "Sparmate data" },
 ];
 
 /** The clock text of a paused round, for example "Paused, 43 of 120 min". Null when the round has no clock reading. */

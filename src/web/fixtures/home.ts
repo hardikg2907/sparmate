@@ -21,7 +21,7 @@ function day(daysAgo: number): string {
 export const fixtureBootstrap: BootstrapResponse = {
   csrfToken: "fixture-token-not-used-anywhere",
   version: "0.1.0",
-  studyRoot: "/Users/you/study",
+  studyDir: "/home/you/.sparmate/study",
   fakeAgent: true,
   setup: [],
 };

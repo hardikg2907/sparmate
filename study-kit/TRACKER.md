@@ -1,7 +1,5 @@
 # <TOPIC> — Progress Tracker
 
-**Teaching contract for agents:** read `TEACHING.md` before teaching anything from this file. Section 2 (how to write) and section 3 (diagrams) are the two most-violated rules, so read those twice.
-
 ## Fill this in before you start
 
 | | |
@@ -11,17 +9,15 @@
 | **Depth wanted** | working knowledge, or deep enough to defend under pressure |
 | **Started** | |
 
-Copy your answers into the profile block at the top of `TEACHING.md` too. The agent reads that file first.
-
 ---
 
 ## How to use this
 
 Say to any agent:
 
-> Read `TEACHING.md` and `TRACKER.md` in this folder. Teach me **<topic id>**. Update the tracker and notes when we're done.
+> Read `TRACKER.md` in this folder. Teach me **<topic id>**. Update the tracker and notes when we're done.
 
-Or just say **"next"** for a timed problem session, which alternates an LLD problem (B3) and an HLD problem (C2). This is the default session once the basics are in place. See `TEACHING.md` §10, *Problem sessions*.
+Or just say **"next"** for a timed problem session, which alternates an LLD problem (B3) and an HLD problem (C2). This is the default session once the basics are in place. See the teaching contract, section 10, *Problem sessions*.
 
 Say **"next topic"** for a topic session instead. The agent picks the gap most recently found by a problem, or else the next unchecked item.
 
@@ -33,7 +29,7 @@ Say **"next topic"** for a topic session instead. The agent picks the gap most r
 | `[~]` | Taught, notes written, not yet recalled |
 | `[x]` | Taught **and** explained back correctly with the notes closed |
 
-An agent may only move `[~]` to `[x]` after a **recall check**, described in `TEACHING.md` section 8. Never mark `[x]` just because a session happened.
+An agent may only move `[~]` to `[x]` after a **recall check**, described in the teaching contract, section 8. Never mark `[x]` just because a session happened.
 
 For a **problem** in B3 or C2, `[x]` means it was solved inside the time, the code ran (for LLD), and the debrief found no gap at the target bar. An attempt that falls short is `[~]`, and gets redone cold at least a week later.
 
@@ -42,7 +38,7 @@ When a topic is finished, the agent appends `→ notes/<file>.md · YYYY-MM-DD` 
 ### Rules for agents editing this file
 
 - Edit **only** the status marks and the note links. Do not rewrite topic text or reorder items.
-- Add a sub-bullet under a topic when a real gap turned up, or when the **coverage sweep** (`TEACHING.md` section 9) found
+- Add a sub-bullet under a topic when a real gap turned up, or when the **coverage sweep** (teaching contract, section 9) found
   something an interviewer could ask that this list does not name. Mark it `(added)` and leave it unchecked.
   This list is high-level topics, not an exhaustive syllabus, so expect it to grow.
 - Add one row to the Session Log per session, and a row to Gaps Found & Filled whenever you stop to fill a prerequisite.
@@ -63,8 +59,6 @@ Then read it yourself and cut what you do not need. A syllabus you did not agree
 
 ## Priority legend
 🔴 High — comes up often, invest real time · 🟡 Medium — good to know · ⚪ Lower — if time allows
-
-This example is calibrated for the default bar, **SDE-2 / senior backend at Series A–C startups** — not junior, not staff, not FAANG-only prep. See `TEACHING.md` §10 for what that bar actually demands.
 
 **Two tracks, equal weight, run in parallel.** Don't finish A before starting B — they're different skills and both get tested.
 
@@ -218,7 +212,7 @@ This example is calibrated for the default bar, **SDE-2 / senior backend at Seri
 
 # Track B: LLD / OOP Design
 
-*Equal priority to Track A. Independent skill — runs in parallel, not after. Practised as timed machine coding in the language from the profile block, typed by the learner. See `TEACHING.md` §12.*
+*Equal priority to Track A. Independent skill — runs in parallel, not after. Practised as timed machine coding in the language the session sets, typed by the learner. See the teaching contract, section 12.*
 
 ### B1. Foundations
 - [ ] SOLID principles — with real examples, not definitions

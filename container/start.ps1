@@ -10,7 +10,6 @@ if (-not (Get-Command podman -ErrorAction SilentlyContinue)) {
 }
 
 $Port = "4747"
-$StudyDir = Join-Path $HOME "interview-prep"
 $ImageName = "sparmate:latest"
 $ContainerName = if ($env:CONTAINER_NAME) { $env:CONTAINER_NAME } else { "sparmate" }
 
@@ -21,7 +20,6 @@ if (Test-Path $EnvFile) {
             $parts = $line.Split("=", 2)
             if ($parts.Length -eq 2) {
                 switch ($parts[0]) {
-                    "STUDY_ROOT" { $StudyDir = $parts[1] }
                     "PORT" { $Port = $parts[1] }
                     "IMAGE_NAME" { $ImageName = $parts[1] }
                     "CONTAINER_ENGINE" { $Engine = $parts[1] }
@@ -41,7 +39,6 @@ Write-Host "Starting $ContainerName on http://127.0.0.1:$Port..." -ForegroundCol
   -e PORT="$Port" `
   -e SPARMATE_IN_CONTAINER=1 `
   -e SPARMATE_FAKE_AGENT="$env:SPARMATE_FAKE_AGENT" `
-  -v "${StudyDir}:/study" `
   -v "sparmate-data:/data" `
   -v "sparmate-kokoro:/kokoro" `
   -v "sparmate-claude:/home/node/.claude" `

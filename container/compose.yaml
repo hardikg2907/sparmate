@@ -12,7 +12,6 @@ services:
     ports:
       - "127.0.0.1:4747:4747"
     volumes:
-      - "${STUDY_ROOT:-~/interview-prep}:/study"
       - "sparmate-data:/data"
       - "sparmate-kokoro:/kokoro"
       - "sparmate-claude:/home/node/.claude"

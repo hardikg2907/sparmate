@@ -21,12 +21,6 @@ fi
 
 IMAGE_NAME="${IMAGE_NAME:-sparmate:latest}"
 PORT="${PORT:-4747}"
-STUDY_DIR="${STUDY_ROOT:-$HOME/interview-prep}"
-
-case "$STUDY_DIR" in
-  "~"*) STUDY_DIR="$HOME${STUDY_DIR#\~}" ;;
-esac
-
 CONTAINER_NAME="${CONTAINER_NAME:-sparmate}"
 
 # Stop any existing container with the same name
@@ -40,7 +34,6 @@ $ENGINE run -d \
   -e PORT="$PORT" \
   -e SPARMATE_IN_CONTAINER=1 \
   -e SPARMATE_FAKE_AGENT="${SPARMATE_FAKE_AGENT:-}" \
-  -v "$STUDY_DIR:/study:Z" \
   -v sparmate-data:/data:Z \
   -v sparmate-kokoro:/kokoro:Z \
   -v sparmate-claude:/home/node/.claude:Z \

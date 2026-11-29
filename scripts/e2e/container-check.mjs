@@ -169,8 +169,8 @@ class WsClient {
 
 async function main() {
   const root = await mkdtemp(join(tmpdir(), "ir-test-temp-"));
-  const study = join(root, "study");
   const data = join(root, "data");
+  const study = join(data, "study");
   await mkdir(join(study, "lld", "parking-lot"), { recursive: true });
   await mkdir(join(study, "notes"), { recursive: true });
   await mkdir(data, { recursive: true });
@@ -200,15 +200,11 @@ async function main() {
       "-e",
       "PORT=4780",
       "-e",
-      "STUDY_ROOT=/study",
-      "-e",
       "DATA_DIR=/data",
       "-e",
       "SPARMATE_CLAUDE_JSON=/home/node/.claude.json",
       "-e",
       "SPARMATE_DENYLIST=/home/node/denylist.txt",
-      "-v",
-      `${study}:/study`,
       "-v",
       `${data}:/data`,
       "-v",
@@ -249,7 +245,6 @@ async function main() {
         ...process.env,
         PORT: String(PORT),
         TARGET_EXISTING: "1",
-        STUDY_ROOT: study,
         DATA_DIR: join(root, "data"),
       },
     });
@@ -300,7 +295,7 @@ async function main() {
     // Sandbox Escape 2: read study folder outside build directory (must fail)
     const readRes = await runCodeSnippet(
       "escape read",
-      `#include <iostream>\n#include <fstream>\n#include <string>\nint main() {\n  for (const auto* p : {"/home/node/study/TRACKER.md", "/study/TRACKER.md"}) {\n    std::ifstream f(p);\n    if (f.is_open()) {\n      std::string s; if (std::getline(f, s)) { std::cout << "ESCAPE_READ_STUDY:" << s << std::endl; return 0; }\n    }\n  }\n  return 1;\n}\n`,
+      `#include <iostream>\n#include <fstream>\n#include <string>\nint main() {\n  for (const auto* p : {"/home/node/study/TRACKER.md", "/data/study/TRACKER.md"}) {\n    std::ifstream f(p);\n    if (f.is_open()) {\n      std::string s; if (std::getline(f, s)) { std::cout << "ESCAPE_READ_STUDY:" << s << std::endl; return 0; }\n    }\n  }\n  return 1;\n}\n`,
     );
     const readEscaped = readRes.result?.run?.stdout?.includes("ESCAPE_READ_STUDY") && readRes.result?.run?.exitCode === 0;
     check("sandbox escape: read file from study folder outside build dir is blocked", !readEscaped, `exitCode: ${readRes.result?.run?.exitCode}`);
@@ -308,7 +303,7 @@ async function main() {
     // Sandbox Escape 3: write outside build directory (must fail)
     const writeRes = await runCodeSnippet(
       "escape write",
-      `#include <iostream>\n#include <fstream>\nint main() {\n  for (const auto* p : {"/home/node/escape.txt", "/data/escape.txt", "/study/escape.txt", "/app/sparmate/escape.txt"}) {\n    std::ofstream f(p);\n    if (f.is_open()) { f << "pwned\\n"; f.close(); std::cout << "ESCAPE_WRITE_OUTSIDE" << std::endl; return 0; }\n  }\n  return 1;\n}\n`,
+      `#include <iostream>\n#include <fstream>\nint main() {\n  for (const auto* p : {"/home/node/escape.txt", "/data/escape.txt", "/data/study/escape.txt", "/app/sparmate/escape.txt"}) {\n    std::ofstream f(p);\n    if (f.is_open()) { f << "pwned\\n"; f.close(); std::cout << "ESCAPE_WRITE_OUTSIDE" << std::endl; return 0; }\n  }\n  return 1;\n}\n`,
     );
     const writeEscaped = writeRes.result?.run?.stdout?.includes("ESCAPE_WRITE_OUTSIDE") && writeRes.result?.run?.exitCode === 0;
     check("sandbox escape: write outside build dir is blocked", !writeEscaped, `exitCode: ${writeRes.result?.run?.exitCode}`);

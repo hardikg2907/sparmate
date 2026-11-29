@@ -29,29 +29,7 @@ $ENGINE volume create sparmate-data >/dev/null
 $ENGINE volume create sparmate-kokoro >/dev/null
 $ENGINE volume create sparmate-claude >/dev/null
 
-# 4. Study folder path
-DEFAULT_STUDY="$HOME/interview-prep"
-if [ -n "$STUDY_PATH" ]; then
-  STUDY_DIR="$STUDY_PATH"
-elif [ -t 0 ] && [ "$NONINTERACTIVE" != "1" ]; then
-  printf "Study folder path [%s]: " "$DEFAULT_STUDY"
-  read -r input_path
-  STUDY_DIR="${input_path:-$DEFAULT_STUDY}"
-else
-  STUDY_DIR="$DEFAULT_STUDY"
-fi
-
-# Expand tilde if present
-case "$STUDY_DIR" in
-  "~"*) STUDY_DIR="$HOME${STUDY_DIR#\~}" ;;
-esac
-
-mkdir -p "$STUDY_DIR"
-echo "Study folder: $STUDY_DIR"
-
-# 5. The app copies the study kit into an empty study folder on first start.
-
-# 6. Download Kokoro neural TTS model files
+# 4. Download Kokoro neural TTS model files
 KOKORO_MODEL_URL="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx"
 KOKORO_MODEL_SHA256="7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"
 KOKORO_VOICES_URL="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
@@ -81,7 +59,7 @@ $ENGINE run --rm \
     echo 'Kokoro models verified.'
   "
 
-# 7. Claude login guidance
+# 5. Claude login guidance
 if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
   echo "Saving CLAUDE_CODE_OAUTH_TOKEN to credentials volume..."
   # Passed by name, so the token never appears in a command line or the process list.
@@ -109,9 +87,8 @@ elif [ -t 0 ] && [ "$NONINTERACTIVE" != "1" ]; then
   fi
 fi
 
-# 8. Save environment config for start/stop scripts
+# 6. Save environment config for start/stop scripts
 cat <<EOF > "$SCRIPT_DIR/.env"
-STUDY_ROOT=$STUDY_DIR
 PORT=${PORT:-4747}
 IMAGE_NAME=$IMAGE_NAME
 CONTAINER_ENGINE=$ENGINE

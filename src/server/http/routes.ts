@@ -54,7 +54,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   app.get("/api/bootstrap", async (): Promise<BootstrapResponse> => ({
     csrfToken: deps.csrfToken,
     version: config.version,
-    studyRoot: config.studyRoot,
+    studyDir: config.studyDir,
     fakeAgent: config.fakeAgent,
     setup: (await deps.setupStatus?.get()) ?? [],
   }));

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Problem } from "../../shared/problem";
 import type { Session } from "../../shared/types";
-import { makeStudyRoot } from "../study/__fixtures__/studyRoot";
+import { makeStudyDir } from "../study/__fixtures__/studyDir";
 import { buildScribeInput, readStudyFile, reviewHeaderAndLastEntry } from "./scribe";
 
 describe("reviewHeaderAndLastEntry", () => {
@@ -61,11 +61,22 @@ describe("readStudyFile", () => {
     await expect(readStudyFile(dir, "../etc/passwd")).rejects.toThrow();
     await expect(readStudyFile(dir, "notes/evil.md")).rejects.toThrow(/outside/);
   });
+
+  it("does not read the teaching contract or a notes template from the study folder", async () => {
+    dir = await mkdtemp(join(tmpdir(), "ir-study-"));
+    await mkdir(join(dir, "notes"));
+    await writeFile(join(dir, "TEACHING.md"), "t");
+    await writeFile(join(dir, "ABOUT_ME.md"), "t");
+    await writeFile(join(dir, "notes", "_TEMPLATE.md"), "t");
+    for (const file of ["TEACHING.md", "ABOUT_ME.md", "notes/_TEMPLATE.md"]) {
+      await expect(readStudyFile(dir, file), file).rejects.toThrow(/Not a readable study file/);
+    }
+  });
 });
 
 describe("buildScribeInput transcript", () => {
   it("gives the scribe the hint topic without its level code, and no hidden clock notes", async () => {
-    const study = await makeStudyRoot();
+    const study = await makeStudyDir();
     try {
       const entry = (at: number, role: Session["transcript"][number]["role"], text: string, extra: object = {}) => ({
         id: `${at}`,
@@ -92,7 +103,7 @@ describe("buildScribeInput transcript", () => {
         ],
       } as unknown as Session;
       const problem = { meta: { id: "p1", title: "Example", notesFile: "notes/none.md" }, body: "brief" } as unknown as Problem;
-      const { text } = await buildScribeInput({ studyRoot: study.root, problem, session, date: "2026-01-01" });
+      const { text } = await buildScribeInput({ studyDir: study.root, notesTemplate: "# <Topic ID> — <Topic name>", problem, session, date: "2026-01-01" });
       expect(text).toContain("[01:00] (event) The interviewer gave a hint on: the retry drops the event");
       expect(text).toContain("[01:02] candidate: Oh\n    [01:03] interviewer: you found it yourself");
       expect(text).not.toMatch(/hint H2|planned end of phase/);

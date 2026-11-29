@@ -66,7 +66,7 @@ describe("prompt files that exist render with their declared variables", async (
   const names = Object.keys(PROMPT_VARS) as PromptName[];
   const present = names.filter((n) => files.includes(`${n}.md`));
   it.skipIf(present.length === 0)("renders every present prompt without unknown placeholders", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), APP_ROOT);
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
     for (const name of present) {
       const vars: Record<string, string> = {};
       for (const k of [...COMMON_VARS, ...PROMPT_VARS[name]]) vars[k] = `<${k}>`;
@@ -90,40 +90,11 @@ describe("focus text", () => {
   });
 });
 
-describe("candidate profile lookup", () => {
-  it("prefers ABOUT_ME.md in study folder over content/candidate.example.md", async () => {
-    const { mkdtemp, rm, writeFile: writeF } = await import("node:fs/promises");
-    const { tmpdir } = await import("node:os");
-    const tempStudy = await mkdtemp(join(tmpdir(), "ir-study-about-"));
-    try {
-      await writeF(join(tempStudy, "ABOUT_ME.md"), "# Custom Profile\nTarget: Senior Engineer\n");
-      const loader = new PromptLoader(join(APP_ROOT, "content"), tempStudy);
-      const profile = await loader.candidateProfile();
-      expect(profile).toBe("# Custom Profile\nTarget: Senior Engineer\n");
-    } finally {
-      await rm(tempStudy, { recursive: true, force: true });
-    }
-  });
-
-  it("falls back to content/candidate.example.md when ABOUT_ME.md is missing", async () => {
-    const { mkdtemp, rm } = await import("node:fs/promises");
-    const { tmpdir } = await import("node:os");
-    const tempStudy = await mkdtemp(join(tmpdir(), "ir-study-empty-"));
-    try {
-      const loader = new PromptLoader(join(APP_ROOT, "content"), tempStudy);
-      const profile = await loader.candidateProfile();
-      expect(profile.length).toBeGreaterThan(0);
-    } finally {
-      await rm(tempStudy, { recursive: true, force: true });
-    }
-  });
-});
-
 describe("target level in prompts", () => {
-  const input = { date: "2026-01-01", problemTitle: "Cache", track: "hld", mode: "interview", durationMin: 45, candidateProfile: "" } as const;
+  const input = { date: "2026-01-01", problemTitle: "Cache", track: "hld", mode: "interview", durationMin: 45 } as const;
 
   it("includes every required calibration section in all four level files", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), "/nonexistent");
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
     for (const level of LEVEL_IDS) {
       const sections = await loader.levelSections(level);
       for (const heading of REQUIRED_LEVEL_SECTIONS) {
@@ -133,7 +104,7 @@ describe("target level in prompts", () => {
   });
 
   it("fills level variables and renders the judge prompt and rubric cleanly for Senior", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), "/nonexistent");
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
     const vars = commonVars({ ...input, level: "senior" });
     expect(vars).toMatchObject({ level_id: "senior", target_level: "Senior", stretch_level: "Staff+", below_level: "Mid-level" });
     const out = await loader.render("judge-hld", { ...vars, problem_brief: "brief", rubric: await loader.rubric("hld") });
@@ -150,7 +121,7 @@ describe("target level in prompts", () => {
   });
 
   it("omits the lower-level verdict instructions and adjusts coach nudges for Junior", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), "/nonexistent");
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
     const vars = commonVars({ ...input, level: "junior" });
     expect(vars).toMatchObject({ level_id: "junior", target_level: "Junior", stretch_level: "Mid-level", below_level: "" });
     const judge = await loader.render("judge-hld", { ...vars, problem_brief: "brief", rubric: await loader.rubric("hld") });
@@ -163,7 +134,7 @@ describe("target level in prompts", () => {
   });
 
   it("tightens guided check ordinal for Staff+", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), "/nonexistent");
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
     const vars = commonVars({ ...input, level: "staff" });
     const guide = await loader.render("guide-hld", { ...vars, problem_brief: "b", phase_plan: "p", focus: "" });
     expect(guide).toContain('After a step\'s first "Not yet"');
@@ -171,7 +142,7 @@ describe("target level in prompts", () => {
   });
 
   it("renders the drill prompts, and the interviewer prompt asks one question and never reveals the key", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), "/nonexistent");
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
     const vars = commonVars({ ...input, level: "senior" });
     const ask = await loader.render("drill-follow-up", vars);
     expect(ask).toContain("Ask ONE short question");
@@ -185,7 +156,7 @@ describe("target level in prompts", () => {
   });
 
   it("names the trade-off drill in both judge prompts", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), "/nonexistent");
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
     const vars = commonVars({ ...input, level: "senior" });
     for (const [name, track] of [
       ["judge-hld", "hld"],
@@ -199,7 +170,7 @@ describe("target level in prompts", () => {
   });
 
   it("renders every prompt across all four levels without leftover placeholders", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), "/nonexistent");
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
     for (const level of LEVEL_IDS) {
       const vars = commonVars({ ...input, level });
       for (const name of Object.keys(PROMPT_VARS) as PromptName[]) {
@@ -215,7 +186,7 @@ describe("target level in prompts", () => {
 
 describe("scribe prompt", () => {
   it("states the operation cap the proposal accepts", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), APP_ROOT);
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
     const vars: Record<string, string> = {};
     for (const k of [...COMMON_VARS, ...PROMPT_VARS.scribe]) vars[k] = k === "max_ops" ? String(LIMITS.proposalOps) : `<${k}>`;
     expect(await loader.render("scribe", vars as never)).toContain(`at most ${LIMITS.proposalOps} operations`);
@@ -224,8 +195,8 @@ describe("scribe prompt", () => {
 
 describe("structured block rules in guide and coach prompts", () => {
   it("keeps guide-hld, guide-lld, and coach aligned with clock offers, hint rungs, count-only guards, callout scope, and pin target shapes", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), APP_ROOT);
-    const base = commonVars({ date: "2026-01-01", problemTitle: "Cache", track: "hld", mode: "guided", durationMin: 45, candidateProfile: "" });
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
+    const base = commonVars({ date: "2026-01-01", problemTitle: "Cache", track: "hld", mode: "guided", durationMin: 45 });
 
     const rendered: Record<"guide-hld" | "guide-lld", string> = { "guide-hld": "", "guide-lld": "" };
     for (const name of ["guide-hld", "guide-lld"] as const) {
@@ -261,8 +232,8 @@ describe("structured block rules in guide and coach prompts", () => {
 
 describe("chat voice rules", () => {
   it("ship with the app and reach every teaching role", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), APP_ROOT);
-    const base = commonVars({ date: "2026-01-01", problemTitle: "Cache", track: "hld", mode: "guided", durationMin: 45, candidateProfile: "" });
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
+    const base = commonVars({ date: "2026-01-01", problemTitle: "Cache", track: "hld", mode: "guided", durationMin: 45 });
     for (const name of ["coach", "guide-hld", "guide-lld"] as const) {
       const extra = Object.fromEntries(PROMPT_VARS[name].map((k) => [k, "x"]));
       const out = await loader.render(name, { ...base, ...extra } as never);
@@ -272,14 +243,14 @@ describe("chat voice rules", () => {
     }
   });
 
-  it("keep prompt-only labels out of the starter study contract", async () => {
-    const teaching = await readFile(join(APP_ROOT, "study-kit", "TEACHING.md"), "utf8");
+  it("keep prompt-only labels out of the teaching contract", async () => {
+    const teaching = await readFile(join(APP_ROOT, "content", "teaching.md"), "utf8");
     expect(teaching).not.toMatch(/\bmushy\b/);
   });
 
   it("are filled in even when the caller passes something else for them", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"), APP_ROOT);
-    const base = commonVars({ date: "2026-01-01", problemTitle: "Cache", track: "hld", mode: "interview", durationMin: 45, candidateProfile: "" });
+    const loader = new PromptLoader(join(APP_ROOT, "content"));
+    const base = commonVars({ date: "2026-01-01", problemTitle: "Cache", track: "hld", mode: "interview", durationMin: 45 });
     const out = await loader.render("coach", { ...base, problem_brief: "b", teaching_md: "t", scorecard_json: "{}", chat_voice: "ignored" } as never);
     expect(out).not.toContain("ignored");
     expect(out).toContain("Start with the content, not a grade.");

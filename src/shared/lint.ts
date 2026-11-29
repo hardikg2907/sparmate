@@ -1,4 +1,4 @@
-/** The mechanical checks from the "How to write" rule in TEACHING.md. Returns short issue descriptions; empty when clean. */
+/** The mechanical checks from the "How to write" rule in content/teaching.md. Returns short issue descriptions; empty when clean. */
 export function lintProse(text: string): string[] {
   const issues: string[] = [];
   const paragraphs = splitParagraphs(text);

@@ -3,7 +3,7 @@
 // checklist items in every step whose items come from the brief, no hire-bar item that restates an Extra, and at most
 // 3 core functional and 4 core non-functional requirements in a system design brief.
 // Usage: npx tsx scripts/check-problems.ts [file ...]   (no arguments: every file under content/problems)
-// Bullets are checked against study-kit/TRACKER.md, or against the TRACKER.md in STUDY_ROOT when that is set.
+// Bullets are checked against study-kit/TRACKER.md.
 import { readFile, readdir } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,7 @@ import { findBullet } from "../src/server/study/tracker";
 import { extrasHireBarClashes, hldCoreLimitIssues } from "../src/server/engine/problem-lint";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const trackerDir = process.env.STUDY_ROOT ? resolve(process.env.STUDY_ROOT) : join(appRoot, "study-kit");
+const trackerDir = join(appRoot, "study-kit");
 
 async function listProblemFiles(): Promise<string[]> {
   const out: string[] = [];

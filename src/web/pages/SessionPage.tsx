@@ -12,13 +12,13 @@ import type { Theme } from "../theme";
 import { DebriefView } from "./Debrief";
 import { RoomView } from "./Room";
 
-export default function SessionPage({ id, theme, studyRoot }: { id: string; theme: Theme; studyRoot: string | null }) {
+export default function SessionPage({ id, theme, studyDir }: { id: string; theme: Theme; studyDir: string | null }) {
   const source = useMemo(() => liveSource(id), [id]);
-  return <SessionRoot source={source} theme={theme} studyRoot={studyRoot} />;
+  return <SessionRoot source={source} theme={theme} studyDir={studyDir} />;
 }
 
 /** The page for one session. Which view shows follows the session's status, and the same socket serves both. */
-export function SessionRoot({ source, theme, studyRoot }: { source: SessionSource; theme: Theme; studyRoot: string | null }) {
+export function SessionRoot({ source, theme, studyDir }: { source: SessionSource; theme: Theme; studyDir: string | null }) {
   const ctl = useSessionController(source);
   useTestHooks(ctl);
   const { state } = ctl;
@@ -78,7 +78,7 @@ export function SessionRoot({ source, theme, studyRoot }: { source: SessionSourc
     <div className="relative h-full min-h-0 overflow-clip">
       {keepRoom ? (
         <div className={cn("absolute inset-0 overflow-clip", !roundOpen && "pane-hidden")} inert={!roundOpen} aria-hidden={!roundOpen}>
-          <RoomView ctl={ctl} session={session} theme={theme} studyRoot={studyRoot} />
+          <RoomView ctl={ctl} session={session} theme={theme} studyDir={studyDir} />
         </div>
       ) : null}
       {!roundOpen ? (

@@ -30,23 +30,7 @@ Write-Host "Creating named volumes..." -ForegroundColor Green
 & $Engine volume create sparmate-kokoro | Out-Null
 & $Engine volume create sparmate-claude | Out-Null
 
-# 4. Study folder path
-$DefaultStudy = Join-Path $HOME "interview-prep"
-if ($env:STUDY_PATH) {
-    $StudyDir = $env:STUDY_PATH
-} else {
-    $Prompt = Read-Host "Study folder path [$DefaultStudy]"
-    $StudyDir = if ([string]::IsNullOrWhiteSpace($Prompt)) { $DefaultStudy } else { $Prompt }
-}
-if ($StudyDir.StartsWith("~")) {
-    $StudyDir = Join-Path $HOME $StudyDir.Substring(1).TrimStart("\", "/")
-}
-New-Item -ItemType Directory -Force -Path $StudyDir | Out-Null
-Write-Host "Study folder: $StudyDir" -ForegroundColor Green
-
-# 5. The app copies the study kit into an empty study folder on first start.
-
-# 6. Kokoro model download and verify
+# 4. Kokoro model download and verify
 $ModelUrl = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx"
 $ModelSha = "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"
 $VoicesUrl = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
@@ -70,7 +54,7 @@ fi
 echo 'Kokoro models verified.'
 "@
 
-# 7. Claude login guidance
+# 5. Claude login guidance
 if ($env:CLAUDE_CODE_OAUTH_TOKEN) {
     Write-Host "Saving CLAUDE_CODE_OAUTH_TOKEN to volume..." -ForegroundColor Green
     # Passed by name, so the token never appears in a command line or the process list.
@@ -92,10 +76,9 @@ if ($env:CLAUDE_CODE_OAUTH_TOKEN) {
     }
 }
 
-# 8. Save settings
+# 6. Save settings
 $Port = if ($env:PORT) { $env:PORT } else { "4747" }
 Set-Content -Path "$ScriptDir/.env" -Value @"
-STUDY_ROOT=$StudyDir
 PORT=$Port
 IMAGE_NAME=$ImageName
 CONTAINER_ENGINE=$Engine

@@ -137,7 +137,7 @@ function Shell() {
         {route.name === "practice" || route.name === "practice-drills" ? <PracticePage tab={route.name === "practice" ? "rounds" : "drills"} ctx={ctx} /> : null}
         {route.name === "practice-new" ? <LibraryNewPage ctx={ctx} /> : null}
         {route.name === "progress" ? <ProgressPage ctx={ctx} /> : null}
-        {route.name === "settings" ? <SettingsPage ctx={ctx} studyRoot={bootstrap.studyRoot} onSave={save} onApplyTheme={applyTheme} /> : null}
+        {route.name === "settings" ? <SettingsPage ctx={ctx} studyDir={bootstrap.studyDir} onSave={save} onApplyTheme={applyTheme} /> : null}
         {route.name === "usage" ? <UsagePage /> : null}
         {route.name === "session" ? (
           <Suspense
@@ -147,7 +147,7 @@ function Shell() {
               </div>
             }
           >
-            <SessionPage key={route.id} id={route.id} theme={theme} studyRoot={bootstrap.studyRoot} />
+            <SessionPage key={route.id} id={route.id} theme={theme} studyDir={bootstrap.studyDir} />
           </Suspense>
         ) : null}
         {route.name === "drill" ? <DrillPage key={pageKey} ctx={ctx} target={route.target} /> : null}

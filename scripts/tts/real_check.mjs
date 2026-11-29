@@ -53,8 +53,8 @@ function request(method, path, { headers = {}, body } = {}) {
 
 async function prepare() {
   const root = await mkdtemp(join(tmpdir(), "ir-kokoro-check-"));
-  const study = join(root, "study");
   const data = join(root, "data");
+  const study = join(data, "study");
   await mkdir(join(study, "lld"), { recursive: true });
   await mkdir(data, { recursive: true });
   await copyStudyKit(study);
@@ -77,7 +77,6 @@ async function main() {
       ...process.env,
       SPARMATE_FAKE_AGENT: "1",
       PORT: String(PORT),
-      STUDY_ROOT: dirs.study,
       DATA_DIR: dirs.data,
       SPARMATE_CLAUDE_JSON: join(dirs.root, "claude.json"),
       SPARMATE_DENYLIST: join(dirs.root, "denylist.txt"),
