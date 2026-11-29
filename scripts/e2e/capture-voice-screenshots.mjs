@@ -14,7 +14,7 @@ const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const work = await mkdtemp(join(tmpdir(), "ir-voice-screen-"));
-const study = join(work, "study");
+const study = join(work, "data", "study");
 await mkdir(join(study, "lld"), { recursive: true });
 await mkdir(OUT, { recursive: true });
 
@@ -25,7 +25,6 @@ const server = spawn(process.execPath, [join(APP, "node_modules", "tsx", "dist",
   env: {
     ...process.env,
     PORT: String(PORT),
-    STUDY_ROOT: study,
     DATA_DIR: join(work, "data"),
     SPARMATE_FAKE_AGENT: "1",
   },

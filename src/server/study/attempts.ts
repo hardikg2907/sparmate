@@ -14,18 +14,18 @@ export function attemptHeader(title: string, date: string): string {
 }
 
 /** Creates lld/<folder>/attempt-YYYY-MM-DD[-n].cpp with a one-line header; returns the path relative to the study root. */
-export async function createAttemptFile(studyRoot: string, folder: string, title: string, date: string): Promise<string> {
+export async function createAttemptFile(studyDir: string, folder: string, title: string, date: string): Promise<string> {
   if (!FOLDER.test(folder)) throw new Error("Invalid problem folder");
   if (!DATE.test(date)) throw new Error("Invalid date");
 
   const header = attemptHeader(title, date);
-  const folderPath = await resolveInside(studyRoot, `lld/${folder}`);
+  const folderPath = await resolveInside(studyDir, `lld/${folder}`);
   await mkdir(folderPath, { recursive: true });
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_DAY; attempt++) {
     const name = attempt === 1 ? `attempt-${date}.cpp` : `attempt-${date}-${attempt}.cpp`;
     // Re-resolve per candidate so a symlink planted at the file name cannot lead out of the study root.
-    const path = await resolveInside(studyRoot, `lld/${folder}/${name}`);
+    const path = await resolveInside(studyDir, `lld/${folder}/${name}`);
     if (dirname(path) !== folderPath || basename(path) !== name) throw new Error("Path is outside the allowed folder");
     try {
       // "wx" makes creation and the existence check one step, so two rounds never share a file.
@@ -57,15 +57,15 @@ export type AttemptRemoval = "removed" | "kept" | "missing";
  * Deletes the attempt file of a discarded round, but only while it still holds just the header it was created
  * with. Anything else in it is the candidate's code and stays.
  */
-export async function removeAttemptIfUntouched(studyRoot: string, relPath: string, title: string): Promise<AttemptRemoval> {
+export async function removeAttemptIfUntouched(studyDir: string, relPath: string, title: string): Promise<AttemptRemoval> {
   const match = ATTEMPT_FILE.exec(relPath);
   const folder = match?.[1];
   const name = match?.[2];
   const date = match?.[3];
   if (!folder || !name || !date) throw new Error("Invalid attempt file path");
 
-  const folderPath = await resolveInside(studyRoot, `lld/${folder}`);
-  const path = await resolveInside(studyRoot, relPath);
+  const folderPath = await resolveInside(studyDir, `lld/${folder}`);
+  const path = await resolveInside(studyDir, relPath);
   // A symlink at the file name would make the real path something else; never delete through one.
   if (dirname(path) !== folderPath || basename(path) !== name) return "kept";
 

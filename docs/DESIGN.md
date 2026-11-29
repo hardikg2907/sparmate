@@ -12,8 +12,7 @@ two versions can run side by side and the UI can be merged back later.
 
 ## 1. The user and his jobs
 
-He is one backend developer with about 1.5 years of experience. He trains for SDE-2 and senior backend rounds at
-startups. He practises system design rounds (45 minutes, whiteboard) and C++ machine-coding rounds (90 to 120
+He is one backend developer. He trains for the level he picks in Settings. He practises system design rounds (45 minutes, whiteboard) and C++ machine-coding rounds (90 to 120
 minutes, editor). He often practises **after a full work day, tired**.
 
 His own notes show where rounds go wrong. The design should help with these first:
@@ -703,7 +702,7 @@ Today is one page for the whole day, and with data it fills the first screen at 
 
 ### Settings
 
-- Same fields. Each group (round length, models and effort, theme, voice, study folder) is a sunken fill with a
+- Same fields. Each group (round length, models and effort, theme, voice, Sparmate data folder) is a sunken fill with a
   bold heading and a short help line. The dialog footer is sunken too. The theme still previews live. On a phone
   the model table shows each role's name on its own line above its two lists.
 

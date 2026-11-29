@@ -3,10 +3,10 @@
 //   PORT=4758 node scripts/e2e/ws-fake-pause.mjs     port from 4750 to 4759; a free port in that range when PORT is unset
 //   node scripts/e2e/ws-fake-pause.mjs --keep        keeps the temp folder for inspection
 //
-// It starts the server against a temp copy of the study folder with SPARMATE_AWAY_MS shortened to a few seconds, then
+// It starts the server against a temp data folder with SPARMATE_AWAY_MS shortened to a few seconds, then
 // checks: a user pause and resume in both modes, the automatic "away" pause (and that a quick reconnect cancels
 // it), discard over the WebSocket and over REST with the session folder gone afterwards, and what a discard does
-// to an LLD attempt file. The real study folder is only read.
+// to an LLD attempt file. The starter kit is only read.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -205,8 +205,8 @@ async function pollSession(id, pred, { timeout = 12_000, every = 100 } = {}) {
 
 async function prepare() {
   const root = await mkdtemp(join(tmpdir(), "ir-e2e-pause-"));
-  const study = join(root, "study");
   const data = join(root, "data");
+  const study = join(data, "study");
   await mkdir(join(study, "lld"), { recursive: true });
   await mkdir(data, { recursive: true });
   await copyStudyKit(study);
@@ -225,7 +225,6 @@ function startServer(dirs) {
       SPARMATE_FAKE_AGENT: "1",
       SPARMATE_AWAY_MS: String(AWAY_MS),
       PORT: String(PORT),
-      STUDY_ROOT: dirs.study,
       DATA_DIR: dirs.data,
       SPARMATE_CLAUDE_JSON: join(dirs.root, "claude.json"),
       SPARMATE_DENYLIST: join(dirs.root, "denylist.txt"),

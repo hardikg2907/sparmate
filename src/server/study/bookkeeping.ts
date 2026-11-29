@@ -26,7 +26,7 @@ interface FileState {
 }
 
 /** Applies ops to in-memory copies, checks each with the guard, and returns a draft with diffs and base hashes. */
-export async function planProposal(studyRoot: string, sessionId: string, ops: BookkeepingOp[], guard: PrivacyGuard): Promise<Proposal> {
+export async function planProposal(studyDir: string, sessionId: string, ops: BookkeepingOp[], guard: PrivacyGuard): Promise<Proposal> {
   const states = new Map<string, FileState>();
   const baseHashes: Record<string, string | null> = {};
   const planned: ProposalOp[] = [];
@@ -51,7 +51,7 @@ export async function planProposal(studyRoot: string, sessionId: string, ops: Bo
       result = { ok: false, reason: PRIVACY_REASON };
     } else {
       try {
-        const state = await loadState(studyRoot, file, states, baseHashes);
+        const state = await loadState(studyDir, file, states, baseHashes);
         result = runOp(op, state.current, guard);
         if (result.ok) state.current = result.next;
       } catch {
@@ -88,7 +88,7 @@ export async function planProposal(studyRoot: string, sessionId: string, ops: Bo
 
 /** Writes the chosen ops if no target file changed since the draft. Marks the proposal stale otherwise. */
 export async function applyProposal(
-  studyRoot: string,
+  studyDir: string,
   proposal: Proposal,
   opIds: string[],
   guard: PrivacyGuard,
@@ -119,7 +119,7 @@ export async function applyProposal(
   if (chosen.size === 0) return { proposal, applied: [], failed };
 
   for (const [file, hash] of Object.entries(proposal.baseHashes)) {
-    if ((await currentHash(studyRoot, file)) !== hash) {
+    if ((await currentHash(studyDir, file)) !== hash) {
       return stale();
     }
   }
@@ -138,7 +138,7 @@ export async function applyProposal(
     const op = parsed.data;
     const file = targetFile(op);
     try {
-      const state = await loadState(studyRoot, file, states, unusedHashes);
+      const state = await loadState(studyDir, file, states, unusedHashes);
       // The hash check above read the file earlier; the text used here must be the text the draft was made from.
       if ((state.original === null ? null : sha256(state.original)) !== proposal.baseHashes[file]) return stale();
       const result = runOp(op, state.current, guard);
@@ -311,10 +311,10 @@ function appendReview(current: string, entry: string): string {
 // ---------------------------------------------------------------------------
 // Files
 
-async function loadState(studyRoot: string, file: string, states: Map<string, FileState>, hashes: Record<string, string | null>): Promise<FileState> {
+async function loadState(studyDir: string, file: string, states: Map<string, FileState>, hashes: Record<string, string | null>): Promise<FileState> {
   const existing = states.get(file);
   if (existing) return existing;
-  const path = await resolveInside(studyRoot, file);
+  const path = await resolveInside(studyDir, file);
   const original = await readIfExists(path);
   const state: FileState = { path, original, current: original };
   states.set(file, state);
@@ -331,9 +331,9 @@ async function readIfExists(path: string): Promise<string | null> {
   }
 }
 
-async function currentHash(studyRoot: string, file: string): Promise<string | null | undefined> {
+async function currentHash(studyDir: string, file: string): Promise<string | null | undefined> {
   try {
-    const text = await readIfExists(await resolveInside(studyRoot, file));
+    const text = await readIfExists(await resolveInside(studyDir, file));
     return text === null ? null : sha256(text);
   } catch {
     // An unreadable or escaping path counts as changed.

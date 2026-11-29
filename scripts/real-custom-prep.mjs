@@ -48,14 +48,14 @@ function request(method, path, { headers = {}, body } = {}) {
 
 async function main() {
   const work = await mkdtemp(join(tmpdir(), "ir-real-prep-"));
-  const study = join(work, "study");
   const data = join(work, "data");
+  const study = join(data, "study");
   await mkdir(join(study, "lld"), { recursive: true });
   await mkdir(data, { recursive: true });
 
   await copyStudyKit(study);
 
-  const env = { ...process.env, PORT: String(PORT), STUDY_ROOT: study, DATA_DIR: data };
+  const env = { ...process.env, PORT: String(PORT), DATA_DIR: data };
   delete env.SPARMATE_FAKE_AGENT;
 
   console.log(`Starting real server on port ${PORT}...`);

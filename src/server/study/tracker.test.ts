@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snapshotText } from "./__fixtures__/studyRoot";
+import { snapshotText } from "./__fixtures__/studyDir";
 import { findBullet, findTable, lastSubBulletIndex, locateBullet, readMarks, sectionText, subBulletTexts, tableTail } from "./tracker";
 
 // A frozen copy of the real tracker is the best test data, because its headings, emoji and suffixes are what the parser must survive.

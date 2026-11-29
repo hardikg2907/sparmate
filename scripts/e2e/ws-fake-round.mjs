@@ -3,10 +3,10 @@
 //   node scripts/e2e/ws-fake-round.mjs            uses PORT (4750-4799, not 4780), or a free port in that range when PORT is unset
 //   node scripts/e2e/ws-fake-round.mjs --keep     keeps the temp folder for inspection
 //
-// It copies TRACKER.md, REVIEW.md, TEACHING.md, notes/ and lld/compile_flags.txt from the study folder into a
-// fresh temp folder, starts the server against that copy, drives an HLD round, an LLD round and a short guided
+// It copies TRACKER.md, REVIEW.md and lld/compile_flags.txt from the starter kit into the study folder inside a
+// fresh temp data folder, starts the server against it, drives an HLD round, an LLD round and a short guided
 // round over the WebSocket, drafts and applies the study notes, and checks the files changed exactly as planned.
-// The real study folder is only read, and its TRACKER.md hash is compared before and after.
+// The starter kit is only read, and its TRACKER.md hash is compared before and after.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -206,12 +206,12 @@ async function runDebrief(c, label) {
   return { scorecard: ready.scorecard, stages, state: state.session, mark };
 }
 
-async function bookkeeping(c, studyRoot, label) {
+async function bookkeeping(c, studyDir, label) {
   let mark = c.mark();
   c.send({ type: "bookkeeping.draft" });
   const { proposal } = await c.waitFor((m) => m.type === "bookkeeping.proposal", { since: mark, timeout: 30_000, label: `${label} proposal` });
   const before = {};
-  for (const { file } of proposal.diffs) before[file] = await readFile(join(studyRoot, file), "utf8").catch(() => null);
+  for (const { file } of proposal.diffs) before[file] = await readFile(join(studyDir, file), "utf8").catch(() => null);
   const opIds = proposal.ops.filter((o) => !o.blocked).map((o) => o.id);
   mark = c.mark();
   c.send({ type: "bookkeeping.apply", proposalId: proposal.id, opIds });
@@ -220,7 +220,7 @@ async function bookkeeping(c, studyRoot, label) {
   const mismatches = [];
   for (const { file, diff } of proposal.diffs) {
     const expected = applyPatch(before[file] ?? "", diff);
-    const actual = await readFile(join(studyRoot, file), "utf8").catch(() => null);
+    const actual = await readFile(join(studyDir, file), "utf8").catch(() => null);
     if (expected === false || expected !== actual) {
       exact = false;
       mismatches.push(file);
@@ -341,16 +341,16 @@ int main() {
 // Server process
 
 async function prepare() {
-  if (process.env.STUDY_ROOT && process.env.DATA_DIR) {
+  if (process.env.DATA_DIR) {
     return {
-      root: dirname(process.env.STUDY_ROOT),
-      study: process.env.STUDY_ROOT,
+      root: dirname(process.env.DATA_DIR),
+      study: join(process.env.DATA_DIR, "study"),
       data: process.env.DATA_DIR,
     };
   }
   const root = await mkdtemp(join(tmpdir(), "ir-e2e-"));
-  const study = join(root, "study");
   const data = join(root, "data");
+  const study = join(data, "study");
   await mkdir(join(study, "lld"), { recursive: true });
   await mkdir(data, { recursive: true });
   await copyStudyKit(study);
@@ -379,7 +379,6 @@ function startServer(dirs) {
       ...process.env,
       SPARMATE_FAKE_AGENT: "1",
       PORT: String(PORT),
-      STUDY_ROOT: dirs.study,
       DATA_DIR: dirs.data,
       SPARMATE_CLAUDE_JSON: join(dirs.root, "claude.json"),
       SPARMATE_DENYLIST: join(dirs.root, "denylist.txt"),
@@ -717,7 +716,7 @@ async function lldRound(dirs) {
     JSON.stringify(code0.json),
   );
   const attempt = code0.json.path;
-  const hostAttempt = attempt.startsWith("/study/") ? join(dirs.study, attempt.slice("/study/".length)) : attempt;
+  const hostAttempt = attempt.startsWith("/data/study/") ? join(dirs.study, attempt.slice("/data/study/".length)) : attempt;
 
   const c = await openRoom(id, "lld");
   await c.waitFor(isInterviewerMsg, { label: "LLD opening" });
@@ -1100,7 +1099,7 @@ async function main() {
   try {
     const boot = await waitForServer(server);
     TOKEN = boot.json.csrfToken;
-    check("server starts in fake mode", boot.json.fakeAgent === true && boot.json.studyRoot.endsWith("/study"));
+    check("server starts in fake mode", boot.json.fakeAgent === true && boot.json.studyDir.endsWith("/data/study"));
     const problems = await api.get("/api/problems");
     const next = problems.json.filter((p) => p.badge === "next").map((p) => p.id);
     check("problem list has both fixtures and one next pick", problems.json.length >= 2 && next.length === 1, next.join(","));

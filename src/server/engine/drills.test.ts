@@ -1188,7 +1188,7 @@ describe("dialogue drills", () => {
         },
       },
       settings: stack.settings,
-      prompts: { render: async (name: string) => name, candidateProfile: async () => "" } as unknown as PromptLoader,
+      prompts: { render: async (name: string) => name } as unknown as PromptLoader,
       guard: stack.deps.guard,
       log: stack.log,
       now: () => clock,

@@ -9,11 +9,11 @@ import { lastSubBulletIndex, locateBullet, readMarks } from "./tracker";
  * This adds each missing built-in bullet under its section, and leaves the file untouched when nothing is missing.
  * A missing section or an ambiguous bullet is skipped: guessing where it belongs could damage the user's file.
  */
-export async function syncTrackerBullets(studyRoot: string, problems: readonly Problem[], log: Logger): Promise<{ added: number }> {
+export async function syncTrackerBullets(studyDir: string, problems: readonly Problem[], log: Logger): Promise<{ added: number }> {
   let path: string;
   let original: string;
   try {
-    path = await resolveInside(studyRoot, "TRACKER.md");
+    path = await resolveInside(studyDir, "TRACKER.md");
     original = await readFile(path, "utf8");
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return { added: 0 };

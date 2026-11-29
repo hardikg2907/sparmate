@@ -116,7 +116,7 @@ export interface SetupCheck {
 export interface BootstrapResponse {
   csrfToken: string;
   version: string;
-  studyRoot: string; // shown in settings so the user knows which folder bookkeeping writes to
+  studyDir: string; // the app-owned folder bookkeeping writes to, shown in settings
   fakeAgent: boolean; // true when SPARMATE_FAKE_AGENT=1 (UI testing without model calls)
   setup: SetupCheck[]; // prerequisites, so the home page can say what is still missing
 }

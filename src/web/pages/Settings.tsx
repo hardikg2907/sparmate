@@ -53,12 +53,12 @@ const SECTIONS = [
   { id: "rounds", label: "Rounds", icon: ClockIcon },
   { id: "models", label: "Models", icon: NetworkIcon },
   { id: "voice", label: "Voice and theme", icon: MicIcon },
-  { id: "folder", label: "Study folder", icon: FolderIcon },
+  { id: "folder", label: "Sparmate data", icon: FolderIcon },
 ] as const;
 
 interface SettingsViewProps {
   settings: Settings;
-  studyRoot: string;
+  studyDir: string;
   testMode: boolean;
   /** Throws an Error with a plain message when saving fails. */
   onSave: (settings: Settings) => Promise<void>;
@@ -75,7 +75,7 @@ function usernameProblem(value: string): string | null {
 }
 
 /** Everything is edited in a draft and written once, by Save changes. */
-export function SettingsView({ settings, studyRoot, testMode, onSave, onApplyTheme, dsaStatus = null }: SettingsViewProps) {
+export function SettingsView({ settings, studyDir, testMode, onSave, onApplyTheme, dsaStatus = null }: SettingsViewProps) {
   const [saved, setSaved] = useState<Settings>(settings);
   const [draft, setDraft] = useState<Settings>(settings);
   const [savedVoice, setSavedVoice] = useState<VoiceSettings>(getVoiceSettings);
@@ -457,9 +457,14 @@ export function SettingsView({ settings, studyRoot, testMode, onSave, onApplyThe
               </Field>
             </Section>
 
-            <Section id="folder" title="Study folder" help="Tracker, review and notes edits are written here, only after you approve them." refFor={register}>
+            <Section
+              id="folder"
+              title="Sparmate data"
+              help="Sparmate keeps your tracker, review log, notes and attempts in its own folder. Edits are written here, only after you approve them."
+              refFor={register}
+            >
               <Field label="Folder">
-                <code className="block break-all rounded-md bg-sunken px-3 py-2 font-mono text-ui text-foreground ring-1 ring-inset ring-border">{studyRoot}</code>
+                <code className="block break-all rounded-md bg-sunken px-3 py-2 font-mono text-ui text-foreground ring-1 ring-inset ring-border">{studyDir}</code>
               </Field>
             </Section>
           </div>
@@ -488,12 +493,12 @@ export function SettingsView({ settings, studyRoot, testMode, onSave, onApplyThe
 
 export function SettingsPage({
   ctx,
-  studyRoot,
+  studyDir,
   onSave,
   onApplyTheme,
 }: {
   ctx: PageContext;
-  studyRoot: string;
+  studyDir: string;
   onSave: (settings: Settings) => Promise<void>;
   onApplyTheme: (theme: Theme) => void;
 }) {
@@ -501,9 +506,7 @@ export function SettingsPage({
     document.title = "Settings · Sparmate";
   }, []);
   const dsa = useDsa(ctx.settings.leetcodeUsername !== undefined, ctx.settings.leetcodeUsername);
-  return (
-    <SettingsView settings={ctx.settings} studyRoot={studyRoot} testMode={ctx.testMode} onSave={onSave} onApplyTheme={onApplyTheme} dsaStatus={dsa.response?.status ?? null} />
-  );
+  return <SettingsView settings={ctx.settings} studyDir={studyDir} testMode={ctx.testMode} onSave={onSave} onApplyTheme={onApplyTheme} dsaStatus={dsa.response?.status ?? null} />;
 }
 
 function Section({

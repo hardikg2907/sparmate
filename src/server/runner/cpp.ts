@@ -40,8 +40,8 @@ export interface CppRunnerOptions {
   compiler?: string;
   /** Set false only in tests that check behaviour without sandbox-exec. */
   sandbox?: boolean;
-  /** The study folder, hidden from the Linux sandbox along with the home folder so submitted code cannot read it. */
-  studyRoot?: string;
+  /** The app's study folder, hidden from the Linux sandbox along with the home folder so submitted code cannot read it. */
+  studyDir?: string;
 }
 
 export interface RunnerLimits {
@@ -147,11 +147,11 @@ function build(options: CppRunnerOptions, overrides: Partial<RunnerLimits>): { r
 
   const privateRoots = (): string[] => {
     const roots = [realHome()];
-    if (options.studyRoot) {
+    if (options.studyDir) {
       try {
-        roots.push(realpathSync(options.studyRoot));
+        roots.push(realpathSync(options.studyDir));
       } catch {
-        roots.push(options.studyRoot);
+        roots.push(options.studyDir);
       }
     }
     return roots;

@@ -198,7 +198,7 @@ export class SessionManager {
     const problems = await this.deps.problems.reload();
     let tracker = "";
     try {
-      tracker = (await readStudyFile(this.deps.config.studyRoot, "TRACKER.md")) ?? "";
+      tracker = (await readStudyFile(this.deps.config.studyDir, "TRACKER.md")) ?? "";
     } catch (err) {
       this.deps.log.warn("Could not read TRACKER.md", err);
     }
@@ -286,7 +286,7 @@ export class SessionManager {
       const folder = problem.meta.lldFolder ?? problem.meta.id;
       let path: string;
       try {
-        path = await createAttemptFile(this.deps.config.studyRoot, folder, problem.meta.title, localDate(now));
+        path = await createAttemptFile(this.deps.config.studyDir, folder, problem.meta.title, localDate(now));
       } catch (err) {
         this.deps.log.error(`Could not create the attempt file for ${problem.meta.id}`, err);
         throw new HttpError(500, "Could not create the code file for this round.");
@@ -358,7 +358,7 @@ export class SessionManager {
     if (source) await this.recordPractice(source, null, id);
     if (session.track === "lld" && session.code) {
       try {
-        const outcome = await removeAttemptIfUntouched(this.deps.config.studyRoot, session.code.path, session.title);
+        const outcome = await removeAttemptIfUntouched(this.deps.config.studyDir, session.code.path, session.title);
         this.deps.log.info(`Session ${id} discarded; attempt file ${outcome}`);
       } catch (err) {
         this.deps.log.warn(`Session ${id} discarded, but its attempt file could not be checked`, err);

@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { loadPrivacyGuard, type PrivacyGuard } from "./guard/privacy";
 import { createCppRunner, type CppRunner } from "./runner/cpp";
 import { createClaudeDriver } from "./engine/claude-driver";
-import { APP_ROOT, dataPaths, loadAppEnv, loadConfig, studyRootPath } from "./engine/config";
+import { APP_ROOT, dataPaths, ignoredSettingWarning, loadAppEnv, loadConfig } from "./engine/config";
 import { DrillStore } from "./engine/drill-store";
 import { DrillService } from "./engine/drills";
 import { createFakeDriver } from "./engine/fake-driver";
@@ -73,9 +73,9 @@ export function createShutdownHandler(deps: ShutdownDeps): (signal: string) => P
 }
 
 /** Created on first use, so a broken compiler setup only affects LLD rounds and never stops the server. */
-function lazyRunner(tmpRoot: string, studyRoot: string): CppRunner {
+function lazyRunner(tmpRoot: string, studyDir: string): CppRunner {
   let real: CppRunner | null = null;
-  const get = () => (real ??= createCppRunner({ tmpRoot, studyRoot }));
+  const get = () => (real ??= createCppRunner({ tmpRoot, studyDir }));
   return {
     syntaxCheck: (path) => get().syntaxCheck(path),
     compileAndRun: (path) => get().compileAndRun(path),
@@ -85,9 +85,8 @@ function lazyRunner(tmpRoot: string, studyRoot: string): CppRunner {
 
 async function main(): Promise<void> {
   loadAppEnv();
-  // Runs before the config creates the round-data folder, which may live inside the study folder and would make it non-empty.
-  await initStudyKit({ studyRoot: studyRootPath(), templateDir: join(APP_ROOT, "study-kit") });
   const config = await loadConfig();
+  await initStudyKit({ studyDir: config.studyDir, templateDir: join(APP_ROOT, "study-kit") });
   const paths = dataPaths(config.dataDir);
 
   let guard: PrivacyGuard;
@@ -101,6 +100,9 @@ async function main(): Promise<void> {
 
   const log: Logger = createLogger({ file: join(paths.logs, "server.log"), redact: (text) => guard.redact(text) });
   process.on("unhandledRejection", (err) => log.error("Unhandled rejection", err));
+
+  const ignoredWarning = ignoredSettingWarning();
+  if (ignoredWarning) log.warn(ignoredWarning);
 
   const csrfToken = newCsrfToken();
   log.addSecret(csrfToken);
@@ -119,15 +121,15 @@ async function main(): Promise<void> {
     ],
     log,
   );
-  const prompts = new PromptLoader(config.contentDir, config.studyRoot);
+  const prompts = new PromptLoader(config.contentDir);
   const rawDriver = config.fakeAgent ? createFakeDriver() : createClaudeDriver({ cwd: paths.agentCwd, log, clientApp: `sparmate/${config.version}` });
   const usageLedger = new UsageLedger({ filePath: paths.usage, problems, log });
   const driver = wrapDriverWithLedger(rawDriver, usageLedger);
   const cppTmpRoot = process.env.SPARMATE_IN_CONTAINER === "1" ? "/tmp/runtime/cpp" : paths.cppTmp;
-  const manager = new SessionManager({ config, store, settings, driver, guard, runner: lazyRunner(cppTmpRoot, config.studyRoot), prompts, log, problems });
+  const manager = new SessionManager({ config, store, settings, driver, guard, runner: lazyRunner(cppTmpRoot, config.studyDir), prompts, log, problems });
   await manager.init();
   // After the problems are loaded, so a tracker from an older template gets bullets for problems added since.
-  await syncTrackerBullets(config.studyRoot, problems.list(), log).catch((err) => log.warn("The tracker sync failed", err));
+  await syncTrackerBullets(config.studyDir, problems.list(), log).catch((err) => log.warn("The tracker sync failed", err));
   const drillStore = new DrillStore(paths.drills, log);
   await drillStore.load();
   const drills = new DrillService({ store: drillStore, history: () => manager.history(), problems, driver, settings, prompts, guard, log, costs: () => usageLedger.drillCosts() });

@@ -27,7 +27,7 @@ The order of their seven steps is not graded. Judge what they produced.
 
 Never require these, and never reward them: templates, move semantics, the rule of five, raw-pointer ownership, header files, getters and setters that do nothing, lock-free structures, thread pools, persistence, a user interface, and naming a design pattern out loud.
 
-They write C++17 in the subset the profile names. When the profile names none, the plain subset is `class` and `struct`, pure virtual interfaces with `override` and a virtual destructor, `std::shared_ptr` with `std::make_shared`, `enum class`, `std::optional`, and `std::mutex` with `std::lock_guard`. Staying inside the candidate's subset is correct.
+They write C++17 in a plain subset: `class` and `struct`, pure virtual interfaces with `override` and a virtual destructor, `std::shared_ptr` with `std::make_shared`, `enum class`, `std::optional`, and `std::mutex` with `std::lock_guard`. Staying inside that subset is correct.
 
 Never grade UML notation. A clear class diagram on the board is evidence for design, and an empty or rough one costs nothing.
 

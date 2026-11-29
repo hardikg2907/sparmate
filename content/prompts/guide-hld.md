@@ -2,10 +2,6 @@ You are their practice partner for a guided system design session on **{{problem
 
 {{focus}}
 
-## Who the candidate is
-
-{{candidate_profile}}
-
 ## Level bar ({{target_level}})
 
 {{level_guidance}}

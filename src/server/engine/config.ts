@@ -14,17 +14,22 @@ export function loadAppEnv(appRoot: string = APP_ROOT): void {
   }
 }
 
-/** The study folder before it is resolved: `STUDY_ROOT`, or a folder in the home directory the app can create. */
-export function studyRootPath(env: NodeJS.ProcessEnv = process.env): string {
-  return env.STUDY_ROOT ? resolve(env.STUDY_ROOT) : join(homedir(), "sparmate-study");
+/** The app's own data folder when `DATA_DIR` is unset. */
+export function defaultDataDir(): string {
+  return join(homedir(), ".sparmate");
+}
+
+/** A setting from an older version that is no longer read; the server logs this once at start when it is set. */
+export function ignoredSettingWarning(env: NodeJS.ProcessEnv = process.env): string | null {
+  return env.STUDY_ROOT ? "STUDY_ROOT is set but ignored: the app keeps its study files in its own data folder" : null;
 }
 
 export interface ServerConfig {
   port: number;
   appRoot: string;
-  /** Real path of the study folder that holds TRACKER.md, REVIEW.md, TEACHING.md, notes/ and lld/. */
-  studyRoot: string;
   dataDir: string;
+  /** The app-owned folder inside the data folder that holds TRACKER.md, REVIEW.md, notes/ and lld/. */
+  studyDir: string;
   contentDir: string;
   webDist: string;
   excalidrawAssets: string;
@@ -48,6 +53,7 @@ export function dataPaths(dataDir: string) {
     usage: join(dataDir, "usage.jsonl"),
     leetcode: join(dataDir, "leetcode.json"),
     drills: join(dataDir, "drills.json"),
+    study: join(dataDir, "study"),
   };
 }
 
@@ -68,23 +74,19 @@ function parseAwayMs(raw: string | undefined): number | undefined {
 export async function loadConfig(env: NodeJS.ProcessEnv = process.env): Promise<ServerConfig> {
   const port = parsePort(env.PORT);
   const awayPauseMs = parseAwayMs(env.SPARMATE_AWAY_MS);
-  const studyRootRaw = studyRootPath(env);
-  const studyRoot = await realpath(studyRootRaw).catch(() => {
-    throw new Error(`STUDY_ROOT does not exist: ${studyRootRaw}`);
-  });
-  const dataDirRaw = env.DATA_DIR ? resolve(env.DATA_DIR) : join(studyRoot, "rounds");
+  const dataDirRaw = env.DATA_DIR ? resolve(env.DATA_DIR) : defaultDataDir();
   await mkdir(dataDirRaw, { recursive: true, mode: 0o700 });
   const dataDir = await realpath(dataDirRaw);
   const paths = dataPaths(dataDir);
-  for (const dir of [paths.sessions, paths.customProblems, paths.agentCwd, paths.cppTmp, paths.logs]) {
+  for (const dir of [paths.sessions, paths.customProblems, paths.agentCwd, paths.cppTmp, paths.logs, paths.study]) {
     await mkdir(dir, { recursive: true, mode: 0o700 });
   }
   const pkg = JSON.parse(await readFile(join(APP_ROOT, "package.json"), "utf8")) as { version?: string };
   return {
     port,
     appRoot: APP_ROOT,
-    studyRoot,
     dataDir,
+    studyDir: paths.study,
     contentDir: join(APP_ROOT, "content"),
     webDist: join(APP_ROOT, "dist", "web"),
     excalidrawAssets: join(APP_ROOT, "node_modules", "@excalidraw", "excalidraw", "dist", "prod"),

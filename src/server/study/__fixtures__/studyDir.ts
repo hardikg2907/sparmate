@@ -15,7 +15,7 @@ export function snapshotText(relative: string): string {
 
 export const NOTES_FILE = "notes/b3-parking-lot.md";
 
-export interface TempStudyRoot {
+export interface TempStudyDir {
   root: string;
   read(relative: string): Promise<string>;
   write(relative: string, content: string): Promise<void>;
@@ -23,7 +23,7 @@ export interface TempStudyRoot {
 }
 
 /** A fresh temp study root holding copies of the frozen TRACKER.md, REVIEW.md, notes/_TEMPLATE.md and one notes file. */
-export async function makeStudyRoot(): Promise<TempStudyRoot> {
+export async function makeStudyDir(): Promise<TempStudyDir> {
   const root = await mkdtemp(join(tmpdir(), "ir-study-"));
   await mkdir(join(root, "notes"));
   await mkdir(join(root, "lld"));
@@ -39,7 +39,7 @@ export async function makeStudyRoot(): Promise<TempStudyRoot> {
 }
 
 /** A temp study root with hand-written TRACKER.md and REVIEW.md, for cases the real files cannot show. */
-export async function makeCustomRoot(files: Record<string, string>): Promise<TempStudyRoot> {
+export async function makeCustomRoot(files: Record<string, string>): Promise<TempStudyDir> {
   const root = await mkdtemp(join(tmpdir(), "ir-study-custom-"));
   await mkdir(join(root, "notes"));
   for (const [relative, content] of Object.entries(files)) {

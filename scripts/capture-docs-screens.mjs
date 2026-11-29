@@ -1,5 +1,5 @@
 // Regenerates the README screenshots in docs/screens from the fixture pages, with the fake model driver,
-// against a temp copy of the study folder. Every desktop image is 1440x900 CSS px at 2x (2880x1800).
+// with its data folder in a temp folder. Every desktop image is 1440x900 CSS px at 2x (2880x1800).
 //   npx vite build && node scripts/capture-docs-screens.mjs [outDir]     (PORT, or a free port from 4750 to 4799 when unset; needs Chrome)
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -99,13 +99,13 @@ const SHOTS = [
 ];
 
 const work = await mkdtemp(join(tmpdir(), "docs-screens-"));
-const study = join(work, "study");
+const study = join(work, "data", "study");
 await copyStudyKit(study);
 await mkdir(OUT, { recursive: true });
 
 const server = spawn(join(APP, "node_modules", ".bin", "tsx"), ["src/server/index.ts"], {
   cwd: APP,
-  env: { ...process.env, PORT: String(PORT), STUDY_ROOT: study, DATA_DIR: join(work, "data"), SPARMATE_FAKE_AGENT: "1" },
+  env: { ...process.env, PORT: String(PORT), DATA_DIR: join(work, "data"), SPARMATE_FAKE_AGENT: "1" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let log = "";

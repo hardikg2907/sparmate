@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { ClientMsgSchema, LIMITS } from "../../shared/protocol";
 import { type BookkeepingOp, type Proposal, ScribeOutputSchema } from "../../shared/types";
 import { type PrivacyGuard, loadPrivacyGuard } from "../guard/privacy";
-import { NOTES_FILE, type TempStudyRoot, makeCustomRoot, makeStudyRoot, snapshotText } from "./__fixtures__/studyRoot";
+import { NOTES_FILE, type TempStudyDir, makeCustomRoot, makeStudyDir, snapshotText } from "./__fixtures__/studyDir";
 import { applyProposal, planProposal } from "./bookkeeping";
 import { sha256 } from "./files";
 import { findBullet, findTable } from "./tracker";
@@ -14,7 +14,7 @@ import { findBullet, findTable } from "./tracker";
 const C2 = "### C2. Classic HLD Problems";
 const A4 = "### A4. Databases";
 
-let ctx: TempStudyRoot;
+let ctx: TempStudyDir;
 let guard: PrivacyGuard;
 let guardDir: string;
 let frozenHashes: Record<string, string>;
@@ -39,7 +39,7 @@ afterAll(async () => {
   await rm(guardDir, { recursive: true, force: true });
 });
 beforeEach(async () => {
-  ctx = await makeStudyRoot();
+  ctx = await makeStudyDir();
 });
 afterEach(async () => {
   await ctx.cleanup();

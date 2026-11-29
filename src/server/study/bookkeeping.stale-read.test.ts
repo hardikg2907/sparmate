@@ -20,13 +20,13 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 });
 
 import type { BookkeepingOp } from "../../shared/types";
-import { type TempStudyRoot, makeStudyRoot } from "./__fixtures__/studyRoot";
+import { type TempStudyDir, makeStudyDir } from "./__fixtures__/studyDir";
 import { applyProposal, planProposal } from "./bookkeeping";
 
 const guard = { findViolations: () => [], redact: (t: string) => t, size: () => 0 };
-let ctx: TempStudyRoot;
+let ctx: TempStudyDir;
 beforeEach(async () => {
-  ctx = await makeStudyRoot();
+  ctx = await makeStudyDir();
 });
 afterEach(async () => {
   hook.armed = null;

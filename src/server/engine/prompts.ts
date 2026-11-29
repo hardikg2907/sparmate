@@ -26,7 +26,7 @@ export function renderPrompt(template: string, vars: Readonly<Record<string, str
   return template.replace(PLACEHOLDER, (_m, key: string) => vars[key] ?? "");
 }
 
-export const COMMON_VARS = ["date", "problem_title", "track", "mode", "duration_min", "candidate_profile", "level_id", "target_level", "stretch_level", "below_level"] as const;
+export const COMMON_VARS = ["date", "problem_title", "track", "mode", "duration_min", "level_id", "target_level", "stretch_level", "below_level"] as const;
 
 /** Each prompt file and the variables it may use, besides the common ones. */
 export const PROMPT_VARS = {
@@ -139,10 +139,7 @@ function rubricVars(levelId: string | undefined, rubricGuidance: string): Record
 }
 
 export class PromptLoader {
-  constructor(
-    private readonly contentDir: string,
-    private readonly studyRoot: string,
-  ) {}
+  constructor(private readonly contentDir: string) {}
 
   /** Read fresh on every role start so edited prompt files apply without a restart. */
   async template(name: PromptName): Promise<string> {
@@ -178,29 +175,21 @@ export class PromptLoader {
       }
       scoped.rubric = renderPrompt(scoped.rubric, rubricVars(cfg.id, rubricGuidance ?? ""), "rubric");
     }
-    // The study folder's TEACHING.md is the learner's own copy and can lag behind, so the chat writing rules ship with the app.
+    // Both writing rule files ship with the app, so every round follows the same rules whatever is on the user's disk.
     if ((PROMPT_VARS[name] as readonly string[]).includes("chat_voice")) scoped.chat_voice = await this.readContent("voice.md", "content/voice.md");
     return renderPrompt(await this.template(name), scoped, `content/prompts/${name}.md`);
-  }
-
-  async candidateProfile(): Promise<string> {
-    try {
-      return await readFile(join(this.studyRoot, "ABOUT_ME.md"), "utf8");
-    } catch {
-      return this.readContent("candidate.example.md", "content/candidate.example.md");
-    }
   }
 
   rubric(track: Track): Promise<string> {
     return this.readContent(join("rubrics", `${track}.md`), `content/rubrics/${track}.md`);
   }
 
-  async teachingMd(): Promise<string> {
-    try {
-      return await readFile(join(this.studyRoot, "TEACHING.md"), "utf8");
-    } catch {
-      throw new PromptError("TEACHING.md is missing from the study folder");
-    }
+  teachingMd(): Promise<string> {
+    return this.readContent("teaching.md", "content/teaching.md");
+  }
+
+  notesTemplate(): Promise<string> {
+    return this.readContent("notes-template.md", "content/notes-template.md");
   }
 
   private async readContent(relative: string, label: string): Promise<string> {
@@ -250,7 +239,6 @@ export function commonVars(input: {
   track: Track;
   mode: Mode;
   durationMin: number;
-  candidateProfile: string;
   level?: LevelId;
 }): Record<(typeof COMMON_VARS)[number], string> {
   const cfg = levelConfig(input.level ?? DEFAULT_LEVEL);
@@ -260,7 +248,6 @@ export function commonVars(input: {
     track: input.track,
     mode: input.mode,
     duration_min: String(input.durationMin),
-    candidate_profile: input.candidateProfile,
     level_id: cfg.id,
     target_level: cfg.targetLabel,
     stretch_level: cfg.stretchLabel,
