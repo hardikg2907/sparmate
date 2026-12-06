@@ -28,9 +28,8 @@ The script performs the following actions:
 2. Builds the container image.
 3. Creates persistent data and model volumes.
 4. Downloads Kokoro TTS neural voice models.
-5. Creates the study folder. The app fills it with the starter kit on first start when it is empty.
-6. Configures Claude authentication.
-7. Starts the container on `http://sparmate.localhost:4747`.
+5. Configures Claude authentication.
+6. Starts the container on `http://sparmate.localhost:4747`.
 
 ## Daily Use
 
@@ -50,11 +49,8 @@ Stop the container:
 
 ## Where Files Live
 
-- **Study Folder:** Mounted from your host machine (default: `~/interview-prep`).
-  Contains `TRACKER.md`, `REVIEW.md`, `TEACHING.md`, `notes/`, and `lld/`.
-  You can edit these files directly with any editor.
 - **App Data:** Stored in the `sparmate-data` volume.
-  Contains session logs, settings, and generated custom problems.
+  Contains session logs, settings, generated custom problems, and the `study/` folder with `TRACKER.md`, `REVIEW.md`, `notes/` and `lld/`.
 - **Claude Config:** Stored in the `sparmate-claude` volume.
   Contains your Claude authentication session.
 - **TTS Models:** Stored in the `sparmate-kokoro` volume.
@@ -79,12 +75,10 @@ podman rm -f sparmate 2>/dev/null || docker rm -f sparmate 2>/dev/null
 # Remove the container image
 podman rmi sparmate:latest 2>/dev/null || docker rmi sparmate:latest 2>/dev/null
 
-# Remove named volumes (leaves host study files intact)
+# Remove named volumes (this also removes your study tracker, notes and attempts)
 podman volume rm sparmate-data sparmate-claude sparmate-kokoro 2>/dev/null || \
 docker volume rm sparmate-data sparmate-claude sparmate-kokoro 2>/dev/null
 ```
-
-Your host study files in `~/interview-prep` are preserved.
 
 ## Troubleshooting
 

@@ -42,10 +42,10 @@ interface RoomViewProps {
   ctl: SessionController;
   session: PublicSession;
   theme: Theme;
-  studyRoot: string | null;
+  studyDir: string | null;
 }
 
-export function RoomView({ ctl, session, theme, studyRoot }: RoomViewProps) {
+export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
   const { state, actions } = ctl;
   const guided = session.mode === "guided";
   const lld = session.track === "lld";
@@ -150,8 +150,8 @@ export function RoomView({ ctl, session, theme, studyRoot }: RoomViewProps) {
   const attemptPath = lld ? (session.code?.path ?? state.code?.path ?? null) : null;
   const copyAttemptPath = () => {
     if (!attemptPath) return;
-    // The session keeps the path relative to the study folder, but the file endpoint can return an absolute one.
-    const full = attemptPath.startsWith("/") || !studyRoot ? attemptPath : `${studyRoot.replace(/\/$/, "")}/${attemptPath}`;
+    // The session keeps the path relative to the app's study folder, but the file endpoint can return an absolute one.
+    const full = attemptPath.startsWith("/") || !studyDir ? attemptPath : `${studyDir.replace(/\/$/, "")}/${attemptPath}`;
     const copied = navigator.clipboard?.writeText(full);
     if (!copied) {
       toast.error("This browser cannot copy here");

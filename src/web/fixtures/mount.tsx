@@ -203,7 +203,7 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
     <StrictMode>
       <AppProviders>
         <div className="h-full min-h-0 overflow-clip">
-          <SessionRoot source={server.source()} theme={theme} studyRoot={fixtureBootstrap.studyRoot} />
+          <SessionRoot source={server.source()} theme={theme} studyDir={fixtureBootstrap.studyDir} />
         </div>
       </AppProviders>
     </StrictMode>,
@@ -300,7 +300,7 @@ function FixtureBody({
     return (
       <SettingsView
         settings={settings}
-        studyRoot={fixtureBootstrap.studyRoot}
+        studyDir={fixtureBootstrap.studyDir}
         testMode={testMode}
         onSave={async (next) => {
           onSettings(next);

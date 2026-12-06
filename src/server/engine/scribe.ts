@@ -8,19 +8,19 @@ import { stepChecklistText } from "./checker";
 import { readableTranscript, stepNotesText, stepSummariesText } from "./envelope";
 import { scorecardWithCurrentPlan } from "./store";
 
-const STUDY_READABLE = /^(TRACKER\.md|REVIEW\.md|TEACHING\.md|notes\/[A-Za-z0-9_][A-Za-z0-9_-]*\.md)$/;
+const STUDY_READABLE = /^(TRACKER\.md|REVIEW\.md|notes\/[a-z0-9][a-z0-9-]*\.md)$/;
 
 /** Reads a study file by a fixed relative path; null when it does not exist. Never follows a link out of the root. */
-export async function readStudyFile(studyRoot: string, relative: string): Promise<string | null> {
+export async function readStudyFile(studyDir: string, relative: string): Promise<string | null> {
   if (!STUDY_READABLE.test(relative)) throw new Error("Not a readable study file");
   let real: string;
   try {
-    real = await realpath(join(studyRoot, relative));
+    real = await realpath(join(studyDir, relative));
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw err;
   }
-  const root = await realpath(studyRoot);
+  const root = await realpath(studyDir);
   if (!real.startsWith(root + sep)) throw new Error("Study file resolves outside the study folder");
   return readFile(real, "utf8");
 }
@@ -53,18 +53,19 @@ function block(tag: string, content: string | null | undefined): string {
 }
 
 export interface ScribeInputArgs {
-  studyRoot: string;
+  studyDir: string;
+  /** The notes file layout, which ships with the app. */
+  notesTemplate: string;
   problem: Problem;
   session: Session;
   date: string;
 }
 
 /** Everything the scribe needs, assembled deterministically from the study files and the session. */
-export async function buildScribeInput({ studyRoot, problem, session, date }: ScribeInputArgs): Promise<{ text: string; notesFileExists: boolean }> {
-  const tracker = (await readStudyFile(studyRoot, "TRACKER.md")) ?? "";
-  const review = (await readStudyFile(studyRoot, "REVIEW.md")) ?? "";
-  const template = await readStudyFile(studyRoot, "notes/_TEMPLATE.md");
-  const notes = await readStudyFile(studyRoot, problem.meta.notesFile);
+export async function buildScribeInput({ studyDir, notesTemplate, problem, session, date }: ScribeInputArgs): Promise<{ text: string; notesFileExists: boolean }> {
+  const tracker = (await readStudyFile(studyDir, "TRACKER.md")) ?? "";
+  const review = (await readStudyFile(studyDir, "REVIEW.md")) ?? "";
+  const notes = await readStudyFile(studyDir, problem.meta.notesFile);
   const section = problem.meta.tracker ? sectionText(tracker, problem.meta.tracker.section) : null;
   const { header, lastEntry } = reviewHeaderAndLastEntry(review);
   const { quoteChecks: _q, lintIssues: _l, ...card } = scorecardWithCurrentPlan(session) ?? ({} as NonNullable<Session["scorecard"]>);
@@ -86,7 +87,7 @@ export async function buildScribeInput({ studyRoot, problem, session, date }: Sc
     block("gaps_table_tail", tableTail(tracker, "# Gaps Found & Filled", 3)),
     block("review_header", header),
     block("review_last_entry", lastEntry),
-    block("notes_template", template),
+    block("notes_template", notesTemplate),
     block("problem_brief", problem.body),
     block("existing_notes", notes),
     block("scorecard", session.scorecard ? JSON.stringify(card, null, 2) : null),

@@ -424,7 +424,7 @@ export class SessionRuntime {
     if (s.track === "lld" && s.code) {
       if (!ATTEMPT_PATH.test(s.code.path)) throw new Error("The session has an unexpected attempt file path");
       try {
-        this.codeAbs = await resolveInside(this.deps.config.studyRoot, s.code.path);
+        this.codeAbs = await resolveInside(this.deps.config.studyDir, s.code.path);
         this.codeContent = await readFile(this.codeAbs, "utf8");
         this.codeHash = sha256Hex(this.codeContent);
       } catch (err) {
@@ -1750,7 +1750,6 @@ export class SessionRuntime {
       track: this.session.track,
       mode: this.session.mode,
       durationMin: this.durationMin,
-      candidateProfile: await this.deps.prompts.candidateProfile(),
       level: this.levelCfg().id,
     });
   }
@@ -2589,7 +2588,13 @@ export class SessionRuntime {
     this.drafting = true;
     try {
       const date = localDate();
-      const { text, notesFileExists } = await buildScribeInput({ studyRoot: this.deps.config.studyRoot, problem: this.problem, session: s, date });
+      const { text, notesFileExists } = await buildScribeInput({
+        studyDir: this.deps.config.studyDir,
+        notesTemplate: await this.deps.prompts.notesTemplate(),
+        problem: this.problem,
+        session: s,
+        date,
+      });
       const res = await this.deps.driver.runOnce({
         role: "scribe",
         ...this.roleModel("scribe"),
@@ -2603,7 +2608,7 @@ export class SessionRuntime {
         maxTurns: 6,
       });
       if (!res.output) throw new DriverError("The scribe returned nothing.");
-      const proposal = await planProposal(this.deps.config.studyRoot, s.id, res.output.ops, this.deps.guard);
+      const proposal = await planProposal(this.deps.config.studyDir, s.id, res.output.ops, this.deps.guard);
       await this.deps.store.saveProposal(s.id, proposal);
       // A new draft has saved nothing yet, but the page still needs to know that notes were saved before.
       s.studyNotes = { proposalId: proposal.id, status: proposal.status, appliedCount: 0, savedAt: s.studyNotes?.savedAt ?? null };
@@ -2637,7 +2642,7 @@ export class SessionRuntime {
     }
     if (proposal.status !== "draft") throw new UserError("not_draft", "The files changed since the draft. Draft again.");
     try {
-      const result = await applyProposal(this.deps.config.studyRoot, proposal, opIds, this.deps.guard);
+      const result = await applyProposal(this.deps.config.studyDir, proposal, opIds, this.deps.guard);
       await this.deps.store.saveProposal(s.id, result.proposal);
       s.studyNotes = {
         proposalId: proposalId,

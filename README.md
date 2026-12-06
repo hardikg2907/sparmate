@@ -14,7 +14,7 @@
 - **LLD rounds.** A timed machine-coding round in a C++ editor. You compile and run your code in the page.
 - **Interview or guided mode.** Interview mode gives no help on the clock, like the real thing. Guided mode walks the steps with you and gives hints.
 - **A judge's debrief.** The judge scores the round against your target level and quotes your own words as evidence.
-- **A coach.** The coach teaches the gaps the judge found, using your study folder's rules.
+- **A coach.** The coach teaches the gaps the judge found, using the teaching rules that ship with the app.
 - **Study-note drafts you approve.** The app drafts edits to your notes. You pick what to keep. Nothing is written before you click Save.
 - **Voice in and out.** Speak your answers and hear the interviewer's replies.
 - **A weekly plan.** Today picks the session for the day from your plan: a redo, a new problem, a DSA day or rest.
@@ -99,7 +99,7 @@ npm start
 
 Open `http://sparmate.localhost:4747` (`http://127.0.0.1:4747` works too). If something is still missing, Today shows what it is and the command that fixes it.
 
-The first start creates your study folder from `study-kit/` when it is missing or empty. By default it is `~/sparmate-study`. `npm start` builds the web page and then starts the server. Stop it with Ctrl+C.
+The first start creates the app's own data folder, `~/.sparmate`, and fills its `study/` folder from `study-kit/`. `npm start` builds the web page and then starts the server. Stop it with Ctrl+C.
 
 ### Setup options
 
@@ -121,39 +121,36 @@ To change a default, copy the example file and edit it:
 cp .env.example .env
 ```
 
-In `.env`, set `STUDY_ROOT` to the folder you want for your study files. If you leave it unset, the app uses `~/sparmate-study`.
+In `.env`, set `DATA_DIR` to move the app's data folder. If you leave it unset, the app uses `~/.sparmate`.
 
 All settings in `.env`:
 
-| Variable               | Default                           | Purpose                                                                                |
-| ---------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
-| `STUDY_ROOT`           | `~/sparmate-study`                | Your study folder.                                                                     |
-| `DATA_DIR`             | `<STUDY_ROOT>/rounds`             | Sessions, settings, custom problems, drills and their attempts, logs and usage ledger. |
-| `PORT`                 | `4747`                            | Server port.                                                                           |
-| `SPARMATE_KOKORO_HOME` | `<DATA_DIR>/kokoro`               | Kokoro voice files.                                                                    |
-| `SPARMATE_DENYLIST`    | `~/.config/sparmate/denylist.txt` | Extra words to keep out of your files (see Privacy).                                   |
+| Variable               | Default                           | Purpose                                                                                             |
+| ---------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `DATA_DIR`             | `~/.sparmate`                     | The app's own folder: sessions, settings, custom problems, drills, logs, usage ledger and `study/`. |
+| `PORT`                 | `4747`                            | Server port.                                                                                        |
+| `SPARMATE_KOKORO_HOME` | `<DATA_DIR>/kokoro`               | Kokoro voice files.                                                                                 |
+| `SPARMATE_DENYLIST`    | `~/.config/sparmate/denylist.txt` | Extra words to keep out of your files (see Privacy).                                                |
 
-## Your study folder
+## Where your data lives
 
-The study folder is yours. The app reads it and writes to it only in the ways listed here. You can keep it in its own private git repository. If you do, add `rounds/` to its `.gitignore`.
+Sparmate keeps everything in one folder of its own, `~/.sparmate` by default. It never reads or writes any other folder on your machine. The study files are in its `study/` folder. You can open them in any editor. You can keep `~/.sparmate/study` in its own private git repository.
 
-| Path          | What it is for                                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TRACKER.md`  | Your plan and progress. Each problem has a mark: `[ ]` not started, `[~]` taught but not yet recalled, `[x]` solved at the bar.                                                       |
-| `REVIEW.md`   | Recall questions. The app adds new ones after a round, and the coach re-tests old ones.                                                                                               |
-| `TEACHING.md` | The rules the coach follows when it teaches you. Edit it to change how you are taught.                                                                                                |
-| `ABOUT_ME.md` | Your personal background (stack, C++ subset, strengths, areas to probe).                                                                                                              |
-| `notes/`      | What you have learnt, one file per topic.                                                                                                                                             |
-| `lld/`        | Your C++ attempts, as `lld/<problem>/attempt-<date>.cpp`. You can edit them in any editor and the page picks up the change.                                                           |
-| `rounds/`     | Session transcripts, boards, scores, settings, the drill schedule (`drills.json`) and every drill attempt (`drill-attempts/`), and the usage ledger. The app writes here as you work. |
+| Path                 | What it is for                                                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `study/TRACKER.md`   | Your plan and progress. Each problem has a mark: `[ ]` not started, `[~]` taught but not yet recalled, `[x]` solved at the bar.    |
+| `study/REVIEW.md`    | Recall questions. The app adds new ones after a round, and the coach re-tests old ones.                                            |
+| `study/notes/`       | What you have learnt, one file per topic.                                                                                          |
+| `study/lld/`         | Your C++ attempts, as `lld/<problem>/attempt-<date>.cpp`. You can edit them in any editor and the page picks up the change.        |
+| `sessions/` and more | Session transcripts, boards, scores, settings, the drill schedule (`drills.json`), every drill attempt, logs and the usage ledger. |
 
-**The app writes study files only when you click Save.** That covers `TRACKER.md`, `REVIEW.md` and `notes/`. It also refuses to write if a file changed after it drafted the edit. The two exceptions are `rounds/` (round data) and the new `.cpp` file that an LLD round creates.
+The coach teaching rules and the notes layout ship with the app, in `content/teaching.md` and `content/notes-template.md`. Your level in Settings is the only thing that calibrates the agents.
 
-### Target level and `ABOUT_ME.md`
+**The app writes study files only when you click Save.** That covers `TRACKER.md`, `REVIEW.md` and `notes/`. It also refuses to write if a file changed after it drafted the edit. The two exceptions are the round data and the new `.cpp` file that an LLD round creates.
+
+### Target level
 
 Pick your target level in **Settings**: **Junior**, **Mid-level** (default), **Senior**, or **Staff+**. That setting calibrates how the interviewer probes, how guided step checks and rubrics judge you, and how the coach and drills work.
-
-`ABOUT_ME.md` is optional free text for personal context. You can list stacks you know well, for example Postgres, Kafka and Kubernetes. The coach then uses them as a bridge when it explains a new idea. The comparison is never the main lesson. Keep this file short and factual.
 
 ## A round, step by step
 
@@ -161,7 +158,7 @@ Pick your target level in **Settings**: **Junior**, **Mid-level** (default), **S
 2. **Choose a mode.** Interview mode is the real round. HLD gets 45 minutes, and LLD gets 120 (you can change both in Settings). There is no help on the clock. The interviewer adds the extension 10 minutes (HLD) or 15 minutes (LLD) before the end. In guided mode you ask the guide to check a step or give a hint.
 3. **Work through the steps.** The step bar shows where you are. Click a step to move there.
    - **HLD:** draw on the whiteboard with the component palette and talk in the chat, typed or spoken. Each step has its own frame, and the frame comes into view when the step changes. "What the interviewer sees" shows how your diagram reads as text, so you can fix an unlabelled box or a loose arrow.
-   - **LLD:** write C++ in the editor and press Run. Autocomplete is off on purpose. The file also lives in your study folder.
+   - **LLD:** write C++ in the editor and press Run. Autocomplete is off on purpose. The file also lives in the `study/` folder of the data folder.
 4. **Step checks.** A fast checker reads your work when you leave a step and when the round ends. In guided mode you can also press "Check this step". The guide then says "Passed" or "Not yet" with the one thing missing. After a level-dependent number of "Not yet" checks on a step (3 for Junior, 2 for Mid-level and Senior, 1 for Staff+) it says only how many things are still open, and "Hint" gives a nudge toward the next one (a machine coding build step still names the cause of a failing compile or run). The checklist waits for the debrief. A step passes only when the checker finds enough of its checklist in your chat, the step's frame or your written answer (from half at Junior and Mid-level up to three-quarters at Staff+; one item for Deep dives, both for the machine coding Extension), so a pass rests on the same work the debrief reads. When the checker cannot read the step, the guide decides alone. Interview mode shows none of this until the debrief.
 5. **Pause or end.** Pause when you must step away. A round also pauses about a minute after you close its tab. "Discard round" deletes a round that has no debrief. "End interview" ends the round and starts the debrief.
 6. **Debrief.** You get the verdict at your target and stretch levels, a score for each dimension with your own words quoted, and the gaps in order. You also get the time for each phase and each step's frame with what held and what is missing. For LLD, the tester's scenario results run against your code. "Reference answer" opens the model design.
@@ -225,7 +222,7 @@ Problem briefs live in `content/problems/hld/` and `content/problems/lld/`. A br
 To add a problem:
 
 1. Copy a brief from the same track, such as `content/problems/lld/b3-lru-cache.md`, and change it. The file name must match `id`.
-2. Add a matching bullet to your `TRACKER.md` (and to `study-kit/TRACKER.md` if you want it in the starter kit).
+2. Add the matching bullet to `study-kit/TRACKER.md`, and to your own `TRACKER.md` if you already have one.
 3. Check it:
 
    ```sh

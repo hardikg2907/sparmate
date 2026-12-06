@@ -280,7 +280,7 @@ export interface Session {
   gapPractice?: Record<string, GapPractice>;
   /** The study-notes draft for this round and whether it was saved to the study files. Null before a draft. */
   studyNotes: { proposalId: string; status: Proposal["status"]; appliedCount: number; savedAt: string | null } | null;
-  /** LLD only. Path is relative to the study root, for example "lld/parking-lot/attempt-2026-10-30.cpp". */
+  /** LLD only. Path is relative to the study folder, for example "lld/parking-lot/attempt-2026-10-30.cpp". */
   code: { path: string; version: number; lastRun: RunResult | null } | null;
   sdk: { interviewerSessionId: string | null; coachSessionId: string | null };
   scorecard: Scorecard | null;

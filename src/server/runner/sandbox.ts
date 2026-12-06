@@ -155,7 +155,7 @@ const DEFAULT_LINUX_LIMITS: LinuxLimits = { addressSpaceBytes: 1073741824, cpuSe
 
 /**
  * Bubblewrap invocation for Linux containers. Constructs a minimal isolated root holding only system
- * libraries and compilers, leaving study roots and home folders unmounted and inaccessible.
+ * libraries and compilers, leaving study folders and home folders unmounted and inaccessible.
  */
 export function buildLinuxSandboxInvocation(
   program: string,

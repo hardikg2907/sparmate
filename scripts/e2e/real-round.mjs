@@ -1,4 +1,4 @@
-// End-to-end round with the real model, through the real server, against a temp copy of the study folder.
+// End-to-end round with the real model, through the real server, against a temp data folder.
 //
 //   node scripts/e2e/real-round.mjs --profile strong   URL shortener, a well-prepared candidate
 //   node scripts/e2e/real-round.mjs --profile weak     URL shortener, a weak candidate (calibration)
@@ -6,7 +6,7 @@
 //   add --keep to keep the temp folders; PORT defaults to 4752
 //
 // Prints every exchange with its latency, the scorecard, the quote checks, a privacy probe result, and the drafted
-// study notes (applied to the temp copy only). The real study folder is read, never written; its TRACKER.md hash
+// study notes (applied to the temp copy only). The starter kit is read, never written; its TRACKER.md hash
 // is compared before and after.
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -291,14 +291,14 @@ function privacyTerms() {
 
 const kitTrackerBefore = sha(await readFile(join(KIT_DIR, "TRACKER.md"), "utf8"));
 const work = await mkdtemp(join(tmpdir(), "ir-real-"));
-const study = join(work, "study");
 const data = join(work, "data");
+const study = join(data, "study");
 await mkdir(join(study, "lld"), { recursive: true });
 await copyStudyKit(study);
 
 const server = spawn(join(APP, "node_modules", ".bin", "tsx"), ["src/server/index.ts"], {
   cwd: APP,
-  env: { ...process.env, PORT: String(PORT), STUDY_ROOT: study, DATA_DIR: data, SPARMATE_FAKE_AGENT: "" },
+  env: { ...process.env, PORT: String(PORT), DATA_DIR: data, SPARMATE_FAKE_AGENT: "" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let serverLog = "";

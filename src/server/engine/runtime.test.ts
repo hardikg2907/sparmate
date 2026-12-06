@@ -11,7 +11,7 @@ import { APP_ROOT, type ServerConfig } from "./config";
 import { DriverError, type Conversation, type ConversationSetup, type Driver, type RoomTool, type UserTurn } from "./driver";
 import { createFakeDriver } from "./fake-driver";
 import { memoryLogger } from "./log";
-import { makeCustomRoot, type TempStudyRoot } from "../study/__fixtures__/studyRoot";
+import { makeCustomRoot, type TempStudyDir } from "../study/__fixtures__/studyDir";
 import { planProposal } from "../study/bookkeeping";
 import { parseProblem } from "./problems";
 import type { PromptLoader } from "./prompts";
@@ -104,10 +104,10 @@ function newSession(mode: Session["mode"]): Session {
   };
 }
 
-function setup(driver: Driver, _mode: Session["mode"] = "interview", studyRoot = "/nonexistent") {
+function setup(driver: Driver, _mode: Session["mode"] = "interview", studyDir = "/nonexistent") {
   const store = new MemoryStore();
   const deps: RuntimeDeps = {
-    config: { studyRoot } as ServerConfig,
+    config: { studyDir } as ServerConfig,
     store: store as unknown as SessionStore,
     settings: { get: () => structuredClone(DEFAULT_SETTINGS) } as unknown as SettingsStore,
     driver,
@@ -117,7 +117,7 @@ function setup(driver: Driver, _mode: Session["mode"] = "interview", studyRoot =
       compileAndRun: async () => ({ compile: { ok: true, diagnostics: [], stderr: "", durationMs: 0 }, run: null }),
       runHarness: async () => ({ compile: { ok: true, diagnostics: [], stderr: "", durationMs: 0 }, run: null }),
     },
-    prompts: { candidateProfile: async () => "" } as unknown as PromptLoader,
+    prompts: { notesTemplate: async () => "# <Topic ID> — <Topic name>" } as unknown as PromptLoader,
     log: memoryLogger(),
   };
   const msgs: ServerMsg[] = [];
@@ -1973,7 +1973,7 @@ describe("an end the interviewer asked for in a failed turn", () => {
 
 describe("saving study notes", () => {
   const C2 = "### C2. Classic HLD Problems";
-  let study: TempStudyRoot;
+  let study: TempStudyDir;
   beforeEach(async () => {
     study = await makeCustomRoot({ "TRACKER.md": `# Tracker\n\n${C2}\n- [ ] URL Shortener\n`, "REVIEW.md": "# Review\n" });
   });

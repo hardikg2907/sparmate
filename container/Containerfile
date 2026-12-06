@@ -41,8 +41,8 @@ RUN python3 -m venv /opt/venv \
         soundfile==0.13.1 \
     && /opt/venv/bin/pip uninstall -y sympy mpmath pip setuptools \
     && find /opt/venv -name __pycache__ -type d -prune -exec rm -rf {} + \
-    && mkdir -p /study /data /kokoro /home/node/.claude /home/node/.config /app/sparmate \
-    && chown -R node:node /study /data /kokoro /home/node /opt/venv /app
+    && mkdir -p /data /kokoro /home/node/.claude /home/node/.config /app/sparmate \
+    && chown -R node:node /data /kokoro /home/node /opt/venv /app
 
 WORKDIR /app/sparmate
 COPY --from=build --chown=node:node /app/sparmate/node_modules ./node_modules
@@ -63,7 +63,6 @@ ENV PATH="/opt/venv/bin:/usr/local/bin:$PATH" \
     SPARMATE_PYTHON_PATH="/opt/venv/bin/python" \
     SPARMATE_KOKORO_HOME="/kokoro" \
     DATA_DIR="/data" \
-    STUDY_ROOT="/study" \
     PORT="4747" \
     NODE_ENV="production"
 

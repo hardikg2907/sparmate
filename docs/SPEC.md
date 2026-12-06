@@ -3,23 +3,25 @@
 A local web app for practising system design (HLD) and machine-coding (LLD, C++) interviews against an AI
 interviewer, then getting a scored debrief, a coach who fills the gaps, and drafted study notes to approve.
 It runs on one machine at `http://sparmate.localhost:4747`, uses the user's existing Claude Code login through the Claude
-Agent SDK (no API key), and reads and edits a personal study folder (the "study root", set with `STUDY_ROOT`),
-which holds `TEACHING.md`, `TRACKER.md`, `REVIEW.md`, `notes/` and `lld/`. When the study root is missing or
-empty, the server fills it from `study-kit/` at start.
+Agent SDK (no API key), and reads and edits only its own data folder. The study files (`TRACKER.md`, `REVIEW.md`,
+`notes/` and `lld/`) live in the `study/` folder inside it. When that folder is empty, the server fills it from
+`study-kit/` at start. Everything the agents are told ships with the app in `content/`: the prompts, the rubrics, the
+level calibration, the teaching contract (`content/teaching.md`) and the notes template (`content/notes-template.md`).
+The app never reads or writes any other folder on the machine.
 
 Read these before building: `src/shared/*.ts` (the typed contract), the two fixture problems in
-`content/problems/`, and the study root's `TEACHING.md` sections 2, 10, 12 and 13.
+`content/problems/`, and `content/teaching.md` sections 2, 10, 12 and 13.
 
 ---
 
 ## 1. Non-negotiables
 
-1. **Privacy.** The study folder is personal and has nothing to do with the user's job. No code, prompt,
+1. **Privacy.** The study files are personal and have nothing to do with the user's job. No code, prompt,
    comment, fixture, test or file this app writes may contain an employer, company, product or internal
    service name. The model subprocess receives the user's account email as automatic context (a Claude Code
    behaviour that cannot be switched off with the OAuth login), so: every model role's prompt says never to
    mention it, and the privacy guard (section 11) blocks any bookkeeping write containing a deny-listed term.
-2. **The interviewer behaves like a real interviewer** (TEACHING.md section 10): short prompt, no hints
+2. **The interviewer behaves like a real interviewer** (`content/teaching.md` section 10): short prompt, no hints
    volunteered, no teaching or rescuing while the clock runs, one level deeper where a real interviewer would
    push, the extension at the right time (HLD: 10 minutes left; LLD: 15 minutes left). Syntax help in C++ is
    allowed at once; design help is not.
@@ -51,8 +53,7 @@ Environment variables (all optional). The server also reads them from a gitignor
 | Variable | Default | Use |
 |---|---|---|
 | `PORT` | `4747` | Server port. The server binds `127.0.0.1` only natively, or `0.0.0.0` when `SPARMATE_IN_CONTAINER=1`. |
-| `STUDY_ROOT` | `~/sparmate-study` | Where `TRACKER.md`, `REVIEW.md`, `notes/`, `lld/` live. Tests point it at a temp copy. |
-| `DATA_DIR` | `<STUDY_ROOT>/rounds` | Sessions, settings, custom problems, drill schedule and attempts, usage ledger, logs. |
+| `DATA_DIR` | `~/.sparmate` | The app's own folder: sessions, settings, custom problems, drill schedule and attempts, usage ledger, logs, and `study/` (`TRACKER.md`, `REVIEW.md`, `notes/`, `lld/`). Tests point it at a temp folder. |
 | `SPARMATE_IN_CONTAINER` | unset | `1` enables container mode: server listens on `0.0.0.0`, strict host/origin allow-lists applied. |
 | `SPARMATE_FAKE_AGENT` | unset | `1` replaces every model call with the deterministic fake driver (section 5.7). Its calls still write ledger rows, with tokens and a cost of 0, so a test run never changes the cost totals. |
 | `SPARMATE_CLAUDE_JSON` | `~/.claude.json` | Where the privacy guard reads the account email (section 11). |
@@ -60,10 +61,12 @@ Environment variables (all optional). The server also reads them from a gitignor
 | `SPARMATE_KOKORO_HOME` | `<DATA_DIR>/kokoro` | Local Kokoro neural TTS folder holding `.venv/bin/python`, `kokoro-v1.0.onnx` and `voices-v1.0.bin`. |
 | `SPARMATE_AWAY_MS` | unset (60000) | Tests only. Milliseconds a live round may have no open socket before it pauses as "away" (section 5.5). An integer from 50 to 600000. |
 
-Data layout under `DATA_DIR` (shown for the default, `<STUDY_ROOT>/rounds`):
+`STUDY_ROOT` is not used. When it is set, the server logs one warning at start and ignores it.
+
+Data layout under `DATA_DIR` (shown for the default, `~/.sparmate`):
 
 ```
-rounds/
+.sparmate/
   settings.json                      Settings (src/shared/types.ts), defaults when missing
   usage.jsonl                        append-only model call ledger (tokens, cost, duration)
   leetcode.json                      the DSA solve ledger and cached problem details (below)
@@ -78,6 +81,7 @@ rounds/
   runtime/agent-cwd/                 empty working directory for every model subprocess
   runtime/cpp/<random>/              temp build folders, deleted after each run
   logs/server.log                    no secrets, no model prompts, no deny-listed terms
+  study/                             TRACKER.md, REVIEW.md, notes/<id>-<slug>.md, lld/<problem>/attempt-*.cpp; created at start
 ```
 
 Session ids: `YYYYMMDD-HHMM-<problemId>-<4 random base36 chars>` from `crypto.randomBytes`.
@@ -92,12 +96,12 @@ the spec author: if one needs a change, stop and report it instead of editing it
 
 ```
 <repository root>/
-  study-kit/                           starter study folder copied into an empty STUDY_ROOT
+  study-kit/                           TRACKER.md, REVIEW.md and lld/compile_flags.txt, copied into an empty study folder at start
   docs/SPEC.md                         spec author
   content/problems/{hld,lld}/*.md      spec author + content writers
   content/prompts/*.md                 PROMPTS agent
   content/rubrics/{hld,lld}.md         PROMPTS agent
-  content/candidate.md                 PROMPTS agent
+  content/teaching.md, content/notes-template.md   PROMPTS agent
   src/shared/{types,protocol,phases,problem,stepFrames,checklist}.ts   spec author
   src/shared/graph/**, src/shared/{clang,quotes,lint}.ts   MODULES agent
   src/server/runner/**, src/server/study/**, src/server/guard/**   MODULES agent
@@ -278,9 +282,8 @@ fail loudly in development. Files and variables:
 gap and quoting the judge's "what good looks like", so the guide steers every step toward it. When the gap's step is
 known it also names that step and says the gap counts as practised when that step passes with no "I'm stuck" on it.
 
-Common variables: `date` (YYYY-MM-DD), `problem_title`, `track` ("hld"/"lld"), `mode`, `duration_min`,
-`candidate_profile` (read from `<studyRoot>/ABOUT_ME.md` when present, else `content/candidate.example.md`). The bar comes from `settings.level` (`junior`, `mid`, `senior`, `staff`, defaulting to `mid`, defined in `src/shared/levels.ts`) and is snapshotted on each `Session` at round start. Each level sets `target_level`, `stretch_level`, `below_level` (empty for Junior), role-specific calibration blocks loaded from `content/levels/<level>.md`, and deterministic guided-mode rules (`namedChecks` and `passFloor`). The same level calibration fills the rubric text before it enters a prompt. The page never names a fixed level: it says "target level" and "stretch level" (the Library result badge reads "Result at your target level", and the top score word is "Stretch signal"). The judge copies the level names into `verdict.targetLevel`, `verdict.stretchLevel` and (when present) `verdict.belowLevel`, and the debrief shows them; the stored verdict keys stay `sde2` (the target level call), `senior` (the stretch level call) and `below` (optional, omitted for Junior). `problem_brief` is the problem file body.
-`teaching_md` is the study root's `TEACHING.md`, read fresh at role start. `rubric` is
+Common variables: `date` (YYYY-MM-DD), `problem_title`, `track` ("hld"/"lld"), `mode`, `duration_min`. The bar comes from `settings.level` (`junior`, `mid`, `senior`, `staff`, defaulting to `mid`, defined in `src/shared/levels.ts`) and is snapshotted on each `Session` at round start. Each level sets `target_level`, `stretch_level`, `below_level` (empty for Junior), role-specific calibration blocks loaded from `content/levels/<level>.md`, and deterministic guided-mode rules (`namedChecks` and `passFloor`). The same level calibration fills the rubric text before it enters a prompt. The page never names a fixed level: it says "target level" and "stretch level" (the Library result badge reads "Result at your target level", and the top score word is "Stretch signal"). The judge copies the level names into `verdict.targetLevel`, `verdict.stretchLevel` and (when present) `verdict.belowLevel`, and the debrief shows them; the stored verdict keys stay `sde2` (the target level call), `senior` (the stretch level call) and `below` (optional, omitted for Junior). `problem_brief` is the problem file body.
+`teaching_md` is `content/teaching.md`, read fresh at role start. The notes template (`content/notes-template.md`) goes to the scribe through its input, not through a variable. `rubric` is
 `content/rubrics/<track>.md`. `phase_plan` is one line per phase: `- <label>: about <n> min — <goal>`.
 
 Rubric dimension ids (fixed; the UI labels them):
@@ -465,7 +468,7 @@ On end: status `debriefing`, `debrief.progress` updates, then:
   chat has no coach or candidate line; after a failed opening, a second press runs it again), press "Teach me this" or
   send a first message (after a failed opening, that runs the opening and then answers the message). Its first reply is the opening,
   written from the scorecard (summary in two or three sentences, then "let's start with" the gap the first message
-  names, or the top gap), following TEACHING.md section 2 and the problem
+  names, or the top gap), following `content/teaching.md` section 2 and the problem
   session step 6 (teach each gap directly, about ten minutes each). While
   the room has no connected sockets, the idle coach conversation process is closed after one minute and resumes
   from `session.sdk.coachSessionId` when activity continues.
@@ -802,7 +805,7 @@ scribe read them.
 6. Validate every body and message with zod strict schemas (unknown keys rejected) and the size caps in
    `LIMITS`. Ids and slugs by regex before they touch a path.
 7. Paths: build every file path from validated ids; resolve with `realpath` and check it stays inside its
-   root (study root, data dir or the temp build root). Bookkeeping may write only `TRACKER.md`, `REVIEW.md`
+   root (study folder, data dir or the temp build root). Bookkeeping may write only `TRACKER.md`, `REVIEW.md`
    and `notes/*.md`; LLD code only `lld/<folder>/attempt-*.cpp`. The only deletions are a discarded round's folder
    under the sessions folder and its untouched attempt file (section 5.11).
 8. Child processes: `spawn` / `execFile` with argument arrays, never a shell string. Timeouts, output caps,
@@ -983,7 +986,7 @@ duration, "timed out" and "output was cut" notes).
 
 ### 9.1 `lintProse(text)` in `src/shared/lint.ts`
 
-Implements TEACHING.md section 2's mechanical checks on prose (ignore fenced code blocks, inline code and table
+Implements `content/teaching.md` section 2's mechanical checks on prose (ignore fenced code blocks, inline code and table
 rows): more than one em-dash in a paragraph; the symbols `→ ≈ ⇒ ×` in a sentence; a sentence starting with
 "That's", "This is" or "It's" (report as a soft issue); a paragraph over 300 words. Returns a list of short
 issue strings.
@@ -1011,8 +1014,8 @@ inside a quote splits it into parts that must all appear, in order.
 
 ### 10.2 Scribe inputs (built by the engine, deterministic)
 
-The scribe gets: TEACHING.md (whole), the problem's tracker section text, the last three Session Log rows, the
-Gaps table header plus its last three rows, the REVIEW.md header plus its last entry, `notes/_TEMPLATE.md`,
+The scribe gets: `content/teaching.md` (whole, in its system prompt), the problem's tracker section text, the last three Session Log rows, the
+Gaps table header plus its last three rows, the REVIEW.md header plus its last entry, `content/notes-template.md`,
 the existing notes file for this problem if any, the problem brief, the scorecard, any written step text, any step
 notepads, the step checklist with what was covered and where, the transcript and the coach transcript. Both
 transcripts use the same lines as `read_transcript`: a recorded hint shows its topic without its level, other hidden
@@ -1020,7 +1023,7 @@ notes are left out, and a line break inside an entry starts an indented line.
 
 ### 10.3 Op semantics: `src/server/study/bookkeeping.ts`
 
-`planProposal(studyRoot, sessionId, ops, guard)` returns a `Proposal`; `applyProposal(studyRoot, proposal,
+`planProposal(studyDir, sessionId, ops, guard)` returns a `Proposal`; `applyProposal(studyDir, proposal,
 opIds, guard)` writes. Rules:
 - `tracker_update_bullet`: exactly one matching bullet in the section, or the op is blocked. `mark` replaces
   only the mark; `appendSuffix` is appended to the line (with ` → ` added in front when the line has no suffix
@@ -1280,11 +1283,11 @@ control reachable by keyboard; visible focus; contrast at WCAG AA. No external f
 - Friendly empty state when no calls have been logged yet.
 
 **Settings `/settings`**
-- A left section nav (Weekly plan, DSA and LeetCode, Rounds, Models, Voice and theme, Study folder) and one "Save changes"
+- A left section nav (Weekly plan, DSA and LeetCode, Rounds, Models, Voice and theme, Sparmate data) and one "Save changes"
   button. Edits stay in a draft until Save; the theme applies on save. Sections: the weekly plan (one choice per day, with
   a reset to the default plan); the LeetCode username (1 to 40 letters, digits, underscores or hyphens, with "Profile found" or "No public LeetCode profile has this name" after the next read), "Count solves from" (a date input, not in the future; defaults to the day the username is first saved) and the weekly DSA goal; the HLD and
   LLD round lengths; models and effort per role; theme and voice options (speak replies on or off, speed, "I use
-  headphones", and the voice input send mode: review before sending or auto-send after a pause); the study root path.
+  headphones", and the voice input send mode: review before sending or auto-send after a pause); the path of the app's study folder.
   Server settings are saved with PUT; voice options are stored in browser local storage. Leaving with unsaved edits asks
   "Leave without saving?" first, whether by an in-app link, the browser's Back or Forward (the router puts the settings
   address back and asks), or a reload or closed tab (the browser's own prompt).
@@ -1318,12 +1321,12 @@ control reachable by keyboard; visible focus; contrast at WCAG AA. No external f
 
 Files in section 5.3. Write for Claude Opus 5.5: direct, specific, with the reason behind each rule, no
 shouting. Every role prompt:
-- States the role and who the candidate is (`{{candidate_profile}}`).
+- States the role.
 - Says never to mention the user's email address, employer or any company, product or service names from
   automatic context, and to use plain technology names (Postgres, Kafka, Redis, Kubernetes).
 - Describes the envelope (section 5.4) and the `<silent/>` rule where relevant.
 
-Interviewer (interview mode), from TEACHING.md section 10 and the research:
+Interviewer (interview mode), from `content/teaching.md` section 10 and the research:
 - Opens with the brief's "Opening prompt", nothing else.
 - 1 to 3 sentences per turn, one question at a time. Neutral acknowledgements only ("okay", "go on"). No
   praise, no pass or fail signals, no lectures, no bullet lists, no teaching, no rescuing while the clock runs.
@@ -1361,7 +1364,7 @@ Guide (guided mode), modelled on step-by-step guided practice:
   design question gets one question, then a hint rung. After a step's second "Not yet" it says how many things are
   still open and names none, except on the machine coding build steps, where it still names the exact cause of a
   failing compile or run. Longer teaching waits for the coach after
-  the round (TEACHING.md section 1 and 5). Keeps TEACHING.md section 2's prose rules.
+  the round (`content/teaching.md` section 1 and 5). Keeps its section 2 prose rules.
 - Knows how the step checklist works: a separate checker fills it from his chat in the step, the step's frame, his
   written answer for the step and, in LLD, the code he wrote while the step was on the rail (build steps read the
   whole file); every tick needs a quote the
@@ -1392,7 +1395,7 @@ Extra requirement is never a gap. Politeness, length and confidence
 never raise a score. Accept valid alternative designs. Hints given cap the related dimension (H2 caps at 3, H3
 caps at 2). Guided rounds always get `trackerMark: "[~]"`. Interview rounds get `[x]` only when the round
 finished in time, (LLD) the code compiled and passed the core scenarios, and no gap sits at the target level bar.
-Writes `verdict.summary`, strengths and gaps in plain sentences that follow TEACHING.md section 2 (no
+Writes `verdict.summary`, strengths and gaps in plain sentences that follow `content/teaching.md` section 2 (no
 symbols in prose, at most one em-dash per paragraph).
 
 Coach: follows `{{teaching_md}}` exactly (sections 0 to 3, 5, 10 and 12 matter most): teach each gap
@@ -1400,7 +1403,7 @@ directly, about ten minutes each, at most 300 words per turn, two or three ideas
 in fenced ASCII blocks, technology names only. May show a clean version of the part that went wrong (LLD) but
 never rewrites the candidate's whole solution.
 
-Scribe: produces ops (section 10) that follow TEACHING.md section 13 exactly. The notes file is reference
+Scribe: produces ops (section 10) that follow `content/teaching.md` section 13 exactly. The notes file is reference
 material for the problem, never a record of the round: built from the problem brief, the coach's lessons and
 the scorecard's model answers, in a neutral voice, holding the prompt and questions to ask, requirements, the
 capacity math or entities, the API, the reference design with a diagram, deep dives, accepted alternatives,
@@ -1420,11 +1423,6 @@ verdict at `lean_no_hire`, shown as "Close, not yet"; concurrency scored only wh
 keep the judge's own terms; the screen shows the plain labels from `src/web/lib/verdict.ts`: `strong_hire` is "Strong
 pass", `hire` is "Pass", `lean_no_hire` is "Close, not yet" and `no_hire` is "Not yet".
 
-`content/candidate.md`: a short, neutral profile from TEACHING.md (experience, stack by technology name,
-target role, his HLD and LLD methods, LLD in C++ with the agreed subset, and patterns to watch such as putting
-the benefit in the cost slot of a tradeoff sentence, copy instead of reference, and `->` on an empty
-`optional`). No employer or service names.
-
 ---
 
 ## 14. Testing and acceptance
@@ -1442,7 +1440,7 @@ markers).
   sandbox refuses an `#include` or `.incbin` of a file outside the build folder and builds a normal program).
 - ENGINE: with `SPARMATE_FAKE_AGENT=1`, `scripts/e2e/ws-fake-round.mjs` drives an HLD and an LLD round over the
   WebSocket (hello, chat, board update, code update and run for LLD, phase change, end), waits for the
-  debrief, drafts bookkeeping against a temp `STUDY_ROOT`, applies it, and checks the files changed exactly as
+  debrief, drafts bookkeeping against the study folder in a temp `DATA_DIR`, applies it, and checks the files changed exactly as
   planned. `scripts/e2e/ws-fake-pause.mjs` runs the server with `SPARMATE_AWAY_MS` shortened and checks the user pause and
   resume in both modes, the away pause (and that a quick reconnect cancels it), discard over the WebSocket and over
   REST with the session folder gone afterwards, and the attempt-file rule for LLD rounds. Plus one real-model smoke script, `scripts/e2e/ws-real-smoke.mjs`, that runs three interviewer turns

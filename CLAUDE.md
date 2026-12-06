@@ -14,7 +14,7 @@ Sparmate is a TypeScript app (Fastify server, React and Vite web app). Read `CON
 - The main checkout stays on `main` and only receives merges. Never commit code to `main`.
 - Every code change lands through a pull request, squash-merged. After a merge, rebase your branch on `main`.
 - A docs-only change (Markdown files only) is the exception. Commit it straight on `main` and push. It needs no worktree, no pull request and no `npm run verify`. Run `npx prettier --check` on the changed files and the privacy scan first.
-- A worktree has no `.env`. For a manual run, set `STUDY_ROOT` and `DATA_DIR` to scratch folders.
+- A worktree has no `.env`. For a manual run, set `DATA_DIR` to a scratch folder.
 
 ## Before you open a pull request
 

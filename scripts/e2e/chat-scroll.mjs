@@ -17,13 +17,13 @@ const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const work = await mkdtemp(join(tmpdir(), "ir-chat-scroll-"));
-const study = join(work, "study");
+const study = join(work, "data", "study");
 await mkdir(join(study, "lld"), { recursive: true });
 await copyStudyKit(study);
 
 const server = spawn(join(APP, "node_modules", ".bin", "tsx"), ["src/server/index.ts"], {
   cwd: APP,
-  env: { ...process.env, PORT: String(PORT), STUDY_ROOT: study, DATA_DIR: join(work, "data"), SPARMATE_FAKE_AGENT: "1" },
+  env: { ...process.env, PORT: String(PORT), DATA_DIR: join(work, "data"), SPARMATE_FAKE_AGENT: "1" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let log = "";

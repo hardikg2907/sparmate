@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { APP_ROOT, loadAppEnv, loadConfig, studyRootPath } from "../../src/server/engine/config";
+import { APP_ROOT, loadAppEnv, loadConfig } from "../../src/server/engine/config";
 import { initStudyKit } from "../../src/server/study/kit";
 import { defaultDeps, findBundledClaude, runSetupChecks, type SetupCheck } from "../../src/server/setup/checks";
 import { findQualifyingPython, installKokoro, PYTHON_INSTALL_HINT } from "../../src/server/setup/kokoro-install";
@@ -42,9 +42,8 @@ const find = (checks: SetupCheck[], id: SetupCheck["id"]) => checks.find((check)
 
 async function main(): Promise<number> {
   loadAppEnv();
-  // The study folder must exist before the config creates the data folder, which may sit inside it.
-  await initStudyKit({ studyRoot: studyRootPath(), templateDir: join(APP_ROOT, "study-kit") });
   const config = await loadConfig();
+  await initStudyKit({ studyDir: config.studyDir, templateDir: join(APP_ROOT, "study-kit") });
   const options = { kokoroHome: config.kokoroHome, appRoot: config.appRoot, fakeAgent: config.fakeAgent };
 
   console.log("Checking what Sparmate needs...");
