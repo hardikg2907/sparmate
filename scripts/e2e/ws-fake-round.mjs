@@ -393,8 +393,10 @@ function startServer(dirs) {
   return server;
 }
 
+// Up to 60 seconds: inside `npm run verify` the mid-round restart boots while the tests and Chrome load every core,
+// and that boot has taken up to 20 seconds.
 async function waitForServer(server) {
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       const res = await request("GET", "/api/bootstrap");
       if (res.status === 200) return res;
