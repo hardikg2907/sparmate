@@ -1,4 +1,4 @@
-// Browser test: while a reply streams in, a small scroll up keeps its place, and scrolling back to the end follows again.
+// Browser test: while a reply streams in, a small scroll up keeps its place, Jump to latest shows only well away from the end, and scrolling back to the end follows again.
 //   node scripts/e2e/chat-scroll.mjs     PORT, or a free port from 4750 to 4799 (not 4780); starts its own fake-agent server
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -101,7 +101,17 @@ try {
   const after = await view();
   check("a reply streamed in after the scroll", (await replies()) > before + 1, { before, now: await replies() });
   check("the small scroll up keeps its place while the reply streams", after.top <= held.top + 2 && after.fromEnd > 2, { held, after });
-  check("Jump to latest shows", await page.evaluate(() => document.body.innerText.includes("Jump to latest")), null);
+  const jumpShows = () => page.evaluate(() => document.querySelector(".jump-latest") !== null);
+  // The button waits until the reader is well away from the end, so the small scroll above must not earn it.
+  check("a small scroll up shows no Jump to latest", !(await jumpShows()), after);
+
+  await page.mouse.wheel({ deltaY: -600 });
+  await sleep(300);
+  check("reading further back shows Jump to latest", await jumpShows(), await view());
+  await page.click(".jump-latest");
+  await sleep(800);
+  const jumped = await view();
+  check("Jump to latest returns to the end", jumped.fromEnd <= 2 && !(await jumpShows()), jumped);
 
   // Scrolling back to the end follows new text again.
   await page.mouse.wheel({ deltaY: 4000 });
