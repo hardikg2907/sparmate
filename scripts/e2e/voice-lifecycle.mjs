@@ -4,13 +4,13 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
+import { launchChrome, requireChrome } from "../lib/chrome.mjs";
 import { copyStudyKit } from "../lib/tempStudy.mjs";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PORT = Number(process.env.PORT ?? 4770);
 const BASE = `http://127.0.0.1:${PORT}`;
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+requireChrome();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const work = await mkdtemp(join(tmpdir(), "ir-voice-life-"));
@@ -43,11 +43,7 @@ if (!log.includes("running at")) {
   throw new Error(`Server failed to start on port ${PORT}:\n${log}`);
 }
 
-const browser = await puppeteer.launch({
-  executablePath: CHROME,
-  headless: true,
-  args: ["--no-first-run", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
-});
+const browser = await launchChrome(["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]);
 
 let failed = false;
 

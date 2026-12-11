@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
+import { launchChrome, requireChrome } from "./lib/chrome.mjs";
 import { pickFreePort } from "./lib/freePort.mjs";
 import { copyStudyKit } from "./lib/tempStudy.mjs";
 
@@ -14,7 +14,7 @@ const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = process.env.PORT ? Number(process.env.PORT) : await pickFreePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = resolve(process.argv[2] ?? join(APP, "docs", "screens"));
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+requireChrome();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The fixtures date their rounds from the clock, so the page clock is frozen on an HLD day (Thursday). That keeps the
@@ -119,7 +119,7 @@ if (!log.includes("running at")) {
   process.exit(1);
 }
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run"] });
+const browser = await launchChrome();
 let failed = false;
 try {
   for (const shot of SHOTS) {

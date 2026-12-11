@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
+import { launchChrome, requireChrome } from "../lib/chrome.mjs";
 import { pickFreePort } from "../lib/freePort.mjs";
 import { copyStudyKit } from "../lib/tempStudy.mjs";
 
@@ -13,7 +13,7 @@ const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PORT = process.env.PORT ? Number(process.env.PORT) : await pickFreePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const OUT = process.argv[2] ?? "/tmp/ir-tour";
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+requireChrome();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const work = await mkdtemp(join(tmpdir(), "ir-tour-"));
@@ -32,7 +32,7 @@ server.stdout.on("data", (d) => (log += d));
 server.stderr.on("data", (d) => (log += d));
 for (let i = 0; i < 60 && !log.includes("running at"); i++) await sleep(500);
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run"] });
+const browser = await launchChrome();
 const errors = [];
 try {
   const page = await browser.newPage();

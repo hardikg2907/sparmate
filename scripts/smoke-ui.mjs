@@ -1,16 +1,16 @@
 // Headless Chrome smoke check of a running server: the home page renders its problem lists,
 // nothing is fetched from the internet, and the console stays clean.
 // Usage: node scripts/smoke-ui.mjs [url] [screenshot]
-import puppeteer from "puppeteer-core";
+import { launchChrome, requireChrome } from "./lib/chrome.mjs";
 
 const url = process.argv[2] ?? "http://127.0.0.1:4747/";
 const shot = process.argv[3] ?? "/tmp/sparmate-smoke.png";
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+requireChrome();
 
 // Excalidraw lists a CDN copy of every font as a fallback; the CSP blocks it on purpose.
 const expectedNoise = (text) => text.includes("https://esm.sh/");
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run"] });
+const browser = await launchChrome();
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 900 });
 
