@@ -1,11 +1,11 @@
-// Browser test: while a reply streams in, a small scroll up keeps its place, and scrolling back to the end follows again.
+// Browser test: while a reply streams in, a small scroll up keeps its place, Jump to latest shows only well away from the end, and scrolling back to the end follows again.
 //   node scripts/e2e/chat-scroll.mjs     PORT, or a free port from 4750 to 4799 (not 4780); starts its own fake-agent server
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
+import { launchChrome, requireChrome } from "../lib/chrome.mjs";
 import { pickFreePort } from "../lib/freePort.mjs";
 import { copyStudyKit } from "../lib/tempStudy.mjs";
 
@@ -13,7 +13,7 @@ const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PORT = process.env.PORT ? Number(process.env.PORT) : await pickFreePort();
 if (!(PORT >= 4750 && PORT <= 4799) || PORT === 4780) throw new Error("Use a port from 4750 to 4799, except 4780");
 const BASE = `http://127.0.0.1:${PORT}`;
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+requireChrome();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const work = await mkdtemp(join(tmpdir(), "ir-chat-scroll-"));
@@ -41,7 +41,7 @@ const check = (name, ok, detail) => {
   if (!ok) failed++;
 };
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run"] });
+const browser = await launchChrome();
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 720 });
@@ -101,7 +101,17 @@ try {
   const after = await view();
   check("a reply streamed in after the scroll", (await replies()) > before + 1, { before, now: await replies() });
   check("the small scroll up keeps its place while the reply streams", after.top <= held.top + 2 && after.fromEnd > 2, { held, after });
-  check("Jump to latest shows", await page.evaluate(() => document.body.innerText.includes("Jump to latest")), null);
+  const jumpShows = () => page.evaluate(() => document.querySelector(".jump-latest") !== null);
+  // The button waits until the reader is well away from the end, so the small scroll above must not earn it.
+  check("a small scroll up shows no Jump to latest", !(await jumpShows()), after);
+
+  await page.mouse.wheel({ deltaY: -600 });
+  await sleep(300);
+  check("reading further back shows Jump to latest", await jumpShows(), await view());
+  await page.click(".jump-latest");
+  await sleep(800);
+  const jumped = await view();
+  check("Jump to latest returns to the end", jumped.fromEnd <= 2 && !(await jumpShows()), jumped);
 
   // Scrolling back to the end follows new text again.
   await page.mouse.wheel({ deltaY: 4000 });

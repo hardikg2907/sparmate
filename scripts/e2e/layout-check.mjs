@@ -12,12 +12,11 @@
 // run in one more browser at the same time. The results print in a fixed order, whatever the number of workers.
 
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import puppeteer from "puppeteer-core";
+import { launchChrome, requireChrome } from "../lib/chrome.mjs";
 import { pickFreePort } from "../lib/freePort.mjs";
 import { copyStudyKit } from "../lib/tempStudy.mjs";
 
@@ -25,18 +24,7 @@ const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PORT = process.env.PORT ? Number(process.env.PORT) : await pickFreePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const WORKERS = Math.max(1, Number.parseInt(process.env.LAYOUT_WORKERS ?? "4", 10) || 4);
-// CHROME_PATH overrides the usual install path for the platform.
-const CHROME =
-  process.env.CHROME_PATH ??
-  {
-    darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    linux: "/usr/bin/google-chrome",
-    win32: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-  }[process.platform];
-if (!CHROME || !existsSync(CHROME)) {
-  console.error(`Google Chrome was not found at ${CHROME ?? "(no default for this platform)"}. Install it, or set CHROME_PATH.`);
-  process.exit(1);
-}
+requireChrome();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const VIEWPORTS = [
@@ -226,11 +214,7 @@ if (!serverLog.includes("running at")) {
 
 const browsers = [];
 const launchBrowser = async () => {
-  const browser = await puppeteer.launch({
-    executablePath: CHROME,
-    headless: true,
-    args: ["--no-first-run", "--no-default-browser-check"],
-  });
+  const browser = await launchChrome();
   browsers.push(browser);
   return browser;
 };

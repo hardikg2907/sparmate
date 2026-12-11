@@ -5,14 +5,14 @@
 //   node src/web/dev/check-workspace.mjs http://127.0.0.1:5181
 //
 // Requests for /excalidraw-assets/ are answered from node_modules here, so the check also works against a server that lacks them.
-import puppeteer from "puppeteer-core";
+import { launchChrome, requireChrome } from "../../../scripts/lib/chrome.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const BASE = process.argv[2] ?? "http://127.0.0.1:5181";
 const SHOTS = process.argv[3] ?? "/tmp/ir-workspace";
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+requireChrome();
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), "../../../node_modules/@excalidraw/excalidraw/dist/prod");
 // Set SERVE_ASSETS=0 when the server under test serves /excalidraw-assets/ itself.
 const SERVE_ASSETS = process.env.SERVE_ASSETS !== "0";
@@ -24,7 +24,7 @@ const check = (name, ok, detail = "") => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run", "--no-default-browser-check"] });
+const browser = await launchChrome();
 
 async function openPage(label, query, { width = 1440, height = 900, wait = ["board", "editor"] } = {}) {
   const page = await browser.newPage();
