@@ -26,5 +26,5 @@ export function redoDueText(dueOn: string | null, now: Date, due = true): string
 export function untriedText(problem: Pick<ProblemSummary, "progress" | "redoDueOn">): string {
   if (problem.progress !== "partly") return "No earlier try of this problem.";
   const marked = problem.redoDueOn ? addDays(problem.redoDueOn, -REDO_AFTER_DAYS) : null;
-  return `No round of it is saved here. Your tracker marks it partly done${marked ? `, dated ${dayMonth(marked)}` : ""}.`;
+  return `No round of it is saved here. An earlier mark says partly done${marked ? `, on ${dayMonth(marked)}` : ""}.`;
 }

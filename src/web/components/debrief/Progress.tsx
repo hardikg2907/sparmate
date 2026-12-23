@@ -51,32 +51,16 @@ export function DebriefProgress({ track, debrief, children }: { track: Track; de
   );
 }
 
-/** Placeholders in the shape of the verdict and its dimension grid, so the page keeps its layout while the judge works. */
+/** Placeholders in the shape of the result and the card under it, so the page keeps its layout while the judge works. */
 function ResultSkeleton() {
   return (
-    <div className="space-y-6">
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-9 w-44" />
-          </div>
-          <div className="space-y-2 pb-1">
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-6 w-32" />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-11/12" />
-          <Skeleton className="h-4 w-3/4" />
-        </div>
+    <div className="space-y-5">
+      <Skeleton className="h-11 w-72 max-w-full" />
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="h-13 rounded-lg" />
-        ))}
-      </div>
+      <Skeleton className="h-44 rounded-xl" />
     </div>
   );
 }

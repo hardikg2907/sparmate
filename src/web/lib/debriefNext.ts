@@ -1,15 +1,10 @@
 import type { Mode } from "../../shared/phases";
 import type { Readiness, Scorecard } from "../../shared/types";
-import { currentGap, gapState, gapsComplete, isPractised, type GapMark } from "./gapMarks";
+import { isPractised, type GapMark } from "./gapMarks";
 
 type Gap = Scorecard["gaps"][number];
 
-export type NextAction =
-  | { kind: "answer_coach"; gap: Gap; label: string; button: string }
-  | { kind: "start_gap"; gap: Gap; label: string; button: string }
-  | { kind: "try_interview"; label: string; button: string }
-  | { kind: "practise_gap"; gap: Gap; label: string; button: string }
-  | { kind: "home"; label: string; button: string };
+export type NextAction = { kind: "try_interview"; button: string } | { kind: "practise_gap"; gap: Gap; button: string } | { kind: "home"; button: string };
 
 export interface NextInput {
   /** The gaps, most serious first. */
@@ -21,18 +16,12 @@ export interface NextInput {
 }
 
 /**
- * The one thing the debrief points at. A gap that is with the coach or not started comes first, then the step that follows the round: interview mode after a guided "ready", a practice round on the top
- * gap that is not practised yet after "not yet", and home otherwise.
+ * What follows a round once no gap is left to start or to finish: interview mode after a guided "ready", a practice
+ * round on the top gap that is not practised yet after "not yet", and home otherwise.
  */
 export function nextAction({ gaps, marks, mode, readiness }: NextInput): NextAction {
-  const gap = gapsComplete(gaps, marks) ? undefined : currentGap(gaps, marks);
-  if (gap) {
-    return gapState(marks.get(gap.title)) === "with_coach"
-      ? { kind: "answer_coach", gap, label: `Answer the coach: ${gap.title}`, button: "Go to chat" }
-      : { kind: "start_gap", gap, label: `Start: ${gap.title}`, button: "Teach me this" };
-  }
-  if (mode === "guided" && readiness === "ready") return { kind: "try_interview", label: "Try interview mode", button: "Start interview" };
+  if (mode === "guided" && readiness === "ready") return { kind: "try_interview", button: "Try interview mode" };
   const top = gaps.find((g) => !isPractised(marks.get(g.title)));
-  if (mode === "guided" && readiness === "not_yet" && top) return { kind: "practise_gap", gap: top, label: "Practise the top gap", button: "Practise this gap" };
-  return { kind: "home", label: "Back to Today", button: "Back to Today" };
+  if (mode === "guided" && readiness === "not_yet" && top) return { kind: "practise_gap", gap: top, button: "Practise the top gap" };
+  return { kind: "home", button: "Back to Today" };
 }

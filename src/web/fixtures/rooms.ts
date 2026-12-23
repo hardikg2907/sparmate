@@ -508,7 +508,7 @@ export function hldDebrief(status: PublicSession["status"] = "debriefed"): Publi
       "c7",
       roundMs / 1000 + 190,
       "coach",
-      "The core idea: with no cache, every redirect reads Postgres, so the load is about 100 times what the database was sized for. Protect it with a request limit before you add capacity.\n\nThis is the core idea only. The topic session will cover warm standby caches and request coalescing. The notes draft will add it to your tracker.",
+      "The core idea: with no cache, every redirect reads Postgres, so the load is about 100 times what the database was sized for. Protect it with a request limit before you add capacity.\n\nThis is the core idea only. The topic session will cover warm standby caches and request coalescing.",
       {
         blocks: [
           {

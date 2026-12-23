@@ -1209,24 +1209,68 @@ bundled; nothing loads from another host.
 - Reconnect the WebSocket with backoff; show "Reconnecting…" while down.
 
 **Debrief `/session/:id`** (status `debriefing`, `debriefed`, `failed`)
-- While `debriefing`: a progress list from `debrief.progress`.
-- Verdict, compact: a small eyebrow, a headline at about 22 px, a coloured bar on the left edge by tone, and small text beside the headline. A guided round with a readiness call asks "Ready for interview mode?" and answers "Ready" or "Not yet", with the confidence beside it and the reasons joined on one or two lines (section 5.7). An interview round, or a guided round saved before the call existed, reads "At the <target level> bar" with the target-level call as the headline (plain labels: "Strong pass", "Pass", "Close, not yet", "Not yet"), the stretch-level call and the confidence as small text, and one plain sentence of meaning. Both level names are the round's own. The judge's summary sits in the Summary card.
-- Scores: one strip of equal cells, one per dimension, each with its name, the score out of 4 and a four-segment meter. A score below 3 (the target level bar) is in the warning colour, a score of 3 or more in the success colour. The strip is one target that opens the Evidence tab; a tooltip says that scores run from 1 to 4.
-- NEXT: one card that always names one action, with a progress line under it ("Gaps: N of M done" and, when any gap is with the coach, "K with the coach") and a segmented bar. Order: the current gap ("Answer the coach: <gap>" with "Go to chat" when the gap is with the coach, "Start: <gap>" with "Teach me this" when it is not started); when no gap is not started or with the coach, a guided round that is ready gets "Try interview mode" (starts the same problem in interview mode), a guided round that is not yet ready gets "Practise the top gap" (the most serious gap not practised yet; with none, "Back to Today"), and any other round gets "Back to Today". It holds the only filled primary button on the page.
-- Gaps to work on, ordered by severity. Each gap is in one of five states, read from `Session.gapProgress` and `Session.gapPractice`: not started (no record), with the coach (`started`, set by the coach or by him, or the "sent" mark), done (`taught`), for later (`core_only`) and practised (a `gapPractice` entry, which wins over any coach record). The current gap is the with-coach gap with the newest record time (the first in severity order when records carry no time), else the first gap not started, else none; a gap that is with the coach is never skipped. Only the current gap is expanded: a state badge, the title, the minutes, "Why it matters", "What good looks like", one button and a menu. Every other gap is one quiet line (a state dot, or a tick for done or practised, title, minutes, chevron) that opens on a click; several may be open. A closed line that is not done also carries its small button ("Teach me this", "Continue in chat" or "Finish the lesson", named with the gap's title for screen readers), so no gap has to be opened to be taught. A severity badge shows only when the gaps differ in severity.
+- Header: back link, the title, then the type and mode, the level (only when its name differs from the one the result
+  uses), the date and the time used ("44 of 45 min", or "44 min" for a guided round). "What the judge saw" and, when
+  the round has one, "Reference answer" open a wide side panel; under 48rem they sit in an overflow menu.
+- Without a scorecard (debriefing, or failed): one centred column with the progress list from `debrief.progress` and
+  "Where the time went", or the failure block with its retry. There is no right column.
+- Result: the verdict at the target level ("Pass at mid-level"; plain labels "Strong pass", "Pass", "Close, not yet",
+  "Not yet"). A level name is lower-cased only when it is an ordinary word. A guided round with a readiness call reads
+  "Ready for interview mode" or "Not ready for interview mode yet", then its reasons on one grey line. Grey lines follow
+  only when they apply: the highest level passed when the target is not, and low confidence.
+- Summary: the first two sentences of the judge's summary, then "Read the full summary", which opens the rest, "What
+  went well" and "Practice task" in place.
+- The card names the current gap, its "Why it matters" and one button: "Fix this first" with "Teach me this, N min", or
+  "With the coach" with "Continue the lesson". "What good looks like" opens under the button, and a menu holds the
+  state's other actions. With no gap left to start or finish, the card says "Next": a guided round that is ready gets
+  "Try interview mode" (starts the same problem in interview mode), a guided round that is not yet ready gets "Practise
+  the top gap" (the most serious gap not practised yet; with none, "Back to Today"), and any other round gets "Back to
+  Today". It holds the only filled primary button on the page.
+- The other gaps follow, most serious first, one row each: title, state (or severity, only when the gaps differ),
+  minutes. A row opens "Why it matters", "What good looks like" and the state's buttons; several may be open. Each gap is
+  in one of five states, read from `Session.gapProgress` and `Session.gapPractice`: not started (no record), with the
+  coach (`started`, set by the coach or by him), done (`taught`, or the "sent" mark), for later (`core_only`) and
+  practised (a `gapPractice` entry, which wins over any coach record). The current gap is the with-coach gap with the
+  newest record time (the first in severity order when records carry no time), else the first gap not started, else
+  none; a gap that is with the coach is never skipped.
 
   | State | Badge | Button | Menu |
   | --- | --- | --- | --- |
   | Not started | none | Teach me this | Practise this gap |
-  | With the coach | With the coach | Continue in chat (scrolls the coach chat to that gap's "Now on" divider) | Restart lesson, Practise this gap |
-  | Done | Done, with a tick | Practise this gap | Restart lesson |
-  | For later | Core idea done, rest later | Finish the lesson | Practise this gap |
+  | With the coach | With the coach | Continue the lesson (scrolls the coach chat to that gap's "Now on" divider) | Restart lesson, Practise this gap |
+  | Done | Done, with a tick | Practise it, 20 min | Restart lesson |
+  | For later | Core idea done | Finish the lesson | Practise this gap |
   | Practised | Practised, with a tick | Open the practice round (a link to the gap round) | Practise this gap |
 
-  "Teach me this", "Finish the lesson" and "Restart lesson" send the same teach message. "Practise this gap" starts a 20-minute guided round on the same problem, aimed at that gap. The gaps step is complete only when every gap is done, for later or practised, and the history counts a practised gap as done, so Today and Progress stop offering it. A session with no records at all (saved before the field existed) is read from its coach chat instead: a "Teach me this" message marks a gap "with the coach".
-- Summary: the judge's summary, the strengths and the practice task in one card.
-- Details, as tabs. Evidence has a "By step" and "By score" toggle plus the round's mark in words ("Tracker: partly done") with its reason, where any `[~]`, `[x]` or `[ ]` in a saved reason is written out too, and, for LLD, the demo scenario table (pass or fail with detail). Above the table, each cause that two or more failed scenarios share gets one line, "N of M scenarios fail for one cause: <cause>.", with the scenario names, and a failed row shows its own cause under the detail; a scorecard saved without causes shows the table alone. By score shows each dimension with its score, evidence quotes with "Counts for you" or "Counts against you", the time, and a check mark or a "not found in transcript" warning from `quoteChecks`, and "what a 4 looks like" behind a disclosure. By step shows one card per step that the judge read, that has coverage, pins or notes: the step's frame as an image (exported in the browser from the saved board, cropped to the frame) with every pin numbered at its element, the checklist count with a ring, "What held", "What's missing", "Pinned on the board" and "Your notes from the round". Time shows planned against actual minutes per phase as horizontal bars, then the key moments. "What the judge saw" shows the final board PNG, the graph text, any written step text (read-only, one card per phase with text), LLD final code (read-only Monaco) and the judge's writing checks. "Reference" is closed by default and renders `reference.sections`.
-- The coach chat on the right (same chat component, coach channel).
+  "Teach me this", "Finish the lesson" and "Restart lesson" send the same teach message and show the coach chat first.
+  "Practise it, 20 min" ("Practise this gap" in the card's menu) starts a 20-minute guided round on the same problem,
+  aimed at that gap. A practised gap is counted as done by the history, so Today and Progress stop offering it. A session
+  with no records at all (saved before the field existed) is read from its coach chat instead: a "Teach me this" message
+  marks a gap "sent".
+- The last line of the gaps says when the problem comes back as a redo, from its `redoDueOn` (`GET /api/problems`,
+  read once). Due today or earlier it says so and links to Practice. It shows nothing without a date.
+- Step by step: one row per step in plan order with its time against the plan (amber when over) and its checklist
+  count. A row opens the step's frame cropped from the saved board with its numbered pins (only when the frame holds a
+  drawing), "What held" (points with the quote and its time), "What was missing", "Pinned on the board", "Key moments"
+  (the scorecard's `timeline` entries that fall in the step by the phase history, else in the nearest step) and any
+  notes of the round. A part with nothing in it is left out, and a step with nothing at all does not open. A quote shows
+  a warning only when `stepQuoteChecks` or `quoteChecks` did not find it.
+- LLD rounds: "Test results", one row such as "5 of 7 scenarios pass" (or that the code did not compile, or that the
+  scenarios did not run), which opens the shared causes and the scenario table. Each cause that two or more failed
+  scenarios share gets one line, "N of M scenarios fail for one cause: <cause>.", with the scenario names, and a failed
+  row shows its own cause under the detail.
+- Right column (400 px until dragged): the tabs Scores and Coach. The page opens on Scores, and `?side=coach` keeps the
+  choice across a reload. Scores lists the dimensions weakest first with a four-bar meter (amber under 3); a row opens
+  the evidence quotes and "For a 4". One line under them names the bar and, for an interview round, the stretch-level
+  call. "Ask the coach about this round" opens Coach and focuses its box. The chat stays mounted and inert behind
+  Scores, and the Coach tab reads "Coach, new reply" when the coach writes meanwhile. The chat's full screen button
+  (`?focus=coach`) and Escape work as in the room.
+- A code anchor in the chat opens "What the judge saw" at the line. A board anchor opens the step row that draws the
+  element and marks it; when no step draws it, it opens the panel.
+- "What the judge saw" shows the final board PNG, the graph text, any written step text (read-only), LLD final code
+  (read-only Monaco) and the judge's writing checks. "Reference answer" renders `reference.sections` and its sources.
+- Under 48rem: one scrolling page without tabs, in the order result, summary, card, Scores, other gaps, steps, tests,
+  coach.
 
 **Usage `/usage`**
 - Linked from the Menu in the main bar, next to Settings.

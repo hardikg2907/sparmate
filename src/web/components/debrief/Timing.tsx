@@ -1,7 +1,7 @@
 import type { Scorecard } from "../../../shared/types";
 import { formatMinutes } from "../../lib/format";
 import { PlanVsActual, overPlan } from "../PlanTrack";
-import { Card, cn } from "../ui";
+import { cn } from "../ui";
 
 type Row = NonNullable<Scorecard["phaseTiming"]>[number];
 
@@ -42,32 +42,5 @@ export function TimingRows({ rows }: { rows: readonly Row[] }) {
         </tbody>
       </table>
     </>
-  );
-}
-
-export function TimingSection({ scorecard }: { scorecard: Scorecard }) {
-  const rows = scorecard.phaseTiming ?? [];
-  if (rows.length === 0 && scorecard.timeline.length === 0) return null;
-
-  return (
-    <section id="timing" aria-label="Where the time went">
-      <Card className="p-5 sm:p-6">
-        {rows.length > 0 ? <TimingRows rows={rows} /> : null}
-
-        {scorecard.timeline.length > 0 ? (
-          <div className={cn(rows.length > 0 && "mt-6 border-t border-border pt-5")}>
-            <h3 className="mb-2 text-body font-semibold">Key moments</h3>
-            <ol className="space-y-1.5 border-l-2 border-border pl-4">
-              {scorecard.timeline.map((moment, index) => (
-                <li key={index} className="flex gap-3 text-ui">
-                  <span className="w-12 shrink-0 font-mono text-meta leading-[18px] tabular-nums text-muted-foreground">{moment.at}</span>
-                  <span>{moment.note}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        ) : null}
-      </Card>
-    </section>
   );
 }

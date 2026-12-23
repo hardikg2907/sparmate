@@ -62,7 +62,7 @@ export const GAP_STATE_LABEL: Record<GapState, string> = {
   not_started: "Not started",
   with_coach: "With the coach",
   done: "Done",
-  later: "Core idea done, rest later",
+  later: "Core idea done",
   practised: "Practised",
 };
 
@@ -93,33 +93,7 @@ export function currentGap<T extends Gap>(sorted: readonly T[], marks: ReadonlyM
   return best ?? sorted.find((gap) => gapState(marks.get(gap.title)) === "not_started");
 }
 
-export interface GapCounts {
-  total: number;
-  /** Done, practised, or the core idea taught with the rest for a later session. */
-  done: number;
-  withCoach: number;
-}
-
-export function gapCounts(gaps: readonly Gap[], marks: ReadonlyMap<string, GapMark>): GapCounts {
-  const states = gaps.map((gap) => gapState(marks.get(gap.title)));
-  return {
-    total: gaps.length,
-    done: states.filter((state) => state === "done" || state === "later" || state === "practised").length,
-    withCoach: states.filter((state) => state === "with_coach").length,
-  };
-}
-
-/** The gaps step is complete only when no gap is left to start or to finish with the coach. */
-export function gapsComplete(gaps: readonly Gap[], marks: ReadonlyMap<string, GapMark>): boolean {
-  const { total, done } = gapCounts(gaps, marks);
-  return done === total;
-}
-
-export function progressText({ total, done, withCoach }: GapCounts): string {
-  return `Gaps: ${done} of ${total} done${withCoach > 0 ? ` · ${withCoach} with the coach` : ""}`;
-}
-
-/** A severity badge only helps when it tells gaps apart. */
+/** A severity only helps when it tells gaps apart. */
 export function severitiesDiffer(gaps: readonly { severity: string }[]): boolean {
   return new Set(gaps.map((gap) => gap.severity)).size > 1;
 }

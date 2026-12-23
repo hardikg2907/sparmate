@@ -12,7 +12,7 @@ four known ways, and every screen helps with at least one of them:
 | Time runs away in the first steps | A quiet clock that knows the step, one soft sound and one line from the interviewer when a step's time is used |
 | The candidate waits to be led | The goal of the current step sits next to the work; the move to the next step stays with the candidate |
 | The answer has no structure | The five-step and seven-step methods stay visible, one frame or file section per step |
-| Gaps come back | After the score, one next action: learn the gap |
+| Gaps come back | After the score, one gap to fix first, and the lesson for it |
 
 | Screen | Its one job |
 |---|---|
@@ -174,8 +174,30 @@ outcome in words, then what to improve, and offers one next action.
 
 ### Debrief
 
-The call, the scores and one next action, then the gaps, the study notes, the summary, and the detail in tabs. The coach
-chat stays beside them and can fill the screen. On a phone it is the last section of the page.
+```
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │ ←  URL Shortener  HLD interview, date, time used    What the judge saw  Ref… │ 52 px
+ ├───────────────────────────────────────────────────────┬──────────────────────┤
+ │ Pass at mid-level                                     │ Scores   Coach       │
+ │ Two sentences of the summary. Read the full summary   │ Technical depth  2/4 │
+ │ ┌ Fix this first ───────────────────────────────────┐ │ …weakest first       │
+ │ │ the gap, why it matters            Teach me this  │ │                      │
+ │ └───────────────────────────────────────────────────┘ │                      │
+ │ the other gaps, one row each                          │                      │
+ │ Step by step, one row each          time   coverage   │ ⟨Ask the coach…⟩     │
+ └───────────────────────────────────────────────────────┴──────────────────────┘
+```
+
+- **One screen says the result, the one thing to fix and how each step went.** Everything behind them opens in place or
+  in a wide side panel.
+- **The result is in ink.** It is a few words at 44 px, never coloured.
+- **The one card is the wash.** It holds the only primary button on the page.
+- **Rows open in place**, several at a time, and are at least 44 px high. Their columns follow the width of the column,
+  not of the window, and wrap under the name when it is narrow.
+- **The right column has two tabs**, Scores and Coach, and is 400 px wide until it is dragged. The chat stays mounted
+  behind the scores, inert, so its place, draft and voice settings survive, and it neither listens nor speaks there. A
+  reply that arrives meanwhile turns the tab into "Coach, new reply".
+- **On a phone** it is one scrolling page without tabs: the scores follow the card and the coach is the last section.
 
 ## 6. Labels and hooks that stay frozen
 

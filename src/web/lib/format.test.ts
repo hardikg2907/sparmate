@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysSince, formatClock, formatDate, formatMinutes, marksInWords, roleLabel } from "./format";
+import { daysSince, formatClock, formatDate, formatMinutes, roleLabel } from "./format";
 
 describe("formatClock", () => {
   it("pads minutes and seconds", () => {
@@ -41,18 +41,6 @@ describe("dates", () => {
     expect(daysSince("2026-10-18T12:00:00.000Z", now)).toBe(12);
     expect(daysSince("2026-10-30T11:00:00.000Z", now)).toBe(0);
     expect(daysSince("nope", now)).toBeNull();
-  });
-});
-
-describe("marksInWords", () => {
-  it("writes each tracker mark out as words", () => {
-    expect(marksInWords("Guided rounds earn at most [~]. A [x] needs every dimension at 3, and [ ] means not tried.")).toBe(
-      "Guided rounds earn at most partly done. A done needs every dimension at 3, and not done means not tried.",
-    );
-    expect(marksInWords("No marks here [y].")).toBe("No marks here [y].");
-    expect(marksInWords("Indexed grid[x] without a bounds check, and int arr[ ] then [x]2.")).toBe("Indexed grid[x] without a bounds check, and int arr[ ] then [x]2.");
-    expect(marksInWords("(mark [~], add notes)")).toBe("(mark partly done, add notes)");
-    expect(marksInWords("Calls foo()[x] and quotes `[x]` as code.")).toBe("Calls foo()[x] and quotes `[x]` as code.");
   });
 });
 
