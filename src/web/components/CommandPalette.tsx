@@ -1,12 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { hasCode } from "../../shared/roundTypes";
 import { api } from "../backend";
 import { GROUP_LABEL, buildItems, filterItems, type PaletteAction, type PaletteGroup, type PaletteInput, type PaletteItem } from "../lib/palette";
 import { navigate } from "../router";
-import { ClockIcon, CompassIcon, EnterIcon, ListIcon, PauseIcon, PlayFilledIcon, SearchIcon, SlidersIcon } from "./icons";
+import { ClockIcon, CodeIcon, CompassIcon, NetworkIcon, PauseIcon, PlayIcon, SlidersIcon } from "./icons";
+import { StandingPill } from "./StandingPill";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Kbd } from "./ui/kbd";
-import { scrollToInScroller } from "../lib/scrollInScroller";
-import { cn } from "./ui";
 
 const OPEN_EVENT = "sparmate-open-palette";
 
@@ -32,11 +33,10 @@ const liveSource: PaletteSource = {
 
 export const PaletteSourceContext = createContext<PaletteSource>(liveSource);
 
-const GROUP_ICON: Record<PaletteGroup, typeof PauseIcon> = {
+const GROUP_ICON: Record<Exclude<PaletteGroup, "problems">, typeof PauseIcon> = {
   continue: PauseIcon,
-  start: PlayFilledIcon,
+  start: PlayIcon,
   rounds: ClockIcon,
-  problems: ListIcon,
   pages: CompassIcon,
   settings: SlidersIcon,
 };
@@ -50,22 +50,28 @@ export function CommandPalette() {
   const source = useContext(PaletteSourceContext);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
   const [input, setInput] = useState<PaletteInput | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const list = useRef<HTMLDivElement>(null);
-  const listId = useId();
+  // The palette has no trigger element for the dialog to hand focus back to, so it remembers where focus was.
+  const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
+    const remember = () => {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && !focused.closest("[data-palette]")) opener.current = focused;
+    };
+    const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
       if (otherDialogOpen()) return;
       event.preventDefault();
+      remember();
       setOpen((value) => !value);
     };
     const onOpen = () => {
-      if (!otherDialogOpen()) setOpen(true);
+      if (otherDialogOpen()) return;
+      remember();
+      setOpen(true);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener(OPEN_EVENT, onOpen);
@@ -79,7 +85,6 @@ export function CommandPalette() {
   useEffect(() => {
     if (!open) return;
     setQuery("");
-    setActive(0);
     setError(null);
     let alive = true;
     source.load().then(
@@ -92,16 +97,16 @@ export function CommandPalette() {
   }, [open, source]);
 
   const items = useMemo(() => filterItems(input ? buildItems(input) : [], query), [input, query]);
-  const current = Math.min(active, Math.max(0, items.length - 1));
-
-  useEffect(() => {
-    scrollToInScroller(list.current?.querySelector<HTMLElement>(`[data-index="${current}"]`), { block: "nearest", scroller: list.current });
-  }, [current, items]);
 
   const run = useCallback((action: PaletteAction) => {
-    if (action.kind === "go") {
+    const leave = (href: string) => {
+      // The next page decides where focus goes.
+      opener.current = null;
       setOpen(false);
-      navigate(action.href);
+      navigate(href);
+    };
+    if (action.kind === "go") {
+      leave(action.href);
       return;
     }
     setBusy(true);
@@ -109,8 +114,7 @@ export function CommandPalette() {
     api.createSession({ problemId: action.problemId, mode: action.mode }).then(
       ({ sessionId }) => {
         setBusy(false);
-        setOpen(false);
-        navigate(`/session/${sessionId}`);
+        leave(`/session/${sessionId}`);
       },
       () => {
         setBusy(false);
@@ -119,103 +123,65 @@ export function CommandPalette() {
     );
   }, []);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      if (items.length === 0) return;
-      setActive((current + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length);
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      const item = items[current];
-      if (item && !busy) run(item.action);
-    }
-  };
-
-  const groups = groupRows(items);
-  const activeId = items[current] ? `${listId}-${current}` : undefined;
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         hideClose
         data-palette=""
         aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
+        }}
         className="top-[14%] max-h-[min(34rem,calc(86dvh-1rem))] max-w-[640px] translate-y-0 gap-0 overflow-hidden p-0 data-[state=closed]:zoom-out-[0.98] data-[state=closed]:duration-100 data-[state=open]:zoom-in-[0.98] data-[state=open]:duration-[140ms] data-[state=open]:slide-in-from-bottom-0 motion-reduce:data-[state=closed]:zoom-out-100 motion-reduce:data-[state=open]:zoom-in-100 max-sm:bottom-0 max-sm:left-0 max-sm:top-auto max-sm:max-h-[80dvh] max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:rounded-b-none max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=open]:zoom-in-100"
       >
         <DialogTitle className="sr-only">Jump to</DialogTitle>
         <DialogDescription className="sr-only">Search rounds, problems, pages and settings. Use the arrow keys to move and Enter to open.</DialogDescription>
-        <div className="flex shrink-0 items-center gap-3 border-b border-border px-4">
-          <SearchIcon size={18} className="text-muted-foreground" />
-          <input
-            autoFocus
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-activedescendant={activeId}
-            aria-autocomplete="list"
-            aria-label="Jump to a round, a problem or a page"
-            placeholder="Jump to a round, a problem or a page"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActive(0);
-            }}
-            onKeyDown={onKeyDown}
-            className="h-14 min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-faint"
-          />
-          <Kbd className="max-sm:hidden">Esc</Kbd>
-        </div>
-        <div ref={list} id={listId} role="listbox" aria-label="Results" className="min-h-0 flex-1 overflow-y-auto p-2">
-          {input === null ? (
-            <p className="px-3 py-6 text-center text-ui text-muted-foreground" role="status">
-              Loading…
-            </p>
-          ) : items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-ui text-muted-foreground" role="status">
-              Nothing matches &ldquo;{query.trim()}&rdquo;.
-            </p>
-          ) : (
-            groups.map((group) => (
-              <div key={group.id} role="group" aria-labelledby={`${listId}-${group.id}`} className="pb-1">
-                <div id={`${listId}-${group.id}`} className="px-3 pb-1 pt-2 text-meta font-semibold text-faint">
-                  {GROUP_LABEL[group.id]}
-                </div>
-                {group.rows.map(({ item, index }) => (
-                  <PaletteRow
-                    key={item.id}
-                    id={`${listId}-${index}`}
-                    index={index}
-                    item={item}
-                    active={index === current}
-                    onHover={() => setActive(index)}
-                    onRun={() => run(item.action)}
-                  />
-                ))}
-              </div>
-            ))
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-4 border-t border-border bg-sunken px-4 py-2.5 text-meta text-muted-foreground">
+        {/* The rows are filtered and ranked here, and Ctrl+K stays the key that closes the palette. */}
+        <Command label="Jump to a round, a problem or a page" shouldFilter={false} vimBindings={false} loop>
+          <CommandInput autoFocus placeholder="Jump to a round, a problem or a page" value={query} onValueChange={setQuery} />
+          <CommandList label="Results">
+            {input === null ? (
+              <p className="px-3 py-8 text-center text-ui text-muted-foreground" role="status">
+                Loading…
+              </p>
+            ) : items.length === 0 ? (
+              <CommandEmpty>
+                <span role="status">Nothing matches &ldquo;{query.trim()}&rdquo;.</span>
+              </CommandEmpty>
+            ) : (
+              groupRows(items).map((group) => (
+                <CommandGroup key={group.id} heading={GROUP_LABEL[group.id]}>
+                  {group.rows.map((item) => (
+                    <CommandItem key={item.id} value={item.id} onSelect={() => !busy && run(item.action)}>
+                      <PaletteRow item={item} />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))
+            )}
+          </CommandList>
+        </Command>
+        <div className={`flex shrink-0 items-center gap-4 border-t border-border px-4 py-2.5 text-meta text-muted-foreground ${error ? "" : "max-sm:hidden"}`}>
           {error ? (
             <span role="alert" className="text-destructive">
               {error}
             </span>
           ) : (
             <>
-              <span className="flex items-center gap-1.5 max-sm:hidden">
+              <span className="flex items-center gap-1.5">
                 <Kbd>↑</Kbd>
                 <Kbd>↓</Kbd>
                 move
               </span>
-              <span className="flex items-center gap-1.5 max-sm:hidden">
+              <span className="flex items-center gap-1.5">
                 <Kbd>Enter</Kbd>
                 open
               </span>
-              <span className="flex items-center gap-1.5 max-sm:hidden">
+              <span className="flex items-center gap-1.5">
                 <Kbd>Esc</Kbd>
                 close
               </span>
-              <span className="sm:hidden">Tap a row to open it.</span>
             </>
           )}
         </div>
@@ -224,40 +190,39 @@ export function CommandPalette() {
   );
 }
 
-/** The rows split into their groups, each row keeping its position in the flat list that the arrow keys walk. */
-function groupRows(items: PaletteItem[]): { id: PaletteGroup; rows: { item: PaletteItem; index: number }[] }[] {
-  const groups: { id: PaletteGroup; rows: { item: PaletteItem; index: number }[] }[] = [];
-  items.forEach((item, index) => {
+/** The rows split into their groups, in the order they were ranked. */
+function groupRows(items: PaletteItem[]): { id: PaletteGroup; rows: PaletteItem[] }[] {
+  const groups: { id: PaletteGroup; rows: PaletteItem[] }[] = [];
+  for (const item of items) {
     const last = groups[groups.length - 1];
-    if (last && last.id === item.group) last.rows.push({ item, index });
-    else groups.push({ id: item.group, rows: [{ item, index }] });
-  });
+    if (last && last.id === item.group) last.rows.push(item);
+    else groups.push({ id: item.group, rows: [item] });
+  }
   return groups;
 }
 
-function PaletteRow({ id, index, item, active, onHover, onRun }: { id: string; index: number; item: PaletteItem; active: boolean; onHover: () => void; onRun: () => void }) {
+function RowIcon({ item }: { item: PaletteItem }) {
+  if (item.group === "problems") return item.track && hasCode(item.track) ? <CodeIcon size={16} /> : <NetworkIcon size={16} />;
   const Icon = GROUP_ICON[item.group];
+  return <Icon size={16} />;
+}
+
+function PaletteRow({ item }: { item: PaletteItem }) {
   return (
-    <div
-      id={id}
-      role="option"
-      aria-selected={active}
-      data-index={index}
-      onMouseMove={onHover}
-      onClick={onRun}
-      className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 transition-colors", active ? "bg-primary-soft ring-1 ring-inset ring-primary/40" : "")}
-    >
-      <span
-        className={cn("flex size-7 shrink-0 items-center justify-center rounded-md", active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}
-        aria-hidden="true"
-      >
-        <Icon size={14} />
+    <>
+      <span className="text-muted-foreground" aria-hidden="true">
+        <RowIcon item={item} />
       </span>
-      <span className="min-w-0 flex-1 truncate text-body font-medium">{item.label}</span>
-      {item.hint ? <span className="shrink-0 text-meta text-muted-foreground">{item.hint}</span> : null}
-      <span className={cn("flex size-5 shrink-0 items-center justify-center text-muted-foreground max-sm:hidden", active ? "opacity-100" : "opacity-0")} aria-hidden="true">
-        <EnterIcon size={14} />
+      <span className="flex min-w-0 flex-1 items-baseline gap-x-3 max-sm:flex-col">
+        <span className="max-w-full truncate">{item.label}</span>
+        {item.hint ? <span className="max-w-full truncate text-meta text-muted-foreground sm:ml-auto">{item.hint}</span> : null}
       </span>
-    </div>
+      {item.standing !== undefined ? (
+        // A fixed column keeps the grey text of every problem row on one line.
+        <span className="flex shrink-0 justify-end sm:w-32">
+          <StandingPill standing={item.standing} />
+        </span>
+      ) : null}
+    </>
   );
 }

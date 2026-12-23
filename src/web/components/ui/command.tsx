@@ -3,8 +3,25 @@ import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils";
 import { SearchIcon } from "../icons";
 
-export function Command({ className, ...rest }: ComponentProps<typeof CommandPrimitive>) {
-  return <CommandPrimitive className={cn("flex min-h-0 w-full flex-col overflow-hidden text-popover-foreground outline-none", className)} {...rest} />;
+// cmdk reads the chosen row's id before the row is marked, so its input can name no row or the last one.
+function announceSelection(root: HTMLDivElement | null) {
+  if (!root) return;
+  const sync = () => {
+    const input = root.querySelector("[cmdk-input]");
+    const id = root.querySelector('[cmdk-item][aria-selected="true"]')?.id;
+    // Writing the same value again would wake the observer for ever.
+    if (!input || input.getAttribute("aria-activedescendant") === (id ?? null)) return;
+    if (id) input.setAttribute("aria-activedescendant", id);
+    else input.removeAttribute("aria-activedescendant");
+  };
+  const observer = new MutationObserver(sync);
+  observer.observe(root, { subtree: true, childList: true, attributeFilter: ["aria-selected", "aria-activedescendant"] });
+  sync();
+  return () => observer.disconnect();
+}
+
+export function Command({ className, ...rest }: Omit<ComponentProps<typeof CommandPrimitive>, "ref">) {
+  return <CommandPrimitive ref={announceSelection} className={cn("flex min-h-0 w-full flex-col overflow-hidden text-popover-foreground outline-none", className)} {...rest} />;
 }
 
 export function CommandInput({ className, ...rest }: ComponentProps<typeof CommandPrimitive.Input>) {

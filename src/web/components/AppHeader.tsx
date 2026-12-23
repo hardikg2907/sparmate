@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useDueDrillCount } from "../lib/useGym";
 import { Link, useRoute, type PageName } from "../router";
-import { CommandPalette, PALETTE_KEYS, openPalette } from "./CommandPalette";
-import { BarChartIcon, ChevronDownIcon, FlaskIcon, HomeIcon, KeyboardIcon, ListIcon, MenuIcon, SearchIcon, SlidersIcon, TrendIcon } from "./icons";
+import { CommandPalette, PALETTE_KEYS, isMac, openPalette } from "./CommandPalette";
+import { BarChartIcon, FlaskIcon, HomeIcon, KeyboardIcon, ListIcon, MenuIcon, SearchIcon, SlidersIcon, TrendIcon } from "./icons";
 import { Logo } from "./Logo";
 import { openShortcuts } from "./ShortcutsDialog";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Kbd, cn } from "./ui";
@@ -21,32 +21,18 @@ export function currentPage(route: ReturnType<typeof useRoute>): PageName | null
 export function DueBadge({ count, className }: { count: number; className?: string }) {
   if (count <= 0) return null;
   return (
-    <span className={cn("rounded-full bg-warning-soft px-1.5 text-meta font-semibold text-warning", className)} aria-label={`${count} due`}>
+    <span className={cn("text-meta font-medium tabular-nums text-warning", className)} aria-label={`${count} due`}>
       {count}
     </span>
   );
 }
 
-/**
- * The main bar of every page that is not a room. It is flat while the page is at the top. Once content scrolls under it
- * the glass blur and the hairline fade in. On a phone only the logo and the menu stay here, and the tabs move to the bottom bar.
- */
+/** The main bar of every page that is not a room. On a phone only the logo and the menu stay here, and the tabs move to the bottom bar. */
 export function AppHeader({ testMode }: { testMode?: boolean }) {
   const route = useRoute();
   const page = currentPage(route);
   const dueDrills = useDueDrillCount();
   const root = useRef<HTMLElement>(null);
-  const [scrolled, setScrolled] = useState(false);
-
-  // The page's own scroller moves under this bar, so the bar listens to it rather than to the window.
-  useEffect(() => {
-    const scroller = root.current?.closest<HTMLElement>(".page-canvas");
-    if (!scroller) return;
-    const update = () => setScrolled(scroller.scrollTop > 2);
-    update();
-    scroller.addEventListener("scroll", update, { passive: true });
-    return () => scroller.removeEventListener("scroll", update);
-  }, []);
 
   // The bar is taller in test mode and the strip can wrap, so its real height is published for the elements that sit below it.
   useLayoutEffect(() => {
@@ -62,20 +48,13 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
   }, []);
 
   return (
-    <header ref={root} className="sticky top-0 z-20 shrink-0">
-      <div
-        aria-hidden="true"
-        data-on={scrolled}
-        className="pointer-events-none absolute inset-0 border-b border-border bg-background/85 opacity-0 backdrop-blur-xl transition-opacity duration-150 data-[on=true]:opacity-100"
-      />
-      <div className="relative mx-auto flex h-14 max-w-[1224px] items-center gap-2 px-4 sm:gap-4 sm:px-8 lg:gap-6">
-        <Link href="/" aria-label="Sparmate, Today" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md text-body font-bold tracking-[-0.02em]">
-          <span className="flex size-7 items-center justify-center rounded-[7px] bg-btn-primary text-btn-primary-foreground" aria-hidden="true">
-            <Logo size={16} />
-          </span>
+    <header ref={root} className="sticky top-0 z-20 shrink-0 bg-background/80 backdrop-blur-md">
+      <div className="flex h-14 items-center gap-2 border-b border-border px-4 sm:gap-4 sm:px-6 lg:gap-6">
+        <Link href="/" aria-label="Sparmate, Today" className="flex min-h-10 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md text-body font-bold tracking-[-0.02em]">
+          <Logo size={18} />
           <span>Sparmate</span>
         </Link>
-        <nav aria-label="Main" className="flex min-w-0 flex-1 items-stretch gap-1 self-stretch max-sm:hidden">
+        <nav aria-label="Main" className="flex min-w-0 flex-1 items-center gap-0.5 max-sm:hidden">
           {TABS.map((tab) => {
             const current = page !== null && tab.pages.includes(page);
             return (
@@ -84,8 +63,8 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
                 href={tab.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "relative flex shrink-0 items-center gap-1.5 rounded-md px-3 text-ui font-medium transition-colors",
-                  current ? "text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-foreground" : "text-muted-foreground hover:text-foreground",
+                  "flex h-9 shrink-0 items-center gap-1.5 rounded-md px-3 text-ui font-medium transition-colors",
+                  current ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {tab.label}
@@ -98,23 +77,19 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
           <button
             type="button"
             onClick={openPalette}
-            className="flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-ui max-md:w-9 max-md:justify-center max-md:px-0 md:w-36 lg:w-64 text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground max-sm:hidden"
+            className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-ui text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground max-md:w-9 max-md:justify-center max-md:px-0 max-sm:hidden md:w-40 lg:w-52"
           >
             <SearchIcon size={15} />
             <span className="flex-1 text-left max-md:sr-only">Jump to…</span>
-            <span className="flex items-center gap-0.5 max-lg:hidden" aria-hidden="true">
-              {PALETTE_KEYS.map((key) => (
-                <Kbd key={key}>{key}</Kbd>
-              ))}
+            <span className="text-meta max-md:hidden" aria-hidden="true">
+              {PALETTE_KEYS.join(isMac ? "" : " ")}
             </span>
             <span className="sr-only">Shortcut {PALETTE_KEYS.join(" ")}</span>
           </button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="gap-1.5 px-2.5">
-                <MenuIcon size={16} />
-                Menu
-                <ChevronDownIcon size={14} />
+              <Button variant="ghost" size="icon" aria-label="Menu" className="max-sm:size-10">
+                <MenuIcon size={17} />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[14rem]">
@@ -149,7 +124,7 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
         </div>
       </div>
       {testMode ? (
-        <div role="status" className="relative border-b border-border bg-warning-soft py-0.5 text-center text-meta font-medium text-warning">
+        <div role="status" className="border-b border-border py-0.5 text-center text-meta text-warning">
           Test mode: the model is faked
         </div>
       ) : null}

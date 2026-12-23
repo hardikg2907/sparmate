@@ -1,8 +1,11 @@
-import type { Mode } from "../../shared/phases";
+import type { Mode, Track } from "../../shared/phases";
+import { ROUND_TYPE_IDS } from "../../shared/roundTypes";
 import type { ProblemSummary, SessionHistoryItem } from "../../shared/types";
-import { clockUsedMs, isOpenRound, selectToday } from "../../shared/today";
+import { isOpenRound, selectToday } from "../../shared/today";
 import type { DayKind } from "../../shared/week";
+import { TRACK_TITLE_SHORT } from "../components/study";
 import { MODE_LABEL, TRACK_LABEL, formatDate } from "./format";
+import { openStanding, standingOf, type Standing } from "./standing";
 
 export type PaletteGroup = "continue" | "start" | "problems" | "rounds" | "pages" | "settings";
 
@@ -20,6 +23,9 @@ export interface PaletteItem {
   hint?: string;
   /** Words that find the row but are not shown. */
   keywords?: string;
+  /** The round type of a problem or an open round, which picks the row's icon. */
+  track?: Track;
+  standing?: Standing | null;
   action: PaletteAction;
 }
 
@@ -64,11 +70,13 @@ export function filterItems(items: readonly PaletteItem[], query: string): Palet
 const PAGES: { href: string; label: string; keywords?: string }[] = [
   { href: "/", label: "Today" },
   { href: "/practice", label: "Practice", keywords: "rounds library" },
+  ...ROUND_TYPE_IDS.map((id) => ({ href: `/practice/${id}`, label: TRACK_TITLE_SHORT[id], keywords: `practice ${TRACK_LABEL[id]}` })),
+  { href: "/practice/dsa", label: "DSA log", keywords: "practice leetcode" },
   { href: "/practice/drills", label: "Drills", keywords: "practice gym" },
   { href: "/practice/new", label: "Practise any question", keywords: "custom own" },
   { href: "/progress", label: "Progress" },
   { href: "/progress#skills", label: "Skills", keywords: "progress scores" },
-  { href: "/progress#dsa", label: "DSA", keywords: "progress leetcode" },
+  { href: "/progress#dsa", label: "DSA progress", keywords: "leetcode" },
   { href: "/progress#history", label: "History", keywords: "progress rounds" },
   { href: "/usage", label: "Usage", keywords: "cost tokens" },
 ];
@@ -82,14 +90,6 @@ const SETTINGS_SECTIONS: { id: string; label: string }[] = [
   { id: "folder", label: "Sparmate data" },
 ];
 
-/** The clock text of a paused round, for example "Paused, 43 of 120 min". Null when the round has no clock reading. */
-export function pausedHint(item: SessionHistoryItem, nowMs: number): string | null {
-  const used = clockUsedMs(item, nowMs);
-  const total = item.clock?.durationMs;
-  if (item.pause === null || used === null || !total) return null;
-  return `Paused, ${Math.floor(used / 60000)} of ${Math.round(total / 60000)} min`;
-}
-
 export interface PaletteInput {
   now: Date;
   plan: readonly DayKind[];
@@ -99,14 +99,15 @@ export interface PaletteInput {
 
 export function buildItems({ now, plan, problems, history }: PaletteInput): PaletteItem[] {
   const items: PaletteItem[] = [];
-  const nowMs = now.getTime();
   for (const round of history.filter(isOpenRound)) {
     items.push({
       id: `continue:${round.id}`,
       group: "continue",
       label: round.title,
-      hint: pausedHint(round, nowMs) ?? "Round open",
-      keywords: `${MODE_LABEL[round.mode]} ${TRACK_LABEL[round.track]}`,
+      hint: TRACK_TITLE_SHORT[round.track],
+      keywords: `${MODE_LABEL[round.mode]} ${TRACK_LABEL[round.track]} paused resume`,
+      track: round.track,
+      standing: openStanding(round, now),
       action: { kind: "go", href: `/session/${round.id}` },
     });
   }
@@ -138,16 +139,18 @@ export function buildItems({ now, plan, problems, history }: PaletteInput): Pale
       id: `problem:${problem.id}`,
       group: "problems",
       label: problem.title,
-      hint: `${TRACK_LABEL[problem.track]} ${problem.difficulty[0]?.toUpperCase()}${problem.difficulty.slice(1)}`,
-      keywords: problem.difficulty,
-      action: { kind: "go", href: `/practice#${problem.id}` },
+      hint: `${TRACK_TITLE_SHORT[problem.track]}, ${problem.difficulty[0]?.toUpperCase()}${problem.difficulty.slice(1)}`,
+      keywords: `${TRACK_LABEL[problem.track]} ${problem.difficulty}`,
+      track: problem.track,
+      standing: standingOf(problem, history, now),
+      action: { kind: "go", href: `/practice/${problem.track}#${problem.id}` },
     });
   }
   for (const page of PAGES) {
-    items.push({ id: `page:${page.href}`, group: "pages", label: page.label, hint: "Page", keywords: page.keywords, action: { kind: "go", href: page.href } });
+    items.push({ id: `page:${page.href}`, group: "pages", label: page.label, keywords: `page ${page.keywords ?? ""}`, action: { kind: "go", href: page.href } });
   }
   for (const section of SETTINGS_SECTIONS) {
-    items.push({ id: `settings:${section.id}`, group: "settings", label: section.label, hint: "Settings", action: { kind: "go", href: `/settings#${section.id}` } });
+    items.push({ id: `settings:${section.id}`, group: "settings", label: section.label, keywords: "settings", action: { kind: "go", href: `/settings#${section.id}` } });
   }
   return items;
 }

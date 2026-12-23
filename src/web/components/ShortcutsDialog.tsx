@@ -67,13 +67,13 @@ export function ShortcutsDialog() {
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>Press ? on any page to open this list.</DialogDescription>
         </DialogHeader>
-        <DialogBody className="space-y-5 pb-6">
+        <DialogBody className="space-y-6 pb-6">
           {GROUPS.map((group) => (
             <section key={group.title}>
-              <h3 className="mb-2 text-ui font-semibold text-muted-foreground">{group.title}</h3>
-              <ul className="divide-y divide-border rounded-md border border-border">
+              <h3 className="pb-1 text-meta text-muted-foreground">{group.title}</h3>
+              <ul className="divide-y divide-border border-t border-border">
                 {group.items.map((item) => (
-                  <li key={item.label} className="flex items-center justify-between gap-4 px-3 py-2 text-ui">
+                  <li key={item.label} className="flex min-h-10 items-center justify-between gap-4 py-2 text-ui">
                     <span>{item.label}</span>
                     <KbdGroup keys={item.keys} />
                   </li>

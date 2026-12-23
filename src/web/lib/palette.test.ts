@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProblemSummary, SessionHistoryItem } from "../../shared/types";
 import { DEFAULT_WEEKLY_PLAN } from "../../shared/week";
-import { buildItems, filterItems, matchesQuery, pausedHint, type PaletteItem } from "./palette";
+import { buildItems, filterItems, matchesQuery, type PaletteItem } from "./palette";
 
 function problem(id: string, title: string, extra: Partial<ProblemSummary> = {}): ProblemSummary {
   return { id, track: "hld", title, difficulty: "medium", tags: [], trackerMark: "[ ]", lastAttempt: null, summary: "", badge: null, custom: false, ...extra };
@@ -63,11 +63,26 @@ describe("buildItems", () => {
   it("lists an open round under Continue with its clock", () => {
     const items = buildItems({ now, plan: DEFAULT_WEEKLY_PLAN, problems, history: [paused] });
     const row = items.find((i) => i.group === "continue");
-    expect(row).toMatchObject({ label: "Elevator Controller", hint: "Paused, 43 of 120 min", action: { kind: "go", href: "/session/r1" } });
+    expect(row).toMatchObject({
+      label: "Elevator Controller",
+      hint: "Machine coding",
+      standing: { kind: "open", label: "77 min left" },
+      action: { kind: "go", href: "/session/r1" },
+    });
   });
   it("lists every problem with its track and difficulty", () => {
     const rows = buildItems({ now, plan: DEFAULT_WEEKLY_PLAN, problems, history: [] }).filter((i) => i.group === "problems");
-    expect(rows.map((r) => r.hint)).toEqual(["HLD Medium", "LLD Hard"]);
+    expect(rows.map((r) => r.hint)).toEqual(["System design, Medium", "Machine coding, Hard"]);
+    expect(rows[1]?.action).toEqual({ kind: "go", href: "/practice/lld#lld-elevator" });
+  });
+  it("finds a problem by the short name of its type and shows where it stands", () => {
+    const items = buildItems({ now, plan: DEFAULT_WEEKLY_PLAN, problems, history: [paused] });
+    expect(filterItems(items, "lld elev").find((i) => i.group === "problems")).toMatchObject({ standing: { kind: "open" } });
+    expect(items.find((i) => i.id === "problem:hld-rate")?.standing).toBeNull();
+  });
+  it("has a page for every round type and for the DSA log", () => {
+    const hrefs = buildItems({ now, plan: DEFAULT_WEEKLY_PLAN, problems: [], history: [] }).flatMap((i) => (i.action.kind === "go" ? [i.action.href] : []));
+    expect(hrefs).toEqual(expect.arrayContaining(["/practice/hld", "/practice/lld", "/practice/dsa", "/practice/drills"]));
   });
   it("offers the recommended round under Start, and none when nothing is recommended", () => {
     const tuesday = new Date("2026-11-10T09:00:00");
@@ -119,12 +134,5 @@ describe("past rounds", () => {
     const items = buildItems({ now, plan: DEFAULT_WEEKLY_PLAN, problems: [], history: many });
     expect(filterItems(items, "").filter((i) => i.group === "rounds")).toHaveLength(3);
     expect(filterItems(items, "round 0").map((i) => i.label)).toContain("Round 0");
-  });
-});
-
-describe("pausedHint", () => {
-  it("is null for a round with no clock", () => {
-    const { clock: _clock, ...bare } = paused;
-    expect(pausedHint(bare, 0)).toBeNull();
   });
 });
