@@ -6,19 +6,20 @@
   Solo practice for system design and machine-coding interviews, against an AI interviewer, with a judge and a coach.
 </p>
 
-![Today: the week strip, the day's session and the drills due](docs/screens/home-dark.png)
+![Today: the week, the day's round and what else is waiting](docs/screens/home-dark.png)
 
 ## What it does
 
 - **HLD rounds.** A timed system design round on a whiteboard. The board has one frame for each step of the round.
 - **LLD rounds.** A timed machine-coding round in a C++ editor. You compile and run your code in the page.
 - **Interview or guided mode.** Interview mode gives no help on the clock, like the real thing. Guided mode walks the steps with you and gives hints.
+- **Pacing.** In interview mode every step has planned minutes. When they are used, a soft sound plays, the interviewer says one short line, and a button offers the next step. You decide when to move, and you can turn the sound off.
 - **A judge's debrief.** The judge scores the round against your target level and quotes your own words as evidence.
 - **A coach.** The coach teaches the gaps the judge found, using the teaching rules that ship with the app.
 - **Study-note drafts you approve.** The app drafts edits to your notes. You pick what to keep. Nothing is written before you click Save.
 - **Voice in and out.** Speak your answers and hear the interviewer's replies.
 - **A weekly plan.** Today picks the session for the day from your plan: a redo, a new problem, a DSA day or rest.
-- **DSA progress.** The Progress page counts your LeetCode solves from a day you choose, against your weekly goal. It reads your public profile through LeetCode's unofficial GraphQL endpoint, so it can change, and it needs no login.
+- **DSA log.** Under Practice, a log counts your LeetCode solves from a day you choose, against your weekly goal. It reads your public profile through LeetCode's unofficial GraphQL endpoint, so it can change, and it needs no login.
 - **Drills.** Under Practice, short graded drills of 10 to 15 minutes, queued from the gaps in your debriefs, in six kinds: capacity math, walk a request, requirements sprint, pick a deep dive, defend a trade-off and an LLD skeleton. A grader scores named criteria from 1 to 4 and gives Interview-ready, Getting there or Needs work, with one revision for a written drill, and the deep dive and the trade-off run as a dialogue with one or two follow-up questions. Each repeat uses another problem or a changed constraint, a drill closes after three Interview-ready results on at least two problems, and every attempt is saved in the drill's history.
 - **Progress.** One focus skill each week, your level per skill (your latest rounds, with drills counted at a lower weight), the results of each drill kind, the redo queue and your round history.
 - **A command palette.** Press ⌘K (Ctrl+K elsewhere) to jump to a page, a problem or a past round.
@@ -32,9 +33,9 @@
 | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
 | ![A guided system design round](docs/screens/room-hld.png) | ![A machine-coding round with a C++ editor](docs/screens/room-lld.png) |
 
-| Practice                                                             | Progress                                                                    |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| ![Practice, with the drills that are due](docs/screens/practice.png) | ![Progress: skills, redo queue, DSA and history](docs/screens/progress.png) |
+| Practice                                                                                                 | Progress                                                                       |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| ![Practice: the next problem, every problem of a round type, and your skills](docs/screens/practice.png) | ![Progress: the week, skills over time and history](docs/screens/progress.png) |
 
 | Drill dialogue                                                                           | Drill history                                                                        |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |

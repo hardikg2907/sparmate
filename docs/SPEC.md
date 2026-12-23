@@ -28,7 +28,7 @@ Read these before building: `src/shared/*.ts` (the typed contract), the two fixt
 3. **The candidate's own methods drive the phase rail:** five HLD steps and seven LLD steps
    (`src/shared/phases.ts`). The rail is a guide, never a gate: the candidate may move freely. Each step has planned
    minutes that scale with the round's length and add up to it exactly (45 and 90 minutes are the base plans); the
-   guide's pace nudges, the clock checkpoints, the pace chip and the debrief's and Progress's planned minutes all read the same plan. A round scored under an older plan shows its real times against today's plan; its saved file is not changed.
+   guide's pace nudges, the clock checkpoints, the room's step time and the debrief's and Progress's planned minutes all read the same plan. A round scored under an older plan shows its real times against today's plan; its saved file is not changed.
 4. **Marks follow the tracker rules.** Guided rounds earn at most `[~]`, and get a readiness call instead of a hire verdict (section 5.7). `[x]` needs: finished inside the
    time, the code ran (LLD), and no gap at the target level bar.
 5. **Never edit the candidate's code or `main()`.** Tests compile his file plus a separate harness `main()`.
@@ -1072,44 +1072,47 @@ Unit tests use a temp `claude.json` and deny-list; they must not read the real h
 
 ## 12. The browser app (SHELL agent, except board/ and code/)
 
-Plain, calm, IDE-like. Tailwind 4 (`@import "tailwindcss"` is in `styles.css`). Light and dark themes. Every
-control reachable by keyboard; visible focus; contrast at WCAG AA. No external fonts or images.
+Neutral and quiet; `docs/DESIGN.md` holds the design rules. Tailwind 4 (`@import "tailwindcss"` is in `styles.css`).
+Light and dark themes. Every control reachable by keyboard; visible focus; contrast at WCAG AA. The fonts and icons are
+bundled; nothing loads from another host.
 
 ### 12.1 Screens
 
-**Main bar** (every page except the room, the debrief and the start flow)
-- "Sparmate" and three links: Today, Practice and Progress. The current page is underlined. A "Jump to…" box opens
-  the command palette, and a Menu button holds Settings, Usage and the keyboard shortcuts, with the Test mode pill
-  beside it. On a phone the links move to a bottom tab bar with a Jump tab. The Practice link shows the number of
-  due drills, and nothing when none is due. The old addresses `/library`, `/library/new`, `/gym`, `/dsa` and `/history`
-  are replaced in place by `/practice`, `/practice/new`, `/practice/drills`, `/progress#dsa` and `/progress#history`.
+**Main bar** (every page except the room, the debrief, the drill and the start flow)
+- "Sparmate" and three links: Today, Practice and Progress. The Practice link shows the number of due drills, and nothing
+  when none is due. A "Jump to…" box opens the command palette, and an icon button named "Menu" holds Settings, Usage and
+  the keyboard shortcuts. In test mode a line under the bar says that the model is faked. On a phone the links move to a
+  bottom tab bar with a Jump tab. The old addresses `/library`, `/library/new`, `/gym`, `/dsa`, `/history` and
+  `/progress#dsa` are replaced in place by `/practice`, `/practice/new`, `/practice/drills`, `/practice/dsa`,
+  `/progress#history` and `/practice/dsa`.
 
 **Today `/`**
-- Kicker date and the day's title ("System design day", "Machine coding day", "DSA day", "Redo day", "Rest day"). A
-  quiet week strip top right marks today and shows each day's kind from the weekly plan.
-- The hero card is the session `selectToday` picks (section 5.10a): chips ("Redo due" or "New problem", the track), the
-  problem title large, one sentence why, a facts row (Mode, Round, Debrief), at most one warning line, the one filled
-  primary button, "See the plan" and a quiet "Pick another problem" link to Practice. "See the plan" opens a side
-  panel with the mode switch, the step plan with its minutes and the minutes of the last try, the last try's result, and
-  a link to the last debrief. A round to finish shows Finish as the primary action. A DSA day shows "Open LeetCode"
-  (new tab, `rel="noopener noreferrer"`).
-- Side column: a "Drills due" card with the number of due drills and their total minutes, up to three rows (the gap,
-  and the drill kind with its minutes and the problem of its next attempt, with a "Changed constraint" tag when
-  one applies) each with a Start button, and an "Open Practice" link; an Unfinished card for the newest unfinished round (title, paused date, clock used of the total with a
-  bar, Finish, and End and debrief, or Discard under 5 minutes of clock), with "N more unfinished rounds" linking to
-  History; a link card "N more redos" to Progress. End and debrief calls `POST /api/sessions/:id/end` and opens the round.
+- The date and the week strip share one line. The strip marks today and shows each day's kind from the weekly plan.
+- One block holds the session `selectToday` picks (section 5.10a): the round type and the difficulty, the problem title as
+  the largest text, the interviewer's opening question, "Start round", the Interview and Guided switch and the length of
+  the round. A redo adds a "Redo due" pill with the last result. A step that ran long in the last try adds one warning
+  line. "See the plan" opens a side panel with the mode switch, the step plan with its minutes and the minutes of the last
+  try, the last try's result, and a link to the last debrief. "Pick another problem" goes to Practice.
+- The same block handles the other days. A round to finish shows "Resume", then "End and debrief" (it calls
+  `POST /api/sessions/:id/end` and opens the round) and "Discard". A DSA day shows the count of the weekly goal, "Open DSA
+  practice" and "Open LeetCode" (new tab, `rel="noopener noreferrer"`), and a 20-minute gap round when a gap is open and no
+  drill is due. A rest day names the next planned day. Before the first round it lists the setup steps.
+- "Also waiting" has at most three rows: the newest unfinished round, the drills due with their total minutes, and the
+  waiting redos. More of one kind changes the numbers in its row and never adds a row.
 
-**Practice, Rounds `/practice`**
-- A segmented switch, Rounds and Drills, sits under the title; Drills carries the number due. `/practice` opens Rounds and `/practice/drills` opens Drills.
-- Track switch HLD, LLD and My questions with counts; filter Not tried first (default), Redo due, All. Rows hold a status
-  mark, title, difficulty and the state on two lines: the state word (Not tried, Partly done, Redo due, Round open or
-  Done, the same word the Status fact shows in the panel) and a small detail, which is "Due since 8 Nov" for a redo and
-  the last try's result and day (such as "Not yet · 3 Nov") for other tried problems. Rows are grouped Not tried, then
-  Tried before. A row has no button: selecting it fills the right panel with
-  the chips, the title, the interviewer's opening line, the Status, Round and Debrief facts, the Interview or Guided
-  switch (default from the mode rule), one primary Start button and a small caption. A problem with an open round shows
-  "Finish the open round" in place of Start.
-- "Practise any question" (top right) opens `/practice/new`: a textarea for a pasted prompt, an HLD/LLD toggle and a
+**Practice, one round type `/practice/<type>`**
+- Every Practice page shares a rail: one link per round type in `ROUND_TYPE_IDS` with the number of redos and drills due,
+  then DSA and "Practise any question". `/practice` alone opens the round type planned today. On a phone the rail is a row
+  that scrolls sideways.
+- The panel at the top shows the next problem of the type, or the one selected in the list: why it is shown, the title, the
+  opening question, the difficulty, the length, where it stands, the last try, a link to the last debrief, the Interview and
+  Guided switch (default from the mode rule) and "Start round". A problem with an open round shows "Resume" instead.
+- "Problems" lists every problem of the type in groups, five rows at first in a long group, with a filter for all, not
+  tried, redo due and your own questions. A row holds the title, the difficulty and a pill for where the problem stands:
+  the time left of an open round, "Redo due", or the result and day of a pass. A problem nobody tried has no pill. Selecting
+  a row fills the panel. The row's own action (Start, Redo or Resume) shows on hover, on focus and always on a touch screen.
+- Beside the list: the skills of the type as a meter of four bars, the lowest one marked, and the drills due.
+- "Practise any question" (in the rail) opens `/practice/new`: a textarea for a pasted prompt, an HLD/LLD toggle and a
   Prepare button. It shows two preparation steps, "Writing the brief" and "Checking facts", and, once the model has
   looked anything up, a note with the number of searches and pages read. Once ready it shows a setup card with the
   problem title, track, a line that reads "No web search was needed", "Searched the web, no source cited" or the
@@ -1120,20 +1123,19 @@ control reachable by keyboard; visible focus; contrast at WCAG AA. No external f
   `rel="noreferrer noopener"`).
 
 **Progress `/progress`**
-- Header row with "This week": Rounds finished of planned, Redos of planned, Drills as interview-ready of attempted this week (free drills
-  included), and DSA mediums as this week's count of the goal ("2 of 3"),
-  or "—" with an info tip when no profile has been read.
-- Main card "Focus this week": the lowest skill from the newest scored rounds, its score out of 4, one supporting number,
-  and one chart with a bar per step, planned minutes against used minutes, from the newest scorecard's phase timing. The
-  primary button is "Practise this gap" (a 20-minute guided round on the newest open gap whose text names the skill) or,
-  with no such gap, "Start a round" to Today.
-- Side cards beside it: the counters above and Next redos with the next two and their dates, "See all N" opening a
-  side panel with the full queue.
-- The page is one scroll with a sub-navigation of four sections: This week, Skills, DSA and History. The Skills section
-  holds a "Level per skill" card and a "Drills by kind" card. "Level per skill" has a Guided and Interview switch (never
-  mixed), a 1 to 4 track per skill with the target bar marked, one dot per round (the newest bold), the skill's level as
-  its number to one decimal, and an info tip ("Your last 3 rounds, plus drills from the last 30 days at a lower
-  weight.") that also explains the scale.
+- One page with a sub-navigation of three sections: This week, Skills and History.
+- "This week" starts with four numbers: rounds finished of planned, redos of planned, drills as interview-ready of
+  attempted this week (free drills included), and DSA mediums of the weekly goal, which links to the DSA log. A number that
+  could not be read shows "—" with an info tip.
+- "Focus this week" is the lowest skill from the newest scored rounds, with its score out of 4 and one supporting number.
+  Its button is "Practise this gap" (a 20-minute guided round on the newest open gap whose text names the skill) or, with
+  no such gap, "Start a round", which goes to Today.
+- Under it: "Time per step", one bar per step with the minutes used and a tick at the planned minutes, from the newest
+  scorecard's phase timing; and "Next redos" with the next three and their dates. "See all N" opens a side panel with the
+  full queue.
+- "Skills" has a Guided and Interview switch (never mixed) and one table per round type: a line of the scores of each
+  skill, oldest to newest, with the target bar dashed, its drills, and its level to one decimal. An info tip explains the
+  level and the scale. "Drills by kind" follows.
 - Drills feed Progress. A drill point is one finished, non-legacy attempt that has scores: its day, kind, the skill the
   kind trains on the track of its problem (`drillSkill`; the trade-off takes the track of the attempt's problem), the
   mean of the scores of its first grade, its outcome and whether it was a first try (Interview-ready with no revision).
@@ -1142,25 +1144,25 @@ control reachable by keyboard; visible focus; contrast at WCAG AA. No external f
   newest 3 rounds that scored the skill (weight 1 each) and the drill points for that skill from the last 30 days (today
   included, weight 0.25 each). When the drills would weigh more than 1 together (more than 4), each weighs 1 divided by
   their number, so all drills together weigh one round. The level is rounded to one decimal; with no drill point it is the
-  plain mean of those rounds, and the row tone follows it (3 or more green, 2 up to 3 amber, below 2 red). A skill that
+  plain mean of those rounds. Only the lowest skill is amber. A skill that
   has drills and no scored round has no row. Drills join the rows of the mode that `scoredRounds` picks (Interview when
   there is an interview round, otherwise Guided); the rows of the other mode are rounds only. Each row also draws its last
-  8 drills as small diamonds on the same 1 to 4 track, under the dots, coloured by their own score, each with the label
+  8 drills as small diamonds on the same 1 to 4 scale, in their own column, each with the label
   "Drill, <kind title>, <score>, <outcome>".
-- A "Drills by kind" card under Skills: one row for each kind that has a point, with the last 8 outcomes oldest first as
-  pips (green for Interview-ready, amber for Getting there, red for Needs work, each with its words for a screen reader),
+- "Drills by kind" under Skills: one row for each kind that has a point, with the last 8 outcomes oldest first as bars of
+  three heights (each with its words for a screen reader), the newest outcome in words and in its colour,
   the attempts of the last 30 days, and the share of those that were ready on the first try. A row links to Practice,
-  Drills. With no point the card says no drill has been graded yet; when the summary cannot be read it says so.
+  Drills. With no point it says that results appear after a drill is graded; when the summary cannot be read it says so.
 
 **Progress, History `/progress#history`**
-- Every round, newest first: date, problem and track, mode, a result chip (the verdict as its plain label, or "Ready" or
-  "Not yet" for a guided round with a readiness call, or the status), a link (Finish for a live or paused round, else
-  Open debrief or Open) and a "Discard" button. A debriefed round shows "Notes saved" or "Notes not saved". An unfinished
-  round carries an "Unfinished" chip. Discard asks first, with the same confirm text as the room, then calls
-  `DELETE /api/sessions/:id`. It is disabled while the status is Debriefing.
+- Every round, newest first, a first page of them and then "Show all N": the problem, the round type, mode, level and
+  whether the notes are saved, the date, and the result (the verdict as its plain label, "Ready" or "Not yet" for a guided
+  round with a readiness call, or the time left of an open round). The row opens the round or its debrief. An open round
+  also shows "Finish". "Discard" shows on hover, on focus and always on a touch screen; it asks first, with the same confirm
+  text as the room, then calls `DELETE /api/sessions/:id`. It is disabled while the status is Debriefing.
 
 **Practice, Drills `/practice/drills`**
-- The next due drill is the hero: title, problem, length, due day, Interview-ready results (three pips, with an info tip on how a gap closes), the one-line task and "Start drill". "Also due" lists the next three due drills and says how many more wait. "All drills" opens a side panel with the six drill kinds, then the problems that can supply the drill. With nothing due the hero says so and "All drills" is the one primary button. With no round played and no custom problem, the page explains that drills start after the first round, and that a question prepared on the Prepare page can be drilled at once, with no round played ("Prepare a question" sits next to "Pick a round in Practice"). A drill kind with no usable problem reads "Play a round or prepare a question of this track first".
+- The next due drill is in the panel at the top: title, problem, gap, length, due day, interview-ready results (three pips, with an info tip on how a gap closes), the one-line task, "Start drill" and "History". "Also due" and "Upcoming" list the rest of the queue. "Train any skill" opens a side panel with the six drill kinds, then the problems that can supply the drill. With nothing due the panel says so and "Train any skill" is the one primary button. With no round played and no custom problem, the page explains that drills start after the first round, and that a question prepared on the Prepare page can be drilled at once, with no round played ("Prepare a question" sits next to "Pick a round in Practice"). A drill kind with no usable problem reads "Play a round or prepare a question of this track first".
 - Drill kinds are fixed: `capacity`, `walk`, `requirements`, `deep_dive`, `tradeoff` ("Defend a trade-off") and `lld_skeleton`. Capacity, walk and requirements take 10 minutes; the other three take 15. Capacity, walk and requirements serve system design only, the LLD skeleton serves machine coding only, and the deep dive serves system design. The trade-off serves both tracks, so a kind lists the tracks it serves (`DRILL_INFO[kind].tracks`). Each kind reads one section of the problem brief: capacity keys on "Capacity math" and prompts with the numeric lines of "Hidden facts"; walk keys on "Reference design"; requirements prompts with the opening prompt only and keys on "Expected requirements" plus the held-back facts, so it grades the questions and settled requirements the candidate writes, each with the answer or number the candidate assumes, because nobody answers in a drill; deep dive keys on one "Deep dives" entry, chosen by words shared with the gap (with no shared word, the entries rotate); the trade-off on system design keys on one top-level bullet of "Accepted alternatives" (`- **Name.** text` with its sub-bullets; the title is the bold lead without its closing dot, and each title names one decision). A bullet whose title is "Smaller choices" or starts with "Other" gathers small unrelated choices, so it is never a topic. The task is `The topic is "<title>". Say what you would choose for this problem, give the reason from its requirements, and say what would make you choose differently.` The entry is the one whose title shares the most four-letter word stems with the gap's title; the gap's reason and the entry's text are not read, and the common words ("without", "reason", "choice", "option", "design", "picked", "explain" and the usual filler words) never count. With no shared stem the entries rotate by a count: for a queued drill the number of finished attempts that counted for it, so its topic holds until one is done; for a free drill the number of finished attempts of that kind on the problem. A problem fits with at least one entry. The trade-off on machine coding asks about the whole "Patterns that fit" section at once, because a pattern's name would give the answer away ("Name the design patterns you would use in this problem and the ones you would leave out, each with the reason from the requirements."), shows the same "What you know" facts block as the LLD skeleton, and keys on that section; the LLD skeleton prompts with the facts and keys on "Entities and relationships" and "Behaviour and states". The skeleton is a plain-text answer graded on structure, not the C++ editor. The bullets of "Hidden facts" state facts only, because a drill shows them as written; a note to the interviewer (what to hold back, when to give a number, what to accept, anything about the candidate, the extensions or the curveballs) sits on its own plain line after the list, starting with "For the interviewer:". The interviewer, tester, judge and coach read the whole brief, and the tester and judge prompts say those lines apply to them too. The brief writer and the brief checker keep to that, and a test holds every shipped brief to it. As a backstop for older custom briefs, a drill shows the bullets through `shownFacts` (the first 40,000 characters of the section, at most 60 bullets of up to 2,000 characters): a bullet whose label is "Extensions", "Curveballs", "Note" or names the interviewer is left out, with the bullets indented under it; ", if asked" in a label is cut; a bracketed aside that names the candidate, the extension step or the extensions, a curveball or the interviewer, or says "if asked", "do not mention" or "do not volunteer", is cut; and a sentence is left out when it tells the interviewer what to hold back ("Do not mention ...", "Never reveal ...", "hold back", "until asked"), what to accept or give ("Accept it/either/any ...", "If asked ...", "Give no figure ...", "Only give ..."), what to do if the candidate proposes or asks ("If they propose ...", "let them argue"), or names "the candidate", the extension step, a curveball or a numbered scenario. A dot after "e.g." or before a closing quote does not end a sentence, curly apostrophes count as plain ones, and the label stays; a bullet with nothing left after its label is left out. Text of a brief is untrusted: sections are read up to 40,000 characters, by plain line scanning, with capped entry counts and lengths.
 - Each kind has a rubric (`DRILL_RUBRIC`): the round scorecard skill it trains and three to five named criteria, some marked core. `drillSkill(kind, track)` gives the skill, because the trade-off trains `depth` on system design and `design` on machine coding. The grader scores each criterion from 1 to 4 (1 missing or wrong, 2 partly there, 3 at the bar, 4 strong) on the candidate's reasoning; the key is a reference, so a different design or number that holds up with a reason earns full credit. Capacity trains `scale_reliability` (picks the numbers that decide, math is about right, each number ends in a decision: core; states its assumptions), walk trains `design` (full path in the right order, each box has a job: core; says what is read and written where, names the slow or weak step), requirements trains `navigation` (core functions, quality needs as numbers, asks the questions that change the design: core; says what is out of scope), deep dive trains `depth` (says what breaks in the naive way, a mechanism that works one level deeper, holds up under the follow-up: core; states the cost), the trade-off trains `depth` or `design` (takes a clear position, the reason uses this problem's needs, holds or changes position for a good reason: core; says when the other option wins) and the LLD skeleton trains `design` (right classes, each rule has one owner, signatures express the behaviour: core; relations and states, room for the next change). The server, not the model, sets the outcome: **Interview-ready** when every core criterion is 3 or more and none is 1; **Needs work** when a core criterion is 1 or two or more core criteria are below 3; **Getting there** otherwise. A deep-dive row saved with three scores, from before the follow-up criterion, is judged on the three it has. The grader's reply is rejected, and asked for again once, unless its score ids are exactly the kind's criteria once each. Feedback is short: up to two lines of what went well, one or two of what to improve, the candidate's own line (quote-checked against all the candidate's turns; a misquote, or a line that only says the candidate does not know with fewer than three other words besides filler (straight or curly apostrophes alike), gives way to the first line of four words or more that says something, when there is one) and one line of what a strong answer says, in the grader's own words. Feedback speaks to the candidate as "you": the grader prompt asks for it, and the server turns "the candidate's" into "your", "the candidate is/was/has/does" into "you are/were/have/do", "the candidate" before a modal or one of a fixed list of past-tense verbs into "you", "the candidate's right/wrong/correct/not" into "you are ...", and any other "the candidate" that opens a clause into "your answer". An improve line names the kind of thing that is missing and how many, never the items: the prompt asks for it, and for a line that asks for more (it gives a command such as "Add", "Name" or "Ask", or says something is "missing", "left out" or "never asked"), the server cuts at an example list that comes after the ask ("such as", "for example", "for instance", "e.g.", "i.e.", "including", "namely", also in a bracket) or at the colon or dash before the items; when the list is an aside followed by ", but ..." only the aside goes, and a cut that leaves under four words drops the line. A later sentence of the line that starts "Also add ..." (or name, ask, say and the like) is dropped. In any other line only an aside closed by a comma (", including ..., ") is cut. Lists with "like" or "plus", items named as what the answer "does not say", and an "Also ..." entry of their own are stopped by the prompt only. A feedback line that rates a number against the key ("near the right size", "the right ballpark", "close to the key", "matches the key") is dropped, and so is a went-well line about numbers (a digit, or words such as rate, size, estimate, total, math) that praises them as right, correct, accurate, sound or reasonable, because it tells the candidate how close the key is; when the capacity drill's "Math is about right" scores below 3, every went-well line about numbers is dropped too. Any feedback line that shares six or more words in a row with the answer key is dropped. So is a line that gives part of the key away in its own words: one that holds a number from the key, or three words of six letters or more from it, that the candidate did not write and the drill did not show (`dropKeyReveals`). The candidate revises right after the feedback, so feedback points at the gap and never supplies the answer; when no improve line is left, the server writes "Work on this: <criterion>." for the lowest scored criterion. The strong line is saved in the attempt body. The result of a submit, a reply or a revision never holds it; `GET /api/gym/attempts/:attemptId` returns it only under the rule in the route table.
 - The deep dive and the trade-off run as a short dialogue (`dialogue: true` in `DRILL_INFO`), like an interviewer who probes. `POST /api/gym/submit` takes the opening answer, opens the attempt row (`status: "open"`) and asks the grader for the first follow-up question; the answer is `{ kind: "question", attemptId, question, asked: 1, of: 2 }` and the body file holds the turns so far. `POST /api/gym/reply` takes `{ attemptId, asked, answer, elapsedSeconds? }`: the candidate's reply and `asked`, the number of the question it answers (1 to `MAX_FOLLOW_UPS`, which is 2). The server answers 409 ("This conversation moved on. Reload to continue.") unless `asked` equals the number of questions asked so far, so a second tab, or a request sent twice, never answers a question the candidate did not see. After the first reply the grader says whether one more question is needed (`{ another, question }`); when it is, and fewer than two were asked, the server returns the second question. Otherwise, and always after the second reply, it grades the whole conversation with the kind's rubric. The grader message holds the conversation as a `<transcript>` block, every turn escaped, and the interviewer's questions use the prompt `drill-follow-up` with the role `grader`. A question is model output: a strict schema with caps, control characters stripped, the length clipped and private names redacted. A question asks one thing and builds on the candidate's words, so the server checks it before use (`reviewQuestion`), in this order, and the first broken rule is the reason. Key: it shares six or more words in a row with the answer key that the candidate did not write and the drill did not show (a topic title the drill shows does not count), or it holds, from the key and not from the candidate's turns or the drill, a number of three digits or more, two words of six letters or more, or two words of four letters or more side by side as the key has them. Words are compared on a light stem ("refill" meets "refills"), and plain words of every capacity or failure question (second, minute, write, read, request, client, server, user, retry, timeout, fail, succeed, crash and the like) and filler words never count. Opener: it opens, after at most a short lead-in such as "So," or "I think", with "The hardest (trickiest, difficult, key, main, real, core...) part (problem, issue, challenge, thing, bit...)", "The challenge here" or "The crux". Statement: it says "your <subject> is a ..." where the subject is the whole design (design, approach, plan, solution, system...), or where the words after hold a key word of seven letters or more, or two key words side by side, that the candidate did not write; after "if", "when", "since" or "because" it sets up a case, so only the key words count. Long: it is longer than the 300 characters the page shows. Two: a quote opens and never closes, or it holds more than one question mark outside a quote, any text after the question mark, more than one sentence when it has no question mark at all, or, in the sentence that asks, a second question after a real question start (", and" with a question word, "if", "whether" or a verb; "and why?", "and how would", "and what happens", "and how many"; ", or what", ", and then what", ", and also how", "(and how"; or a semicolon before a question word). Private names are redacted before the length is clipped. A flawed question is asked for again once, in the same budget of two calls, with the rejected question and the reason; the second call may also say that no more question is needed. When the second reply is flawed too, or one call fails and the other reply is flawed, the server cuts a reply down: the text up to the first question mark, without a joined second question and without a dash, semicolon or bracket left before the mark. It tries the second reply, then the first, and when neither is a clean question with closed quotes it shows "What is the weakest part of what you just said?". That fixed question is asked at most once in a conversation: when it would come a second time, no further question is asked and the conversation is graded. Questions and results are checked for key text as above. The candidate's reply is added to the saved turns only after the grader call succeeded, so a 502 leaves the attempt as it was. A failed first question removes the open row, as a failed grade does. The schedule, the next pick and the item update run at grade time exactly as for a written drill; `seconds` is the sum over the calls. A dialogue attempt has no revision (`canRevise` is false). Every grader call of one attempt carries the same `drillAttemptId` and `drillKind` in its usage. A submit, a reply and an abandon take one lock per target (the queued drill, or the kind and problem of a free drill), so no two of them run at once for one target: a call that finds the lock taken gets 409. A submit never drops an open row that is being worked on or whose body already holds a grade (it gets 409); it drops only an open row whose body is missing or cannot continue, and the body file goes with the row. The step that moves the schedule changes nothing and answers 409 when the attempt's row is no longer there. A reply is graded on the content saved for the attempt (problem, changed constraint and topic from the attempt row and body), never on the queued item's newer pick: when the item's problem or changed constraint moved, the reply gets 409, and a graded attempt counts for the item only while the item's pick still equals the attempt's. `POST /api/gym/prompt` returns `open` for a dialogue attempt still open today (`{ attemptId, openedAt, turns, asked, of }`, where `openedAt` is the ISO time the attempt opened, so a resumed page counts its time from then), and then builds the prompt from the topic and changed constraint that attempt saved, so a reload continues the same conversation; a new submit while one is open gets 409 ("This drill already has an answer in progress."). The prompt of a deep dive or trade-off names its `topic`, and the page sends it back as `topic` (a string of up to 200 characters) with the opening answer. The server accepts it only when it equals a topic title the brief offers for that kind (for a changed constraint, the topic the brief builds for the item now), builds the content from it, and otherwise answers 409 ("This drill moved to another problem. Open it again from Practice."). That keeps a rotation that moved between the prompt and the submit from grading another topic than the candidate saw. The page, on a 404 from reply or abandon, on the 409 above for a reply, or on the 409 "already has an answer in progress" from submit, loads the prompt again and shows what the server holds. `POST /api/gym/abandon` removes an open attempt and its body file so the candidate can start over, and changes no schedule. When the schedule syncs, open rows from an earlier day are removed with their body files.
@@ -1177,23 +1179,24 @@ control reachable by keyboard; visible focus; contrast at WCAG AA. No external f
 - A page in the normal frame (the main bar marks Practice) with a back link to Practice, Drills. The header names the gap, the drill kind and the status ("Open" or "Closed"), with "Start drill" while it is open, and under it the same early note when the drill is not due yet. A facts card shows the Interview-ready results with the pips, when the drill comes back ("Gap closed" once closed), the problem of the next attempt (with the "Changed constraint" tag) and the problems it has used, then the problems and changed constraints it earned a ready result on.
 - Below it, the attempts as a list, newest first: date, problem (with the "Changed constraint" tag), the outcome label (with "after a revision" when it was revised), a compact strip of the score of each criterion (the same tones as the meters), the time taken and the cost from the usage ledger (a missing time or cost is left out, and a row with no scores, time or cost says "No scores, time or cost recorded" once). A row is a button (`aria-expanded`) that opens in place and then loads the attempt: the task, "What changed" (rendered as the brief's Markdown), each answer (first try and revision) or the conversation turns, the criteria meters, "What went well", "What to improve", "Your line", and "What a strong answer says" only when the server sent it. A revised attempt shows both grades. An attempt with no body says "No detail was saved for this attempt." Every model line renders as text.
 - Loading shows skeletons; a failed read shows an alert with "Try again"; an unknown drill says it is not in the schedule; a drill with no attempt says so.
-- Practice, Drills links to it: the hero and each "Also due" row carry a "History" link, a "Closed drills" card below them lists the closed drills (five, then "Show all N"), and a "Recent attempts" card lists the newest 20 attempts of every kind, free drills included, with the same expanding rows and, for a queued drill, a link to its history.
+- Practice, Drills links to it: the panel and each queued row carry a "History" link, "Closed drills" below them lists the closed drills (five, then "Show all N"), and "Recent attempts" lists the newest 20 attempts of every kind, free drills included, with the same expanding rows and, for a queued drill, a link to its history.
 
-**Progress, DSA `/progress#dsa`**
-- DSA measures the current pass, never the account's history. A hero shows "Mediums this week" as N of the weekly goal,
-  "N problems this week" under the number and a Monday-first strip captioned "Problems solved each day" (days that are DSA days in the weekly plan are outlined and a small legend says so; today has a ring outside the cell) and
-  one primary button, "Open LeetCode" (`https://leetcode.com/problemset/`, new tab, `rel="noopener noreferrer"`). The side
-  card "This pass" says "N problems since <date>" and lists "Not touched yet": the common interview topics with no
-  solve in the ledger (Array, String, Hash Table, Two Pointers, Sliding Window, Stack, Binary Search, Linked List, Tree,
-  Graph, Heap, Backtracking, Dynamic Programming, Greedy, Trie, Union Find). When all have a solve it is "Fewest solved",
-  the three lowest as bars. "All topics and problems" opens a side panel with solved by difficulty since the date, every
-  topic from the ledger as bars, the recent solves (each links to the problem) and, at the bottom, "Lifetime on LeetCode:
-  N solved, includes earlier years". The header carries an info tip (counts of practice, not a readiness call) and "From
-  LeetCode, read <time>" with a tip (public profile, the last numbers stay when a read fails, no login). States: no
-  username (button to Settings), not found ("No public LeetCode profile named X"), stale (the numbers with the date of
-  the last read, the reason in one sentence, a quiet note and "Read again", which stays disabled with "Try again in N s"
-  until the server allows a read), error with no data ("LeetCode could not be read", "Read again").
-- Today on a DSA day adds "N of goal mediums this week" under the hero text.
+**Practice, DSA log `/practice/dsa`**
+- DSA measures the current pass, never the account's history. The heading shows the mediums of the week against the goal, with
+  an info tip (counts of practice, not a readiness call). The panel says how many mediums are left by Sunday and has one
+  primary button, "Open LeetCode" (`https://leetcode.com/problemset/`, new tab, `rel="noopener noreferrer"`).
+- "Logged this week" lists the solves of the week, each a link to the problem. "By topic" gives the count since the day the
+  count starts and "Not touched yet": the common interview topics with no solve in the ledger (Array, String, Hash Table,
+  Two Pointers, Sliding Window, Stack, Binary Search, Linked List, Tree, Graph, Heap, Backtracking, Dynamic Programming,
+  Greedy, Trie, Union Find). When all have a solve it is "Fewest solved", the three lowest as bars. "By day" shows the
+  solves of each day, Monday first, with the DSA days of the weekly plan outlined.
+- "All topics and problems" opens a side panel with solved by difficulty since the date, every topic from the ledger as bars,
+  the recent solves and, at the bottom, "Lifetime on LeetCode: N solved, includes earlier years". The last line of the page is
+  "From LeetCode, read <time>" with a tip (public profile, the last numbers stay when a read fails, no login).
+- States: no username (button to Settings), not found ("No public LeetCode profile named X"), stale (the numbers with the
+  date of the last read, the reason in one sentence and "Read again", which stays disabled with "Try again in N s" until the
+  server allows a read), error with no data ("LeetCode could not be read", "Read again").
+- Today on a DSA day says how many mediums are left by Sunday.
 
 **How DSA is read.** The server calls `POST https://leetcode.com/graphql` (fixed host, no login, a generic user agent, 8 s
   timeout, no redirects, 512 KiB reply cap, every reply checked with a strict zod schema). The endpoint is unofficial and can
@@ -1208,20 +1211,26 @@ control reachable by keyboard; visible focus; contrast at WCAG AA. No external f
   Monday 00:00; topic counts and the pass count distinct problems since `dsaCountFrom`. A change of username starts a new ledger.
 
 **Room `/session/:id`** (status `live` or `paused`)
-- Top bar: title, mode chip, the phase rail (click a phase to move there; shows each phase's planned minutes;
-  the current phase is highlighted; time spent so far per phase), the timer (`mm:ss` left; amber under 5 min;
-  red at 0; counts up in guided mode), "Pause" while live and "Resume" while paused (both modes), "End interview"
-  and a small "More round actions" menu that holds "Discard round". The confirm for End interview says it ends the
-  round and runs the scored debrief. The confirm for Discard round says the transcript, board and score are deleted,
-  there is no debrief, the study files are not touched, and, for an LLD round, the attempt file is kept if it has
-  code in it. When the server sends `session.discarded`, the page goes to Today. Leaving a live interview round asks
-  for confirmation and says the round pauses about a minute after the last tab closes.
+- Header: the title, the mode, the time of the current step with its name, the time left in the round (elapsed time in a
+  guided round), "Problem", the step sound switch (timed rounds), "Pause" while live and "Resume" while paused (both modes),
+  "End interview" and a "More round actions" menu that holds "Discard round". A press on the step time opens the list of
+  steps with their used and planned minutes; a press on a step moves there. A thin line under the header repeats the plan.
+  On a phone, Problem, the sound switch and Pause move into the menu.
+- Bar under the header: the goal of the current step. In a timed round, when the step's planned time is used, the time turns
+  amber and counts over ("+0:12"), a soft two-tone sound plays once, and the bar offers "Go to <next step>" with the time
+  that step has left. The interviewer says one short line at the next pause (section 5.5). The app never moves the
+  candidate. The sound can be turned off, and the browser remembers the choice.
+- "Problem" opens a pane beside the work with the opening question and the goal of the step.
+- The confirm for End interview says it ends the round and runs the scored debrief; holding the button ends at once. The
+  confirm for Discard round says the transcript, board and score are deleted, there is no debrief, the study files are not
+  touched, and, for an LLD round, the attempt file is kept if it has code in it. When the server sends `session.discarded`,
+  the page goes to Today. Leaving a live interview round asks for confirmation and says the round pauses about a minute
+  after the last tab closes.
 - HLD: the board fills the main area; the chat panel is on the right (about 380 px, resizable is optional).
 - LLD: the main area has tabs "Code" and "Class diagram" (the board with the LLD palette); the console sits
-  under the editor; the chat panel is on the right. A small line shows the attempt file path so the user can
-  open it in your editor.
-- Chat panel: interviewer messages (Markdown) on the left, the candidate's on the right, system events as
-  small grey lines (phase changes, runs, the extension), streaming text with a typing indicator, Enter to send
+  under the editor and shows the attempt file path, with a copy button; the chat panel is on the right.
+- Chat panel: the newest interviewer message (Markdown) in large text with older ones muted, the candidate's in grey
+  boxes, system events as small grey lines (phase changes, runs, the extension), streaming text with a typing indicator, Enter to send
   and Shift+Enter for a new line, the input keeps focus after sending. Guided mode adds "Check this step", "Hint" and "I'm stuck" buttons; the last two share the disabled rules.
   When the current step has a `pass` and a next step exists, "Check this step" reads "Move on" and sends `phase.set` for
   the next step; he can still go back to a passed step. On the last step it stays "Check this step". Voice dialogue layers on top of text chat: continuous on-device speech-to-text (Ctrl+M or mic button)
@@ -1232,21 +1241,21 @@ control reachable by keyboard; visible focus; contrast at WCAG AA. No external f
   An "I use headphones" setting enables full-duplex with voice barge-in. Spoken replies stream sentence by sentence
   via local Kokoro neural TTS (with automatic fallback to local speech synthesis), omitting code blocks ("code block omitted")
   and stripping Markdown formatting. Pausing the round halts both recognition and synthesis.
-- Step bar: in a guided round the phase rail shows a passed mark per step the guide passed, and the header bar shows
-  "n/m passed" beside the timer. An interview round shows neither. Clicking a step moves the phase and brings that step's frame into view; in an LLD round a step
-  without a frame brings the Code tab forward instead.
-- The work toolbar has "Show this step" (the current step's frame) and "Whole board" while the board is in view.
-- Step verdict (live guided rounds only), a card at the top of the chat column, for the current step: "Passed" with a
+- Steps passed: in a guided round the list of steps marks each step the guide passed, and the header shows "n of m passed".
+  An interview round shows neither. A press on a step moves the phase and brings that step's frame into view; in an LLD round
+  a step without a frame brings the Code tab forward instead.
+- The board has one switch with three views: "This step" (the current step's frame), "Whole board" and "Interviewer's view".
+- Step verdict (live guided rounds only), a note at the top of the chat column, for the current step: "Passed" with a
   check, or "Not yet" followed by the guide's one gap (or, after two of them on a step outside the machine coding
   build steps, the server's count of what is open), shown as plain text. Before the first check it shows nothing.
   The checklist is not shown during the round, in either mode.
 - Guided rounds show the guide's pins on the board.
-- "What the interviewer sees" toggle: shows the current graph text (and its warnings). It makes the board's
+- "Interviewer's view" shows the current graph text (and its warnings). It makes the board's
   text form visible, so the user can fix an unlabeled box or a dangling arrow.
-- Pause banner, chosen by `pauseReason`, with a "Resume" button on each: `away` says "Paused because the room was
-  closed. Resume when you're ready."; `user` says "Paused."; `restart` says "Paused because the app restarted.";
-  `error` (also shown whenever `agent.status` is `error`) is the error banner: the plain message and "Retry". Chat,
-  "Check this step", "Hint" and "I'm stuck" are disabled while the round is paused.
+- A pause covers the work and the chat and leaves one large "Resume", with how far into the round the clock stopped. When the
+  room was closed or the app restarted, the cover also says so (`pauseReason` `away` or `restart`). `error` (also shown
+  whenever `agent.status` is `error`) shows the plain message and "Retry". Chat, "Check this step", "Hint" and "I'm stuck"
+  are disabled while the round is paused.
 - Reconnect the WebSocket with backoff; show "Reconnecting…" while down.
 
 **Debrief `/session/:id`** (status `debriefing`, `debriefed`, `failed`)
@@ -1294,7 +1303,7 @@ control reachable by keyboard; visible focus; contrast at WCAG AA. No external f
 - Friendly empty state when no calls have been logged yet.
 
 **Settings `/settings`**
-- A left section nav (Weekly plan, DSA and LeetCode, Rounds, Models, Voice and theme, Sparmate data) and one "Save changes"
+- A left section nav (Target level, Weekly plan, DSA and LeetCode, Rounds, Models, Voice and theme, Sparmate data) and one "Save changes"
   button. Edits stay in a draft until Save; the theme applies on save. Sections: the weekly plan (one choice per day, with
   a reset to the default plan); the LeetCode username (1 to 40 letters, digits, underscores or hyphens, with "Profile found" or "No public LeetCode profile has this name" after the next read), "Count solves from" (a date input, not in the future; defaults to the day the username is first saved) and the weekly DSA goal; the HLD and
   LLD round lengths; models and effort per role; theme and voice options (speak replies on or off, speed, "I use

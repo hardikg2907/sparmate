@@ -69,7 +69,7 @@ const SHOTS = [
   { name: "room-hld", query: `fixture=room-hld&mode=guided&${COMMON}`, room: true, before: frameHldBoard },
   { name: "room-lld", query: `fixture=room-lld&mode=guided&${COMMON}`, room: true, before: settleRoom },
   { name: "debrief", query: `fixture=debrief-hld&mode=guided&${COMMON}`, room: true, before: settleRoom },
-  { name: "practice", query: `fixture=gym&${COMMON}` },
+  { name: "practice", query: `fixture=library&${COMMON}` },
   {
     name: "progress",
     query: `fixture=progress&${COMMON}`,
