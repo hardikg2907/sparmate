@@ -14,7 +14,6 @@ import { Button, Input, Segmented, Switch, cn } from "../components/ui";
 import { DEFAULT_SETTINGS } from "../lib/contract";
 import { scrollToInScroller } from "../lib/scrollInScroller";
 import { DEFAULT_VOICE_SETTINGS, getVoiceSettings, saveVoiceSettings, type VoiceSettings } from "../lib/voiceSettings";
-import type { Theme } from "../theme";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { nextCountFrom } from "../lib/countFrom";
 import { formatDate } from "../lib/format";
@@ -58,7 +57,7 @@ const SECTIONS = [
   { id: "dsa", label: "DSA and LeetCode" },
   { id: "rounds", label: "Rounds" },
   { id: "models", label: "Models" },
-  { id: "voice", label: "Voice and theme" },
+  { id: "voice", label: "Voice" },
   { id: "folder", label: "Sparmate data" },
 ] as const;
 
@@ -71,7 +70,6 @@ interface SettingsViewProps {
   testMode: boolean;
   /** Throws an Error with a plain message when saving fails. */
   onSave: (settings: Settings) => Promise<void>;
-  onApplyTheme: (theme: Theme) => void;
   /** What the last read of the saved LeetCode profile found, when it is known. */
   dsaStatus?: DsaStatus | null;
 }
@@ -84,7 +82,7 @@ function usernameProblem(value: string): string | null {
 }
 
 /** Everything is edited in a draft and written once, by Save changes. */
-export function SettingsView({ settings, studyDir, testMode, onSave, onApplyTheme, dsaStatus = null }: SettingsViewProps) {
+export function SettingsView({ settings, studyDir, testMode, onSave, dsaStatus = null }: SettingsViewProps) {
   const [saved, setSaved] = useState<Settings>(settings);
   const [draft, setDraft] = useState<Settings>(settings);
   const [savedVoice, setSavedVoice] = useState<VoiceSettings>(getVoiceSettings);
@@ -99,9 +97,10 @@ export function SettingsView({ settings, studyDir, testMode, onSave, onApplyThem
 
   const nameProblem = usernameProblem(username);
   const dateProblem = draft.dsaCountFrom !== undefined && !isPastOrToday(draft.dsaCountFrom) ? "Pick a day that is not in the future." : null;
-  const next: Settings = { ...draft, leetcodeUsername: username === "" ? undefined : username };
+  // The theme is switched in the menu and saved there, so a draft that is open meanwhile must not bring the old one back.
+  const next: Settings = { ...draft, theme: settings.theme, leetcodeUsername: username === "" ? undefined : username };
   if (next.leetcodeUsername === undefined) delete next.leetcodeUsername;
-  const dirty = !sameDraft(next, saved) || JSON.stringify(voice) !== JSON.stringify(savedVoice);
+  const dirty = !sameDraft(next, { ...saved, theme: settings.theme }) || JSON.stringify(voice) !== JSON.stringify(savedVoice);
 
   useEffect(() => {
     if (typeof IntersectionObserver !== "function") return;
@@ -137,14 +136,13 @@ export function SettingsView({ settings, studyDir, testMode, onSave, onApplyThem
       return;
     }
     saveVoiceSettings(voice);
-    if (next.theme !== saved.theme) onApplyTheme(next.theme);
     setSaved(next);
     setSavedVoice(voice);
     setStatus("saved");
   };
 
   const reset = () => {
-    setDraft({ ...DEFAULT_SETTINGS, theme: draft.theme });
+    setDraft({ ...DEFAULT_SETTINGS });
     setUsername("");
     setVoice({ ...DEFAULT_VOICE_SETTINGS });
     setStatus("idle");
@@ -407,19 +405,7 @@ export function SettingsView({ settings, studyDir, testMode, onSave, onApplyThem
             </table>
           </Section>
 
-          <Section id="voice" title="Voice and theme" help="How the app looks, and how you talk with the interviewer." refFor={register}>
-            <Field label="Theme" hint="Applies when you save">
-              <Segmented
-                label="Theme"
-                className="max-sm:[&>button]:h-10"
-                value={draft.theme}
-                options={[
-                  { value: "light", label: "Light" },
-                  { value: "dark", label: "Dark" },
-                ]}
-                onChange={(value) => edit({ theme: value })}
-              />
-            </Field>
+          <Section id="voice" title="Voice" help="How you talk with the interviewer." refFor={register}>
             <Field label="Speak replies" hint="Speed shows when this is on">
               <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                 {voice.speakReplies ? (
@@ -533,22 +519,12 @@ export function SettingsView({ settings, studyDir, testMode, onSave, onApplyThem
   );
 }
 
-export function SettingsPage({
-  ctx,
-  studyDir,
-  onSave,
-  onApplyTheme,
-}: {
-  ctx: PageContext;
-  studyDir: string;
-  onSave: (settings: Settings) => Promise<void>;
-  onApplyTheme: (theme: Theme) => void;
-}) {
+export function SettingsPage({ ctx, studyDir, onSave }: { ctx: PageContext; studyDir: string; onSave: (settings: Settings) => Promise<void> }) {
   useEffect(() => {
     document.title = "Settings · Sparmate";
   }, []);
   const dsa = useDsa(ctx.settings.leetcodeUsername !== undefined, ctx.settings.leetcodeUsername);
-  return <SettingsView settings={ctx.settings} studyDir={studyDir} testMode={ctx.testMode} onSave={onSave} onApplyTheme={onApplyTheme} dsaStatus={dsa.response?.status ?? null} />;
+  return <SettingsView settings={ctx.settings} studyDir={studyDir} testMode={ctx.testMode} onSave={onSave} dsaStatus={dsa.response?.status ?? null} />;
 }
 
 function Section({

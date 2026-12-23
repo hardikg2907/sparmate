@@ -61,6 +61,7 @@ import {
   Split,
   TextSearch,
   Zap,
+  Moon,
 } from "lucide-react";
 
 interface IconProps {
@@ -98,6 +99,7 @@ export const MicIcon = icon(Mic);
 export const MicOffIcon = icon(MicOff);
 export const VolumeIcon = icon(Volume2);
 export const VolumeXIcon = icon(VolumeX);
+export const MoonIcon = icon(Moon);
 export const BarChartIcon = icon(ChartNoAxesColumn);
 export const ScanIcon = icon(Scan);
 export const ExpandIcon = icon(Maximize2);

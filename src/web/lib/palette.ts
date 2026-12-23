@@ -85,7 +85,7 @@ const SETTINGS_SECTIONS: { id: string; label: string }[] = [
   { id: "dsa", label: "DSA and LeetCode" },
   { id: "rounds", label: "Rounds" },
   { id: "models", label: "Models" },
-  { id: "voice", label: "Voice and theme" },
+  { id: "voice", label: "Voice" },
   { id: "folder", label: "Sparmate data" },
 ];
 

@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef } from "react";
+import { useDocumentTheme } from "../hooks/useDocumentTheme";
+import { useThemeSwitch } from "../lib/themeToggle";
 import { useDueDrillCount } from "../lib/useGym";
 import { Link, useRoute, type PageName } from "../router";
 import { CommandPalette, PALETTE_KEYS, isMac, openPalette } from "./CommandPalette";
-import { BarChartIcon, FlaskIcon, HomeIcon, KeyboardIcon, ListIcon, MenuIcon, SearchIcon, SlidersIcon, TrendIcon } from "./icons";
+import { BarChartIcon, FlaskIcon, HomeIcon, KeyboardIcon, ListIcon, MenuIcon, MoonIcon, SearchIcon, SlidersIcon, TrendIcon } from "./icons";
 import { Logo } from "./Logo";
 import { openShortcuts } from "./ShortcutsDialog";
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Kbd, cn } from "./ui";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSwitchItem, DropdownMenuTrigger, Kbd, cn } from "./ui";
 
 export const TABS: { href: string; label: string; pages: PageName[]; icon: typeof HomeIcon }[] = [
   { href: "/", label: "Today", pages: ["home"], icon: HomeIcon },
@@ -32,6 +34,8 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
   const route = useRoute();
   const page = currentPage(route);
   const dueDrills = useDueDrillCount();
+  const theme = useDocumentTheme();
+  const switchTheme = useThemeSwitch();
   const root = useRef<HTMLElement>(null);
 
   // The bar is taller in test mode and the strip can wrap, so its real height is published for the elements that sit below it.
@@ -110,6 +114,11 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
                 Keyboard shortcuts
                 <Kbd className="ml-auto">?</Kbd>
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuSwitchItem checked={theme === "dark"} onCheckedChange={(dark) => switchTheme(dark ? "dark" : "light")}>
+                <MoonIcon size={16} className="text-muted-foreground" />
+                Dark theme
+              </DropdownMenuSwitchItem>
               {testMode ? (
                 <>
                   <DropdownMenuSeparator />

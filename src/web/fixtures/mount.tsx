@@ -296,7 +296,6 @@ function FixtureBody({
         onSave={async (next) => {
           onSettings(next);
         }}
-        onApplyTheme={applyTheme}
       />
     );
   }

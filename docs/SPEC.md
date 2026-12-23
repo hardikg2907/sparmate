@@ -1292,10 +1292,10 @@ bundled; nothing loads from another host.
 - Friendly empty state when no calls have been logged yet.
 
 **Settings `/settings`**
-- A left section nav (Target level, Weekly plan, DSA and LeetCode, Rounds, Models, Voice and theme, Sparmate data) and one "Save changes"
-  button. Edits stay in a draft until Save; the theme applies on save. Sections: the weekly plan (one choice per day, with
+- A left section nav (Target level, Weekly plan, DSA and LeetCode, Rounds, Models, Voice, Sparmate data) and one "Save changes"
+  button. Edits stay in a draft until Save. The theme is not here: the menu at the top right switches and saves it at once. Sections: the weekly plan (one choice per day, with
   a reset to the default plan); the LeetCode username (1 to 40 letters, digits, underscores or hyphens, with "Profile found" or "No public LeetCode profile has this name" after the next read), "Count solves from" (a date input, not in the future; defaults to the day the username is first saved) and the weekly DSA goal; the HLD and
-  LLD round lengths; models and effort per role; theme and voice options (speak replies on or off, speed, "I use
+  LLD round lengths; models and effort per role; voice options (speak replies on or off, speed, "I use
   headphones", and the voice input send mode: review before sending or auto-send after a pause); the path of the app's study folder.
   Server settings are saved with PUT; voice options are stored in browser local storage. Leaving with unsaved edits asks
   "Leave without saving?" first, whether by an in-app link, the browser's Back or Forward (the router puts the settings

@@ -1,9 +1,10 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import type { BootstrapResponse } from "../shared/protocol";
 import type { Settings } from "../shared/types";
 import { ApiError, api, getBootstrap } from "./backend";
 import { AppProviders } from "./components/AppProviders";
-import { Button, Spinner } from "./components/ui";
+import { Button, Spinner, toast } from "./components/ui";
+import { ThemeSwitchContext } from "./lib/themeToggle";
 import { LibraryNewPage } from "./pages/LibraryNew";
 import { DrillPage } from "./pages/DrillPage";
 import { DrillDetailPage } from "./pages/DrillHistory";
@@ -71,6 +72,20 @@ function Shell() {
     if (boot.phase === "ready") applyTheme(boot.settings.theme);
   }, [boot]);
 
+  const latest = useRef(boot);
+  latest.current = boot;
+  const switchTheme = useCallback((next: Theme) => {
+    const now = latest.current;
+    if (now.phase !== "ready") return;
+    const previous = now.settings.theme;
+    const show = (value: Theme) => setBoot((b) => (b.phase === "ready" ? { ...b, settings: { ...b.settings, theme: value } } : b));
+    show(next);
+    api.saveSettings({ ...now.settings, theme: next }).catch(() => {
+      show(previous);
+      toast.error("The theme could not be saved. Try again.");
+    });
+  }, []);
+
   // An address from before the pages were merged is replaced by the page that took over, so a bookmark keeps working.
   useEffect(() => {
     const target = legacyTarget(location.pathname, location.hash);
@@ -132,7 +147,7 @@ function Shell() {
             : route.name;
   const enter = route.name === "session" ? "fade-in " : "";
   return (
-    <>
+    <ThemeSwitchContext.Provider value={switchTheme}>
       <div key={pageKey} className={`${enter}h-full min-h-0`}>
         {route.name === "home" ? <TodayPage ctx={ctx} /> : null}
         {route.name === "practice" || route.name === "practice-drills" || route.name === "practice-dsa" ? (
@@ -140,7 +155,7 @@ function Shell() {
         ) : null}
         {route.name === "practice-new" ? <LibraryNewPage ctx={ctx} /> : null}
         {route.name === "progress" ? <ProgressPage ctx={ctx} /> : null}
-        {route.name === "settings" ? <SettingsPage ctx={ctx} studyDir={bootstrap.studyDir} onSave={save} onApplyTheme={applyTheme} /> : null}
+        {route.name === "settings" ? <SettingsPage ctx={ctx} studyDir={bootstrap.studyDir} onSave={save} /> : null}
         {route.name === "usage" ? <UsagePage /> : null}
         {route.name === "session" ? (
           <Suspense
@@ -164,7 +179,7 @@ function Shell() {
           </div>
         ) : null}
       </div>
-    </>
+    </ThemeSwitchContext.Provider>
   );
 }
 
