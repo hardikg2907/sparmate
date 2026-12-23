@@ -4,6 +4,7 @@ track: hld
 title: URL Shortener
 difficulty: easy
 tags: [read-heavy, caching, id-generation, key-value]
+order: 1
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "URL Shortener"

@@ -4,6 +4,7 @@ track: lld
 title: Elevator System
 difficulty: hard
 tags: [state-machine, strategy, scheduling, simulation, concurrency]
+order: 5
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Elevator System"

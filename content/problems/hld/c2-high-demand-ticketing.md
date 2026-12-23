@@ -4,6 +4,7 @@ track: hld
 title: High-Demand Ticket Booking
 difficulty: medium
 tags: [contention, reservations, ttl, waiting-room, consistency, flash-crowd]
+order: 17
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "High-Demand Ticket Booking (Ticketmaster)"

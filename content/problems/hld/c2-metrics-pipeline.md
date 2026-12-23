@@ -4,6 +4,7 @@ track: hld
 title: Metrics and Logging Pipeline
 difficulty: hard
 tags: [time-series, write-heavy, compression, cardinality, alerting, logs]
+order: 18
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Metrics and Logging Pipeline"

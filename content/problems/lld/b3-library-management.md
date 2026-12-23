@@ -4,6 +4,7 @@ track: lld
 title: Library Management System
 difficulty: medium
 tags: [data-shape, reservations, observer, strategy, time-as-input]
+order: 6
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Library Management System"

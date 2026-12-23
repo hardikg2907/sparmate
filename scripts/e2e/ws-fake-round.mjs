@@ -702,6 +702,7 @@ async function hldRound(dirs) {
     shortener?.summary === "Let's design a URL shortener, something like bit.ly." && !/Hidden|reference/i.test(shortener.summary),
     shortener?.summary,
   );
+  check("the round alone puts the problem up for a redo", shortener?.progress === "partly" && Boolean(shortener.redoDueOn), JSON.stringify(shortener));
   c.close();
   second.close();
 }
@@ -1049,11 +1050,7 @@ async function customPrompt(dirs) {
   check("a pasted prompt becomes a session through the brief-writer", created.status === 200, JSON.stringify(created.json));
   const problems = await api.get("/api/problems");
   const custom = problems.json.find((p) => p.custom);
-  check(
-    "the custom problem is listed without a tracker mark",
-    custom && custom.trackerMark === null && custom.badge === null && custom.id.startsWith("custom-"),
-    JSON.stringify(custom),
-  );
+  check("the custom problem is listed with no progress", custom && custom.progress === null && custom.badge === null && custom.id.startsWith("custom-"), JSON.stringify(custom));
   const file = await readFile(join(dirs.data, "custom-problems", `${custom?.id}.md`), "utf8").catch(() => "");
   check("the custom problem file is saved in the data folder", file.startsWith("---\n") && file.includes("## Opening prompt"));
 }

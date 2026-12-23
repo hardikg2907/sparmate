@@ -4,6 +4,7 @@ track: hld
 title: Rate Limiter
 difficulty: medium
 tags: [rate-limiting, token-bucket, redis, atomicity, fail-open, hot-key]
+order: 2
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Rate Limiter"

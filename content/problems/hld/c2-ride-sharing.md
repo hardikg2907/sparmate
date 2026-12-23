@@ -4,6 +4,7 @@ track: hld
 title: Ride-Sharing (Uber)
 difficulty: hard
 tags: [geospatial, geo-index, matching, concurrency, state-machine, write-heavy]
+order: 6
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Ride-Sharing (Uber)"

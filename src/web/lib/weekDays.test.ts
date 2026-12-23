@@ -142,7 +142,7 @@ describe("a machine coding round on a system design day", () => {
     title: id,
     difficulty: "medium",
     tags: [],
-    trackerMark: "[ ]",
+    progress: null,
     lastAttempt: null,
     summary: "",
     badge: null,
@@ -150,7 +150,7 @@ describe("a machine coding round on a system design day", () => {
     ...extra,
   });
   const problems = [
-    problem("parking-lot", "lld", { trackerMark: "[~]", lastAttempt: { sessionId: "r12-lld", date: "2026-11-12", mode: "interview", verdict: "hire" }, redoDueOn: "2026-11-19" }),
+    problem("parking-lot", "lld", { progress: "partly", lastAttempt: { sessionId: "r12-lld", date: "2026-11-12", mode: "interview", verdict: "hire" }, redoDueOn: "2026-11-19" }),
     problem("elevator", "lld"),
     problem("url-shortener", "hld", { badge: "next" }),
   ];

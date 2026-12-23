@@ -49,6 +49,17 @@ function entriesWithoutExpect(section: string): string[] {
 const files = process.argv.length > 2 ? process.argv.slice(2).map((f) => resolve(f)) : await listProblemFiles();
 const tracker = await readFile(join(trackerDir, "TRACKER.md"), "utf8");
 let failures = 0;
+const taken = new Map<string, string>();
+// Every built-in is read, so a run on one file still sees an order another file already uses.
+for (const file of await listProblemFiles()) {
+  if (files.includes(file)) continue;
+  try {
+    const { meta } = parseProblem(await readFile(file, "utf8"), file, false);
+    taken.set(`${meta.track}:${meta.order}`, basename(file));
+  } catch {
+    // Its own run reports why it does not parse.
+  }
+}
 
 for (const file of files) {
   const problems: string[] = [];
@@ -56,6 +67,11 @@ for (const file of files) {
     const p = parseProblem(await readFile(file, "utf8"), file, false);
     if (basename(file, ".md") !== p.meta.id) problems.push(`file name does not match id "${p.meta.id}"`);
     if (!file.includes(`/problems/${p.meta.track}/`)) problems.push(`file is not under problems/${p.meta.track}/`);
+    const slot = `${p.meta.track}:${p.meta.order}`;
+    const other = taken.get(slot);
+    if (p.meta.order === undefined) problems.push("no order");
+    else if (other) problems.push(`order ${p.meta.order} is already used by ${other}`);
+    else taken.set(slot, basename(file));
     if (p.meta.tracker && !findBullet(tracker, p.meta.tracker.section, p.meta.tracker.bullet)) {
       problems.push(`tracker bullet "${p.meta.tracker.bullet}" not found under "${p.meta.tracker.section}"`);
     }

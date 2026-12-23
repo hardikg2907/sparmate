@@ -4,6 +4,7 @@ track: lld
 title: Parking Lot
 difficulty: medium
 tags: [strategy, concurrency, observer, data-shape]
+order: 2
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Parking Lot"

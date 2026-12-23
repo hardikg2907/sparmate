@@ -4,6 +4,7 @@ track: hld
 title: Distributed Cache (design a Redis)
 difficulty: medium
 tags: [in-memory, consistent-hashing, replication, failover, eviction, hot-keys]
+order: 8
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Distributed Cache (design a Redis)"

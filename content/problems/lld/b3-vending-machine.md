@@ -4,6 +4,7 @@ track: lld
 title: Vending Machine
 difficulty: medium
 tags: [state-machine, change-making, interfaces, strategy, concurrency]
+order: 3
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Vending Machine"

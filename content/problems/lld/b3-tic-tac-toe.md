@@ -4,6 +4,7 @@ track: lld
 title: Tic-Tac-Toe
 difficulty: medium
 tags: [grid, validation, win-detection, command, strategy]
+order: 4
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Tic-Tac-Toe / Chess"

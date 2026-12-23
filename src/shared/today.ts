@@ -20,11 +20,11 @@ const SCORE_EPSILON = 1e-9;
 const RECENT_ROUNDS_DAYS = 14;
 
 /**
- * Nothing about the problem has been tried: no real attempt, and the tracker has not marked it partly done or done.
+ * Nothing about the problem has been tried: no real attempt, and no mark says it is partly done or done.
  * Today's "new problem" and the Library's Fresh group both use this one rule.
  */
-export function isFresh(problem: Pick<ProblemSummary, "trackerMark" | "lastAttempt">): boolean {
-  return problem.lastAttempt === null && (problem.trackerMark === "[ ]" || problem.trackerMark === null);
+export function isFresh(problem: Pick<ProblemSummary, "progress" | "lastAttempt">): boolean {
+  return problem.lastAttempt === null && problem.progress === null;
 }
 
 /** A gap round is practice on one gap, not an attempt, so nothing that counts attempts may include it. */
@@ -124,9 +124,9 @@ export interface RedoEntry {
 export function redoQueue(problems: readonly ProblemSummary[], history: readonly SessionHistoryItem[]): RedoEntry[] {
   const open = new Set(history.filter(isOpenRound).map((item) => item.problemId));
   const entries = problems
-    .filter((p) => p.trackerMark === "[~]" && !open.has(p.id))
+    .filter((p) => p.progress === "partly" && !open.has(p.id))
     .map((problem): RedoEntry => {
-      // The server sends the date its redo rule used. It covers a problem with only a tracker date and no app attempt.
+      // The server sends the date its redo rule used. It covers a problem with only an imported date and no app attempt.
       const date = problem.lastAttempt?.date ?? null;
       const dueOn = problem.redoDueOn ?? (date ? redoDueOn(date) : null);
       return { problem, dueOn, due: problem.badge === "redo" };
@@ -185,8 +185,7 @@ export function newestOpenGap(history: readonly SessionHistoryItem[]): { item: S
  * new problem of the other track, then the oldest due redo of any track. The Redo day is the place for redos, so a
  * partly done problem never crowds out new ones.
  * A problem with an open round is never offered as a redo or as new, because its round is the way back to it.
- * The next new problem is the first fresh, non-custom problem in the list order the server gives, which follows
- * the tracker; the server's own recommendation wins when it is on the day's track.
+ * The next new problem is the first fresh, non-custom problem in the list order the server gives; the server's own recommendation wins when it is on the day's track.
  */
 export function selectToday({ now, plan, problems, history }: TodayInput): TodayPick {
   const nowMs = now.getTime();

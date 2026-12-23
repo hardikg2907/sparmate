@@ -9,7 +9,7 @@ const problem = (over: Partial<ProblemSummary> = {}): ProblemSummary => ({
   title: "Rate Limiter",
   difficulty: "medium",
   tags: [],
-  trackerMark: "[ ]",
+  progress: null,
   lastAttempt: null,
   summary: "",
   badge: null,
@@ -36,7 +36,7 @@ describe("standingOf", () => {
     expect(standingOf(problem(), [], NOW)).toBeNull();
   });
   it("shows the time left of an open round before a due redo", () => {
-    expect(standingOf(problem({ badge: "redo", trackerMark: "[~]" }), [round()], NOW)).toEqual({ kind: "open", label: "18 min left" });
+    expect(standingOf(problem({ badge: "redo", progress: "partly" }), [round()], NOW)).toEqual({ kind: "open", label: "18 min left" });
   });
   it("shows no time for a guided round, which has no limit", () => {
     expect(standingOf(problem(), [round({ mode: "guided", pause: { reason: "away", timeLeftMs: null } })], NOW)).toEqual({ kind: "open", label: "Paused" });
@@ -51,7 +51,7 @@ describe("standingOf", () => {
     expect(standingOf(problem({ lastAttempt: passed }), [], NOW)).toEqual({ kind: "passed", label: "Pass, 22 Oct" });
   });
   it("names the day of a redo that is not due yet", () => {
-    const later = problem({ trackerMark: "[~]", redoDueOn: "2026-11-15", lastAttempt: { ...passed, verdict: "no_hire" } });
+    const later = problem({ progress: "partly", redoDueOn: "2026-11-15", lastAttempt: { ...passed, verdict: "no_hire" } });
     expect(standingOf(later, [], NOW)).toEqual({ kind: "later", label: "Redo Sun 15 Nov" });
   });
 });

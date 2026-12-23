@@ -49,6 +49,7 @@ function scoredParts(s: Session): Pick<SessionSummary, "scores" | "phaseTiming" 
   const card = scorecardWithCurrentPlan(s);
   if (!card) return {};
   return {
+    ...(card.trackerMark === "[x]" ? { progress: "done" as const } : card.trackerMark === "[~]" ? { progress: "partly" as const } : {}),
     scores: (card.dimensions ?? []).map((d) => ({ id: d.id, name: d.name, score: d.score })),
     ...(card.phaseTiming ? { phaseTiming: card.phaseTiming.map((p) => ({ ...p })) } : {}),
     gaps: (card.gaps ?? []).map((g) => ({

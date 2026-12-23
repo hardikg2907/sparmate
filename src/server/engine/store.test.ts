@@ -101,6 +101,23 @@ describe("pause reason on load", () => {
     expect(loaded?.models).toEqual({ interviewer: "claude-sonnet-5-6", judge: "claude-opus-5-6" });
   });
 
+  it("puts where the problem stands in the history row of a scored round", async () => {
+    const rawCard = {
+      verdict: { sde2: "hire", senior: "hire", confidence: "high", summary: "Good." },
+      dimensions: [],
+      steps: [],
+      strengths: [],
+      gaps: [],
+      timeline: [],
+      trackerMark: "[~]",
+      trackerMarkReason: "r",
+    };
+    await loadSaved({ status: "debriefed", scorecard: rawCard as never });
+    expect(store.history()[0]?.progress).toBe("partly");
+    await loadSaved({ status: "debriefed", scorecard: { ...rawCard, trackerMark: "[x]" } as never });
+    expect(store.history()[0]?.progress).toBe("done");
+  });
+
   it("loads an old scorecard without steps with an empty steps array", async () => {
     const rawCard = {
       verdict: { sde2: "hire", senior: "hire", confidence: "high", summary: "Good." },

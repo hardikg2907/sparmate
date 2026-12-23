@@ -28,8 +28,8 @@ export function standingOf(problem: ProblemSummary, history: readonly SessionHis
   const last = problem.lastAttempt;
   const badge = last ? attemptBadge(last) : null;
   if (last && badge?.tone === "good") return { kind: "passed", label: `${badge.label}, ${dayMonth(last.date)}` };
-  if (problem.trackerMark === "[x]") return { kind: "passed", label: "Done" };
-  if (problem.trackerMark === "[~]") return { kind: "later", label: problem.redoDueOn ? `Redo ${shortDay(parseDay(problem.redoDueOn))}` : "Redo later" };
+  if (problem.progress === "done") return { kind: "passed", label: "Done" };
+  if (problem.progress === "partly") return { kind: "later", label: problem.redoDueOn ? `Redo ${shortDay(parseDay(problem.redoDueOn))}` : "Redo later" };
   return last ? { kind: "later", label: `Tried ${dayMonth(last.date)}` } : null;
 }
 

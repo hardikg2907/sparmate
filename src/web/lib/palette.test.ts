@@ -4,7 +4,7 @@ import { DEFAULT_WEEKLY_PLAN } from "../../shared/week";
 import { buildItems, filterItems, matchesQuery, type PaletteItem } from "./palette";
 
 function problem(id: string, title: string, extra: Partial<ProblemSummary> = {}): ProblemSummary {
-  return { id, track: "hld", title, difficulty: "medium", tags: [], trackerMark: "[ ]", lastAttempt: null, summary: "", badge: null, custom: false, ...extra };
+  return { id, track: "hld", title, difficulty: "medium", tags: [], progress: null, lastAttempt: null, summary: "", badge: null, custom: false, ...extra };
 }
 
 const paused: SessionHistoryItem = {

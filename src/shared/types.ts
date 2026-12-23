@@ -74,23 +74,26 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export type TrackerMark = "[ ]" | "[~]" | "[x]";
 
+/** Where a problem stands. "partly" brings it back as a redo. */
+export type ProblemProgress = "partly" | "done";
+
 export interface ProblemSummary {
   id: string;
   track: Track;
   title: string;
   difficulty: "easy" | "medium" | "hard";
   tags: string[];
-  /** Mark of the matching TRACKER.md bullet, or null when the problem is not in the tracker (custom problems). */
-  trackerMark: TrackerMark | null;
+  /** From the newest scored round, else from a mark imported at start-up. Null when neither exists. */
+  progress: ProblemProgress | null;
   lastAttempt: { sessionId: string; date: string; mode: Mode; verdict: Verdict | null; readiness?: Readiness["call"] | null } | null;
   /** First sentence of the problem's opening prompt, which the candidate would hear anyway. */
   summary: string;
   /**
-   * The day a redo falls due: seven days after the date the redo rule used, which is the last attempt, else the newest
-   * date on the tracker bullet. Null when the problem is not partly done or no date is known.
+   * The day a redo falls due: seven days after the date the redo rule used, which is the last attempt, else the date of
+   * the imported mark. Null when the problem is not partly done or no date is known.
    */
   redoDueOn?: string | null;
-  /** "next" = recommended new problem; "redo" = a [~] problem whose last attempt is 7 or more days old. */
+  /** "next" = recommended new problem; "redo" = a partly done problem whose last attempt is 7 or more days old. */
   badge: "next" | "redo" | null;
   custom: boolean;
 }
@@ -339,6 +342,8 @@ export interface SessionHistoryItem {
   clock?: { startedAt: string; pausedMs: number; pauseStartedAt: string | null; durationMs: number };
   /** A short round practising one gap. It is not an attempt at the problem, so no clock or score counts it. */
   focus?: boolean;
+  /** Scored rounds only. */
+  progress?: ProblemProgress;
   /** Scored rounds only. */
   scores?: HistoryScore[];
   phaseTiming?: { phase: string; label: string; plannedMinutes: number; actualMinutes: number }[];

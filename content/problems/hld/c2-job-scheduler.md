@@ -4,6 +4,7 @@ track: hld
 title: Distributed Job Scheduler
 difficulty: medium
 tags: [scheduling, leases, at-least-once, job-queue, fairness]
+order: 9
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Distributed Job Scheduler"

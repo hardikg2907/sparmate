@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Problem } from "../../shared/problem";
-import { buildProblemSummaries, daysBetween, lastTableRow, newestDate, trackFromLogRow, type TrackerBullet } from "./recommend";
+import type { EarlierMark } from "../study/earlierMarks";
+import { buildProblemSummaries, daysBetween } from "./recommend";
 import type { SessionSummary } from "./store";
 
-function problem(id: string, track: "hld" | "lld", custom = false): Problem {
+function problem(id: string, track: "hld" | "lld", order: number | null): Problem {
+  const custom = order === null;
   return {
     meta: {
       id,
@@ -11,6 +13,7 @@ function problem(id: string, track: "hld" | "lld", custom = false): Problem {
       title: id,
       difficulty: "easy",
       tags: [],
+      ...(order === null ? {} : { order }),
       tracker: custom ? null : { section: track === "hld" ? "### C2. Classic HLD Problems" : "### B3. Applied", bullet: id },
       notesFile: `notes/${id}.md`,
       ...(track === "lld" ? { lldFolder: id } : {}),
@@ -22,15 +25,25 @@ function problem(id: string, track: "hld" | "lld", custom = false): Problem {
   };
 }
 
-function session(problemId: string, track: "hld" | "lld", createdAt: string): SessionSummary {
-  return { id: `x-${problemId}`, problemId, title: problemId, track, mode: "interview", createdAt, status: "debriefed", verdict: "hire", pause: null, notesSaved: false };
+function session(problemId: string, track: "hld" | "lld", createdAt: string, progress?: SessionSummary["progress"]): SessionSummary {
+  return {
+    ...(progress ? { progress } : {}),
+    id: `x-${problemId}`,
+    problemId,
+    title: problemId,
+    track,
+    mode: "interview",
+    createdAt,
+    status: "debriefed",
+    verdict: "hire",
+    pause: null,
+    notesSaved: false,
+  };
 }
 
-const problems = [problem("c2-url", "hld"), problem("c2-chat", "hld"), problem("b3-lot", "lld"), problem("b3-elevator", "lld"), problem("custom-x", "hld", true)];
+const problems = [problem("c2-chat", "hld", 2), problem("c2-url", "hld", 1), problem("b3-elevator", "lld", 2), problem("b3-lot", "lld", 1), problem("custom-x", "hld", null)];
 
-function bullets(entries: [string, TrackerBullet][]) {
-  return new Map(entries);
-}
+const NONE = new Map<string, EarlierMark>();
 
 describe("last attempt", () => {
   it("carries the readiness call of a guided attempt, and null when there is none", () => {
@@ -39,15 +52,15 @@ describe("last attempt", () => {
       mode: "guided",
       ...(readiness === undefined ? {} : { readiness }),
     });
-    const last = (h: SessionSummary) => buildProblemSummaries(problems, { bullets: new Map(), lastLogTrack: null }, [h], "2026-10-29").find((p) => p.id === "c2-url")?.lastAttempt;
+    const last = (h: SessionSummary) => buildProblemSummaries(problems, NONE, [h], "2026-10-29").find((p) => p.id === "c2-url")?.lastAttempt;
     expect(last(attempt("ready"))).toMatchObject({ mode: "guided", readiness: "ready" });
     expect(last(attempt())?.readiness).toBeNull();
   });
 });
 
 describe("last attempt day", () => {
-  const marks = new Map<string, TrackerBullet>([["c2-url", { lineIndex: 10, mark: "[~]", suffix: "" }]]);
-  const summary = (h: SessionSummary) => buildProblemSummaries(problems, { bullets: marks, lastLogTrack: null }, [h], "2026-11-10").find((p) => p.id === "c2-url");
+  const marks = new Map<string, EarlierMark>([["c2-url", { progress: "partly", date: null }]]);
+  const summary = (h: SessionSummary) => buildProblemSummaries(problems, marks, [h], "2026-11-10").find((p) => p.id === "c2-url");
 
   it("dates a round by the day it ended, so the redo clock starts when the round did not just begin", () => {
     const began = new Date(2026, 9, 25, 23, 0).toISOString();
@@ -62,51 +75,70 @@ describe("last attempt day", () => {
 });
 
 describe("recommendation", () => {
-  const marks = bullets([
-    ["b3-lot", { lineIndex: 230, mark: "[~]", suffix: "→ notes/b3-parking-lot.md · 2026-10-25" }],
-    ["b3-elevator", { lineIndex: 233, mark: "[ ]", suffix: null }],
-    ["c2-url", { lineIndex: 251, mark: "[ ]", suffix: null }],
-    ["c2-chat", { lineIndex: 254, mark: "[ ]", suffix: null }],
-  ]);
+  const marks = new Map<string, EarlierMark>([["b3-lot", { progress: "partly", date: "2026-10-25" }]]);
+  const find = (id: string, history: SessionSummary[], today: string, earlier = marks) => buildProblemSummaries(problems, earlier, history, today).find((p) => p.id === id);
+  const next = (history: SessionSummary[], earlier = marks) =>
+    buildProblemSummaries(problems, earlier, history, "2026-10-29")
+      .filter((p) => p.badge === "next")
+      .map((p) => p.id);
 
-  it("recommends the first new HLD problem after an LLD session in the log", () => {
-    const out = buildProblemSummaries(problems, { bullets: marks, lastLogTrack: "lld" }, [], "2026-10-29");
-    expect(out.filter((p) => p.badge === "next").map((p) => p.id)).toEqual(["c2-url"]);
-    expect(out.find((p) => p.id === "b3-lot")?.badge).toBeNull();
+  it("recommends the first new problem of the type after the one played last, in the problems' order", () => {
+    expect(next([session("b3-lot", "lld", "2026-10-28T10:00:00.000Z")])).toEqual(["c2-url"]);
+    expect(next([session("c2-url", "hld", "2026-10-28T10:00:00.000Z")])).toEqual(["b3-elevator"]);
   });
 
-  it("prefers app history over the log for the last track", () => {
-    const out = buildProblemSummaries(problems, { bullets: marks, lastLogTrack: "lld" }, [session("c2-url", "hld", "2026-10-28T10:00:00.000Z")], "2026-10-29");
-    expect(out.filter((p) => p.badge === "next").map((p) => p.id)).toEqual(["b3-elevator"]);
-    expect(out.find((p) => p.id === "c2-url")?.lastAttempt?.verdict).toBe("hire");
+  it("starts with the first problem of the first type when nothing was played", () => {
+    expect(next([], NONE)).toEqual(["c2-url"]);
   });
 
-  it("marks a [~] problem for redo after 7 days from the tracker date when there is no app attempt", () => {
-    const out = buildProblemSummaries(problems, { bullets: marks, lastLogTrack: "lld" }, [], "2026-11-01");
-    expect(out.find((p) => p.id === "b3-lot")?.badge).toBe("redo");
-    expect(buildProblemSummaries(problems, { bullets: marks, lastLogTrack: null }, [], "2026-10-31").find((p) => p.id === "b3-lot")?.badge).toBeNull();
+  it("falls back to the other type when the wanted one has no new problem, and gives exactly one next", () => {
+    const lldDone = new Map<string, EarlierMark>([
+      ["b3-lot", { progress: "done", date: null }],
+      ["b3-elevator", { progress: "done", date: null }],
+    ]);
+    expect(next([session("c2-chat", "hld", "2026-10-28T10:00:00.000Z")], lldDone)).toEqual(["c2-url"]);
   });
 
-  it("uses the latest app attempt date over the tracker date for redo", () => {
-    const recent = [session("b3-lot", "lld", "2026-10-30T10:00:00.000Z")];
-    expect(buildProblemSummaries(problems, { bullets: marks, lastLogTrack: null }, recent, "2026-11-02").find((p) => p.id === "b3-lot")?.badge).toBeNull();
+  it("marks an imported partly done problem for redo 7 days after its date", () => {
+    expect(find("b3-lot", [], "2026-10-31")).toMatchObject({ progress: "partly", lastAttempt: null, badge: null, redoDueOn: "2026-11-01" });
+    expect(find("b3-lot", [], "2026-11-01")?.badge).toBe("redo");
   });
 
-  it("sends the due date it used for a redo, from the tracker date when there is no app attempt", () => {
-    const out = buildProblemSummaries(problems, { bullets: marks, lastLogTrack: null }, [], "2026-10-27");
-    const lot = out.find((p) => p.id === "b3-lot");
-    expect(lot).toMatchObject({ lastAttempt: null, badge: null, redoDueOn: "2026-11-01" });
-    expect(out.find((p) => p.id === "c2-url")?.redoDueOn).toBeNull();
+  it("gives no due date to an imported mark with no date and no attempt", () => {
+    const undated = new Map<string, EarlierMark>([["b3-lot", { progress: "partly", date: null }]]);
+    expect(find("b3-lot", [], "2026-12-01", undated)).toMatchObject({ progress: "partly", redoDueOn: null, badge: null });
   });
 
-  it("sends the due date from the last attempt when there is one", () => {
-    const out = buildProblemSummaries(problems, { bullets: marks, lastLogTrack: null }, [session("b3-lot", "lld", "2026-10-30T10:00:00.000Z")], "2026-11-02");
-    expect(out.find((p) => p.id === "b3-lot")?.redoDueOn).toBe("2026-11-06");
+  it("counts the redo from the last attempt when there is one", () => {
+    expect(find("b3-lot", [session("b3-lot", "lld", "2026-10-30T10:00:00.000Z")], "2026-11-02")).toMatchObject({ redoDueOn: "2026-11-06", badge: null });
+  });
+
+  it("brings a partly done round back after the interval, with nothing else done", () => {
+    const history = [session("c2-url", "hld", "2026-10-20T10:00:00.000Z", "partly")];
+    expect(find("c2-url", history, "2026-10-26")).toMatchObject({ progress: "partly", redoDueOn: "2026-10-27", badge: null });
+    expect(find("c2-url", history, "2026-10-27")?.badge).toBe("redo");
+  });
+
+  it("brings a question the candidate added back too", () => {
+    expect(find("custom-x", [session("custom-x", "hld", "2026-10-20T10:00:00.000Z", "partly")], "2026-10-27")).toMatchObject({ progress: "partly", badge: "redo" });
+  });
+
+  it("lets the newest scored round win over an older round and over an imported mark", () => {
+    const partly = session("b3-lot", "lld", "2026-10-20T10:00:00.000Z", "partly");
+    const done = session("b3-lot", "lld", "2026-10-28T10:00:00.000Z", "done");
+    expect(find("b3-lot", [partly, done], "2026-12-01")).toMatchObject({ progress: "done", redoDueOn: null, badge: null });
+    expect(find("b3-lot", [done], "2026-12-01")?.progress).toBe("done");
+  });
+
+  it("keeps the last score while a newer round has none", () => {
+    const scored = session("c2-url", "hld", "2026-10-20T10:00:00.000Z", "partly");
+    const open: SessionSummary = { ...session("c2-url", "hld", "2026-10-28T10:00:00.000Z"), status: "live" };
+    expect(find("c2-url", [open, scored], "2026-10-29")).toMatchObject({ progress: "partly", redoDueOn: "2026-11-04" });
   });
 
   it("pushes the due date out after a redo that scored better, and back to a week after a worse one", () => {
-    const scored = (createdAt: string, score: number): SessionSummary => ({ ...session("b3-lot", "lld", createdAt), scores: [{ id: "k", name: "K", score }] });
-    const due = (history: SessionSummary[]) => buildProblemSummaries(problems, { bullets: marks, lastLogTrack: null }, history, "2026-11-12").find((p) => p.id === "b3-lot");
+    const scored = (createdAt: string, score: number): SessionSummary => ({ ...session("b3-lot", "lld", createdAt, "partly"), scores: [{ id: "k", name: "K", score }] });
+    const due = (history: SessionSummary[]) => find("b3-lot", history, "2026-11-12", NONE);
     const first = scored("2026-10-20T10:00:00.000Z", 2);
     expect(due([first])).toMatchObject({ redoDueOn: "2026-10-27", badge: "redo" });
     const better = scored("2026-11-03T10:00:00.000Z", 3);
@@ -114,58 +146,21 @@ describe("recommendation", () => {
     expect(due([first, better, scored("2026-11-04T10:00:00.000Z", 1)])).toMatchObject({ redoDueOn: "2026-11-11", badge: "redo" });
   });
 
-  it("gives the next badge to a problem with no tracker bullet, and not to a tried one", () => {
-    const partial = bullets([["c2-chat", { lineIndex: 254, mark: "[ ]", suffix: null }]]);
-    expect(buildProblemSummaries(problems, { bullets: partial, lastLogTrack: "lld" }, [], "2026-10-29").find((p) => p.badge === "next")?.id).toBe("c2-chat");
-    const missing = bullets([]);
-    const out = buildProblemSummaries(problems, { bullets: missing, lastLogTrack: "lld" }, [], "2026-10-29");
-    expect(out.find((p) => p.badge === "next")?.id).toBe("c2-url");
-    const tried = buildProblemSummaries(problems, { bullets: missing, lastLogTrack: "lld" }, [session("c2-url", "hld", "2026-10-28T10:00:00.000Z")], "2026-10-29");
-    expect(tried.find((p) => p.id === "c2-url")?.badge).toBeNull();
-    expect(tried.find((p) => p.badge === "next")?.id).toBe("b3-lot");
+  it("never counts a gap round: not for the standing, the redo clock, the last attempt or the next type", () => {
+    const gapRound: SessionSummary = { ...session("b3-lot", "lld", "2026-11-05T10:00:00.000Z", "done"), focus: true };
+    expect(find("b3-lot", [gapRound], "2026-11-06")).toMatchObject({ progress: "partly", lastAttempt: null, badge: "redo", redoDueOn: "2026-11-01" });
+    expect(next([gapRound])).toEqual(["c2-url"]);
+    const real = session("b3-lot", "lld", "2026-10-30T10:00:00.000Z", "partly");
+    expect(find("b3-lot", [real, gapRound], "2026-11-06")).toMatchObject({ progress: "partly", lastAttempt: { date: "2026-10-30" } });
   });
 
-  it("does not count a gap round as an attempt: it leaves the last attempt, the redo clock and the next track alone", () => {
-    const gapRound: SessionSummary = { ...session("b3-lot", "lld", "2026-11-05T10:00:00.000Z"), focus: true };
-    const out = buildProblemSummaries(problems, { bullets: marks, lastLogTrack: "lld" }, [gapRound], "2026-11-06");
-    const lot = out.find((p) => p.id === "b3-lot");
-    expect(lot?.lastAttempt).toBeNull();
-    expect(lot).toMatchObject({ badge: "redo", redoDueOn: "2026-11-01" });
-    expect(out.filter((p) => p.badge === "next").map((p) => p.id)).toEqual(["c2-url"]);
-    const real = session("b3-lot", "lld", "2026-10-30T10:00:00.000Z");
-    expect(buildProblemSummaries(problems, { bullets: marks, lastLogTrack: null }, [real, gapRound], "2026-11-06").find((p) => p.id === "b3-lot")?.lastAttempt?.date).toBe(
-      "2026-10-30",
-    );
+  it("lists the built-in problems by type and order, then the added questions", () => {
+    const out = buildProblemSummaries(problems, NONE, [], "2026-10-29");
+    expect(out.map((p) => p.id)).toEqual(["c2-url", "c2-chat", "b3-lot", "b3-elevator", "custom-x"]);
+    expect(out.at(-1)).toMatchObject({ progress: null, badge: null, custom: true });
   });
 
-  it("falls back to the other track when the wanted one has no new problem, and gives exactly one next", () => {
-    const allLldDone = bullets([...marks].map(([k, v]) => [k, k.startsWith("b3") ? { ...v, mark: "[x]" as const } : v]));
-    const out = buildProblemSummaries(problems, { bullets: allLldDone, lastLogTrack: "hld" }, [], "2026-10-29");
-    expect(out.filter((p) => p.badge === "next").map((p) => p.id)).toEqual(["c2-url"]);
-  });
-
-  it("leaves custom problems without a mark or badge and lists them last", () => {
-    const out = buildProblemSummaries(problems, { bullets: marks, lastLogTrack: "lld" }, [], "2026-10-29");
-    expect(out.at(-1)).toMatchObject({ id: "custom-x", trackerMark: null, badge: null, custom: true });
-    expect(out.map((p) => p.id).slice(0, 2)).toEqual(["c2-url", "c2-chat"]);
-  });
-});
-
-describe("tracker helpers", () => {
-  it("reads the track from a Session Log row", () => {
-    expect(trackFromLogRow("| 2026-10-25 | **B3 Parking Lot** — first timed round | `[~]` | notes/b3-parking-lot.md |")).toBe("lld");
-    expect(trackFromLogRow("| 2026-10-24 | **C2 Rate Limiter**, part 2 | x | y |")).toBe("hld");
-    expect(trackFromLogRow("| 2026-10-04 | **A4** — pooling | x | y |")).toBeNull();
-  });
-
-  it("finds the last data row of a table excerpt", () => {
-    const table = "| Date | Topic(s) | Outcome | Notes file |\n|---|---|---|---|\n| a | B3 | x | y |\n| b | C2 | x | y |";
-    expect(lastTableRow(table)).toBe("| b | C2 | x | y |");
-    expect(lastTableRow("| Date | Topic(s) |\n|---|---|")).toBeNull();
-  });
-
-  it("finds the newest date in a suffix and counts days", () => {
-    expect(newestDate("→ notes/a.md · 2026-10-19 · notes/b.md · 2026-10-25")).toBe("2026-10-25");
+  it("counts days between dates", () => {
     expect(daysBetween("2026-10-25", "2026-11-01")).toBe(7);
   });
 });

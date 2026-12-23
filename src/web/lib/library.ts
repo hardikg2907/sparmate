@@ -44,7 +44,7 @@ export function libraryGroups(problems: readonly ProblemSummary[], history: read
   const again = rows
     .filter((r) => r.standing !== null && r.standing.kind !== "passed")
     .sort((a, b) => AGAIN_ORDER[a.standing?.kind ?? "later"] - AGAIN_ORDER[b.standing?.kind ?? "later"]);
-  const redo = again.filter((r) => r.standing?.kind === "redo" || (r.standing?.kind === "later" && r.problem.trackerMark === "[~]"));
+  const redo = again.filter((r) => r.standing?.kind === "redo" || (r.standing?.kind === "later" && r.problem.progress === "partly"));
   const groups: LibraryGroup[] = [
     { id: "again", label: "Pick up again", rows: filter === "redo" ? redo : filter === "fresh" ? [] : again },
     { id: "fresh", label: "Not tried", rows: filter === "redo" ? [] : rows.filter((r) => r.standing === null) },

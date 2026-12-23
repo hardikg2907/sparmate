@@ -4,6 +4,7 @@ track: lld
 title: LRU Cache
 difficulty: medium
 tags: [data-structure, eviction, strategy, ttl, concurrency]
+order: 1
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "LRU Cache (code-level)"

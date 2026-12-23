@@ -4,6 +4,7 @@ track: hld
 title: Video Streaming (YouTube/Netflix)
 difficulty: medium
 tags: [object-storage, transcoding, adaptive-bitrate, cdn, async-pipeline, hot-counters]
+order: 7
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Video Streaming (YouTube/Netflix)"

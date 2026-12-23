@@ -4,6 +4,7 @@ track: hld
 title: Typeahead / Autocomplete
 difficulty: medium
 tags: [read-heavy, trie, precompute, batch-pipeline, caching, cdn]
+order: 13
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Typeahead / Autocomplete"

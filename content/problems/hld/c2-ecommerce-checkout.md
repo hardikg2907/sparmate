@@ -4,6 +4,7 @@ track: hld
 title: E-commerce Checkout / Inventory
 difficulty: hard
 tags: [inventory, saga, idempotency, outbox, payments, flash-sale]
+order: 12
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "E-commerce Checkout / Inventory"

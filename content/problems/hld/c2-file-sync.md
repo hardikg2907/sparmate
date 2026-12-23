@@ -4,6 +4,7 @@ track: hld
 title: File Sync Service (Dropbox)
 difficulty: medium
 tags: [blob-storage, chunking, deduplication, sync-protocol, conflicts, sharding]
+order: 14
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "File Sync Service (Dropbox)"

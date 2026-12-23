@@ -10,11 +10,11 @@ const TUESDAY = at(10);
 const HOUR = 3_600_000;
 
 function problem(id: string, track: Track, extra: Partial<ProblemSummary> = {}): ProblemSummary {
-  return { id, track, title: id, difficulty: "medium", tags: [], trackerMark: "[ ]", lastAttempt: null, summary: "", badge: null, custom: false, ...extra };
+  return { id, track, title: id, difficulty: "medium", tags: [], progress: null, lastAttempt: null, summary: "", badge: null, custom: false, ...extra };
 }
 
 function redoProblem(id: string, track: Track, date: string, extra: Partial<ProblemSummary["lastAttempt"] & object> = {}): ProblemSummary {
-  return problem(id, track, { trackerMark: "[~]", badge: "redo", lastAttempt: { sessionId: `s-${id}`, date, mode: "interview", verdict: "lean_no_hire", ...extra } });
+  return problem(id, track, { progress: "partly", badge: "redo", lastAttempt: { sessionId: `s-${id}`, date, mode: "interview", verdict: "lean_no_hire", ...extra } });
 }
 
 function round(id: string, problemId: string, track: Track, extra: Partial<SessionHistoryItem> = {}): SessionHistoryItem {
@@ -144,14 +144,14 @@ describe("day types", () => {
   });
 
   it("has nothing to offer when every problem is done", () => {
-    const done = [problem("a", "hld", { trackerMark: "[x]" }), problem("b", "lld", { trackerMark: "[x]" })];
+    const done = [problem("a", "hld", { progress: "done" }), problem("b", "lld", { progress: "done" })];
     const result = pick({ problems: done });
     expect(result.hero).toEqual({ kind: "empty" });
     expect(result.moreRedos).toEqual([]);
   });
 
   it("never offers a custom problem as the new one", () => {
-    const result = pick({ problems: [problem("mine", "hld", { custom: true, trackerMark: null })] });
+    const result = pick({ problems: [problem("mine", "hld", { custom: true, progress: null })] });
     expect(result.hero).toEqual({ kind: "empty" });
   });
 
@@ -177,7 +177,7 @@ describe("rule 1: an open round blocks the redo", () => {
   });
 
   it("skips the blocked redo and takes the next due one", () => {
-    const problems = [...catalog.filter((p) => p.trackerMark !== "[ ]"), redoProblem("hld-redo-2", "hld", "2026-10-31")];
+    const problems = [...catalog.filter((p) => p.progress !== null), redoProblem("hld-redo-2", "hld", "2026-10-31")];
     const result = pick({ problems, history: [paused("open", "hld-redo", "lld", 72)] });
     expect(result.hero).toMatchObject({ reason: "redo", problem: { id: "hld-redo-2" } });
   });
@@ -269,8 +269,8 @@ describe("mode rule", () => {
 
 describe("redo queue", () => {
   it("lists due redos first, then upcoming ones by date, and gives the due date", () => {
-    const soon = problem("soon", "hld", { trackerMark: "[~]", lastAttempt: { sessionId: "s", date: "2026-11-08", mode: "interview", verdict: null } });
-    const later = problem("later", "lld", { trackerMark: "[~]", lastAttempt: { sessionId: "s", date: "2026-11-09", mode: "interview", verdict: null } });
+    const soon = problem("soon", "hld", { progress: "partly", lastAttempt: { sessionId: "s", date: "2026-11-08", mode: "interview", verdict: null } });
+    const later = problem("later", "lld", { progress: "partly", lastAttempt: { sessionId: "s", date: "2026-11-09", mode: "interview", verdict: null } });
     const queue = redoQueue([later, soon, redoProblem("due", "hld", "2026-10-01")], []);
     expect(queue.map((e) => [e.problem.id, e.dueOn, e.due])).toEqual([
       ["due", "2026-10-08", true],
@@ -288,7 +288,7 @@ describe("redo queue", () => {
 
 describe("redo due dates from the server", () => {
   it("sorts and labels a tracker-only redo by the date the server sent", () => {
-    const trackerOnly = problem("tracker-only", "hld", { trackerMark: "[~]", badge: "redo", lastAttempt: null, redoDueOn: "2026-11-01" });
+    const trackerOnly = problem("tracker-only", "hld", { progress: "partly", badge: "redo", lastAttempt: null, redoDueOn: "2026-11-01" });
     const withAttempt = redoProblem("with-attempt", "hld", "2026-10-20");
     const queue = redoQueue([withAttempt, trackerOnly], []);
     expect(queue.map((e) => [e.problem.id, e.dueOn, e.due])).toEqual([
@@ -298,23 +298,23 @@ describe("redo due dates from the server", () => {
   });
 
   it("offers a due tracker-only redo as the hero with its due date", () => {
-    const trackerOnly = problem("tracker-only", "hld", { trackerMark: "[~]", badge: "redo", lastAttempt: null, redoDueOn: "2026-11-03" });
+    const trackerOnly = problem("tracker-only", "hld", { progress: "partly", badge: "redo", lastAttempt: null, redoDueOn: "2026-11-03" });
     expect(pick({ problems: [trackerOnly] }).hero).toMatchObject({ kind: "problem", reason: "redo", dueOn: "2026-11-03", problem: { id: "tracker-only" } });
   });
 
   it("puts a redo with no known date after the dated ones", () => {
-    const undated = problem("undated", "hld", { trackerMark: "[~]", badge: null, lastAttempt: null, redoDueOn: null });
-    const dated = problem("dated", "hld", { trackerMark: "[~]", badge: null, lastAttempt: null, redoDueOn: "2026-12-01" });
+    const undated = problem("undated", "hld", { progress: "partly", badge: null, lastAttempt: null, redoDueOn: null });
+    const dated = problem("dated", "hld", { progress: "partly", badge: null, lastAttempt: null, redoDueOn: "2026-12-01" });
     expect(redoQueue([undated, dated], []).map((e) => e.problem.id)).toEqual(["dated", "undated"]);
   });
 });
 
 describe("a new problem is a fresh one", () => {
   it("needs the tracker open mark and no attempt, the same rule as the library", () => {
-    expect(isFresh({ trackerMark: "[ ]", lastAttempt: null })).toBe(true);
-    expect(isFresh({ trackerMark: "[ ]", lastAttempt: { sessionId: "s", date: "2026-11-01", mode: "interview", verdict: null } })).toBe(false);
-    expect(isFresh({ trackerMark: "[~]", lastAttempt: null })).toBe(false);
-    expect(isFresh({ trackerMark: "[x]", lastAttempt: null })).toBe(false);
+    expect(isFresh({ progress: null, lastAttempt: null })).toBe(true);
+    expect(isFresh({ progress: null, lastAttempt: { sessionId: "s", date: "2026-11-01", mode: "interview", verdict: null } })).toBe(false);
+    expect(isFresh({ progress: "partly", lastAttempt: null })).toBe(false);
+    expect(isFresh({ progress: "done", lastAttempt: null })).toBe(false);
   });
 
   it("does not offer a tried problem whose tracker mark is still open", () => {

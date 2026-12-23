@@ -4,6 +4,7 @@ track: hld
 title: Payment/Transaction System
 difficulty: hard
 tags: [idempotency, ledger, outbox, state-machine, reconciliation, webhooks]
+order: 10
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Payment/Transaction System"

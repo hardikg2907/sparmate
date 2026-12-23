@@ -4,6 +4,7 @@ track: lld
 title: Movie Ticket Booking System
 difficulty: hard
 tags: [show-seat, hold-expiry, state-machine, strategy, concurrency]
+order: 9
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Hotel/Movie Ticket Booking System"

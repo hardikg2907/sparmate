@@ -4,7 +4,7 @@ import type { ProblemSummary, SessionHistoryItem } from "../../shared/types";
 import { doneCount, drillWhen, dueCount, lastResultText, libraryGroups, nextUp, openRoundFor, plannedType, typeSkills } from "./library";
 
 function problem(id: string, extra: Partial<ProblemSummary> = {}): ProblemSummary {
-  return { id, track: "hld", title: id, difficulty: "medium", tags: [], trackerMark: "[ ]", lastAttempt: null, summary: "", badge: null, custom: false, ...extra };
+  return { id, track: "hld", title: id, difficulty: "medium", tags: [], progress: null, lastAttempt: null, summary: "", badge: null, custom: false, ...extra };
 }
 const attempt = { sessionId: "s", date: "2026-11-01", mode: "interview" as const, verdict: null };
 const open = (problemId: string, extra: Partial<SessionHistoryItem> = {}): SessionHistoryItem => ({
@@ -25,11 +25,11 @@ const now = new Date(2026, 10, 12, 10);
 const catalog = [
   problem("a"),
   problem("b"),
-  problem("c", { trackerMark: "[~]", badge: "redo", lastAttempt: attempt }),
-  problem("d", { trackerMark: "[x]", lastAttempt: attempt }),
-  problem("later", { trackerMark: "[~]", redoDueOn: "2026-11-25", lastAttempt: attempt }),
+  problem("c", { progress: "partly", badge: "redo", lastAttempt: attempt }),
+  problem("d", { progress: "done", lastAttempt: attempt }),
+  problem("later", { progress: "partly", redoDueOn: "2026-11-25", lastAttempt: attempt }),
   problem("e", { track: "lld" }),
-  problem("mine", { custom: true, trackerMark: null, track: "lld" }),
+  problem("mine", { custom: true, progress: null, track: "lld" }),
 ];
 const shape = (groups: ReturnType<typeof libraryGroups>) => groups.map((g) => [g.label, g.rows.map((r) => r.problem.id)]);
 

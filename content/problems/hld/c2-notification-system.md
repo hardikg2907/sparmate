@@ -4,6 +4,7 @@ track: hld
 title: Notification System
 difficulty: medium
 tags: [message-queues, fan-out, idempotency, rate-limiting, retries, scheduling]
+order: 3
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Notification System"

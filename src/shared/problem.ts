@@ -28,6 +28,8 @@ export const ProblemMetaSchema = z.strictObject({
   title: z.string().min(2).max(120),
   difficulty: z.enum(["easy", "medium", "hard"]),
   tags: z.array(z.string().max(40)).max(12),
+  /** Place of a built-in problem among the new problems of its round type. Questions the candidate added have none. */
+  order: z.number().int().positive().optional(),
   /** Where the problem sits in TRACKER.md. Null for problems that are not in the tracker. */
   tracker: z
     .strictObject({

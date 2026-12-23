@@ -4,6 +4,7 @@ track: hld
 title: Web Crawler
 difficulty: medium
 tags: [frontier, politeness, dedup, bloom-filter, partitioning, recrawl]
+order: 11
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Web Crawler"

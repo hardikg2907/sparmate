@@ -4,6 +4,7 @@ track: hld
 title: Proximity Service (Nearby Places)
 difficulty: easy
 tags: [geospatial, geohash, quadtree, read-heavy, replication, caching]
+order: 16
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Proximity Service (Yelp / nearby places)"

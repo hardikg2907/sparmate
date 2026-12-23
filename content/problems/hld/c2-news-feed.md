@@ -4,6 +4,7 @@ track: hld
 title: News Feed (Twitter/Instagram)
 difficulty: medium
 tags: [fan-out, read-heavy, caching, pagination, cdn]
+order: 5
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "News Feed (Twitter/Instagram)"
