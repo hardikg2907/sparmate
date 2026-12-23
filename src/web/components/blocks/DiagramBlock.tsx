@@ -2,6 +2,9 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { blockToPlainText, type DiagramBlock as DiagramBlockType } from "../../../shared/blocks";
 import { layoutFlowDiagram, layoutSequenceDiagram, type PositionedEdgeLabel } from "./diagramLayout";
 
+/** A diagram a little wider than its pane shrinks to fit, down to this share of its size; below it the text is too small. */
+const MIN_SCALE = 0.84;
+
 export interface DiagramBlockProps {
   block: DiagramBlockType;
 }
@@ -83,8 +86,8 @@ export function DiagramBlock({ block }: DiagramBlockProps) {
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
-          className="mx-auto block select-none text-muted-foreground"
-          style={{ fontFamily: "var(--font-sans)" }}
+          className="mx-auto block h-auto max-w-full select-none text-muted-foreground"
+          style={{ fontFamily: "var(--font-sans)", minWidth: Math.round(width * MIN_SCALE) }}
         >
           <defs>
             <marker id={markerId} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto">

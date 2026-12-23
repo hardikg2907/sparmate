@@ -93,6 +93,28 @@ describe("ChatBlocks", () => {
     }
   });
 
+  it("lines figures up on the right, and starts sentences on the left so they leave room for the labels", () => {
+    const render = (value: string) =>
+      renderToStaticMarkup(
+        <ChatBlocks
+          blocks={[
+            {
+              kind: "kv",
+              rows: [
+                { key: "Plain list", value },
+                { key: "Peak", value: "40,000/s" },
+              ],
+            },
+          ]}
+          settled={false}
+          disabled={false}
+          onChoose={noopChoose}
+        />,
+      );
+    expect(render("about 1 TB").match(/text-right/g)).toHaveLength(2);
+    expect(render("At about 10 bytes per id, the feeds take about 1 TB.")).not.toContain("text-right");
+  });
+
   it("renders unsettled options as buttons, wraps long tokens across blocks, and collapses cleanly when settled", () => {
     const sendOptions: ChatBlock = {
       kind: "options",
