@@ -127,6 +127,28 @@ export function silenceCheckpoint(quietSinceMs: number, windowMs: number, nowMs:
   return { id: `silence:${atMs}`, kind: "silence", atMs };
 }
 
+/** A step nudge waits for this much quiet, so it does not cut in while he works. */
+export const NUDGE_PAUSE_MS = 8_000;
+/** How long after the step's planned end the nudge stops waiting for that quiet. */
+export const NUDGE_MAX_WAIT_MS = 45_000;
+
+export type NudgeDecision = { kind: "send" } | { kind: "drop" } | { kind: "wait"; untilMs: number };
+
+/**
+ * What to do now about the nudge for a step whose planned end has passed. All times are round time, so a pause never
+ * counts. The extension, five-minutes and time-up lines speak instead of a nudge that would land beside them.
+ */
+export function nudgeDecision(stepEnd: Checkpoint, now: { phase: string; quietSinceMs: number; atMs: number }, checkpoints: readonly Checkpoint[]): NudgeDecision {
+  if (now.phase !== stepEnd.phase) return { kind: "drop" };
+  const latest = stepEnd.atMs + NUDGE_MAX_WAIT_MS;
+  const crowded = checkpoints.some(
+    (c) => (c.kind === "extension" || c.kind === "five_minutes" || c.kind === "time_up") && c.atMs > stepEnd.atMs - SILENCE_GAP_MS && c.atMs <= Math.max(latest, now.atMs),
+  );
+  if (crowded) return { kind: "drop" };
+  const untilMs = Math.min(now.quietSinceMs + NUDGE_PAUSE_MS, latest);
+  return untilMs > now.atMs ? { kind: "wait", untilMs } : { kind: "send" };
+}
+
 /** Pure: which checkpoints are due now, and when the next one falls. */
 export function dueCheckpoints(checkpoints: readonly Checkpoint[], fired: ReadonlySet<string>, nowRoundMs: number): { due: Checkpoint[]; nextAtMs: number | null } {
   const due: Checkpoint[] = [];

@@ -372,7 +372,17 @@ resumes from `session.sdk.interviewerSessionId`.
 
 Checkpoints (each fires at most once, only while status is `live`, never while the interviewer is mid-reply;
 if it is mid-reply, fire right after):
-- Every phase end time from `phasePlan` while the candidate is still in that phase: a `<clock>` nudge event.
+- Every phase end time from `phasePlan` except the last, while the candidate is still in that phase. The ends are
+  cumulative, so minutes saved in an early step roll forward. In a guided round and in a gap-practice round it is a
+  `<clock>` event that the model may answer with `<silent/>`. In a timed round (an interview with no `focus`) it is a
+  step nudge: one short line, never silent, that says the time for the step is used and names the next step, with no
+  feedback, hint, question or `set_phase`. The move stays with the candidate. The nudge waits for a pause: it goes
+  when he has been quiet for 8 seconds (his activity and the interviewer's shown lines, and not while a reply is
+  under way), or 45 seconds after the planned end, whichever is first (`nudgeDecision` in
+  `src/server/engine/clock.ts`). These are round time, so a pause holds the wait. It is dropped when he leaves the
+  step first, and when the extension, five-minutes or time-up event falls from one minute before the planned end to
+  the end of the wait. Each step gets at most one. A step entered after its planned end gets none, and a nudge still
+  waiting when the server stops is lost.
 - Extension point (HLD: duration − 10 min; LLD: duration − 15 min): a `<clock>` event telling the
   interviewer to deliver the extension now in one short message, choosing from the brief's Curveballs or
   Extensions section. Store it as `session.extension`.
@@ -522,8 +532,8 @@ On end: status `debriefing`, `debrief.progress` updates, then:
 Same interface as the Claude driver, no network, deterministic, fast (stream a reply in a few chunks over
 about 300 ms):
 - interviewer/guide: first reply is the brief's "Opening prompt"; later replies are short phase-aware lines;
-  answers `<silent/>` to most clock events, with a check-in line on silence and a planned-length line in guided
-  mode; delivers a canned extension at the extension checkpoint; calls
+  answers `<silent/>` to most clock events, with a step nudge line in a timed round, a check-in line on silence and
+  a planned-length line in guided mode; delivers a canned extension at the extension checkpoint; calls
   `set_phase` when the candidate's message contains "let's move to <phase label>".
 - tester: three scenarios, one pass and two fails that share one cause (all three fail, with the cause "Did not compile", when the code does not compile).
 - judge: a valid scorecard whose quotes are copied from real candidate lines (so quote checks pass), plus one
@@ -1342,7 +1352,7 @@ Interviewer (interview mode), from `content/teaching.md` section 10 and the rese
   concern, H3 offers two options) and records each with `note_hint` at the level it reads as (once it is
   unsticking him, a line that names the concern is an H2; outside a stuck moment the extension, the concurrency
   follow-up, "where does it break first" and a deeper probe are not hints), calling it before the reply text.
-- Time: nudges at phase overruns via clock events (in a guided round, one offer to move on once his time in a step reaches twice its plan); checks in once, with no hint, when the silence event says he has been quiet; delivers the extension when told; closes once, without feedback.
+- Time: in a timed round, one short nudge when a step's planned time is used (section 5.5); otherwise speaks at a phase overrun only when it matters (in a guided round, one offer to move on once his time in a step reaches twice its plan); checks in once, with no hint, when the silence event says he has been quiet; delivers the extension when told; closes once, without feedback.
 - LLD: answers C++ syntax questions at once with a tiny snippet; never writes the candidate's design or
   code; may ask "run it and show me" and use `run_code`/`read_code` near the end; asks the concurrency
   follow-up if time allows.

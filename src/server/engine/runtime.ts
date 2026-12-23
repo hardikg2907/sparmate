@@ -43,6 +43,7 @@ import { CheckerOutputSchema, checkerMessage, evidenceKey, mergeCheck, stepReadi
 import {
   CheckpointScheduler,
   formatClock,
+  nudgeDecision,
   phaseOverCheckpoint,
   phaseWindows,
   planCheckpoints,
@@ -52,6 +53,7 @@ import {
   SILENCE_WINDOW_MS,
   silenceCheckpoint,
   type Checkpoint,
+  type NudgeDecision,
 } from "./clock";
 import type { ServerConfig } from "./config";
 import {
@@ -910,6 +912,8 @@ export class SessionRuntime {
     }
     this.broadcast({ type: "phase.changed", phase, by });
     this.sendState();
+    // A nudge still waiting belongs to the step he just left, and coming back must not revive it.
+    this.setNudge(null);
     this.armPhaseOver();
     this.scheduler?.reschedule();
     void this.checkStep(left, { leaving: true });
@@ -931,6 +935,47 @@ export class SessionRuntime {
       this.checkpoints.push(cp);
       this.scheduler?.setCheckpoints(this.checkpoints);
     }
+  }
+
+  /** Only an interview round that is not gap practice is held to its plan. */
+  private get timed(): boolean {
+    return this.session.mode === "interview" && !this.session.focus;
+  }
+
+  /** Keeps at most one pending look at a step nudge on the scheduler, so pause, end and dispose stop it too. */
+  private setNudge(cp: Checkpoint | null): void {
+    this.checkpoints = this.checkpoints.filter((c) => !c.id.startsWith("nudge:"));
+    if (cp) this.checkpoints.push(cp);
+    this.scheduler?.setCheckpoints(this.checkpoints);
+  }
+
+  private nudgeNow(stepEnd: Checkpoint): NudgeDecision {
+    // A reply under way is not a pause: the nudge would follow it at once.
+    const atMs = this.roundNow();
+    const quietSinceMs = this.interview.busy ? atMs : this.quietSince();
+    return nudgeDecision(stepEnd, { phase: this.session.phase, quietSinceMs, atMs }, this.checkpoints);
+  }
+
+  private onStepEnd(phase: string): void {
+    const stepEnd = this.checkpoints.find((c) => c.id === `phase_end:${phase}`);
+    if (!stepEnd) return;
+    const decision = this.nudgeNow(stepEnd);
+    if (decision.kind === "send") this.enqueue(this.interview, this.clockQueued(stepEnd));
+    if (decision.kind !== "wait") return;
+    const { untilMs } = decision;
+    // The scheduler is still walking its list, so the next look is armed once it has finished.
+    queueMicrotask(() => {
+      if (this.disposed || this.session.phase !== phase) return;
+      this.setNudge({ id: `nudge:${phase}:${untilMs}`, kind: "phase_end", atMs: untilMs, phase });
+      this.scheduler?.reschedule();
+    });
+  }
+
+  private nudgeStep(phase: string): { label: string; next: string } | undefined {
+    const index = this.plan.findIndex((p) => p.id === phase);
+    const step = this.plan[index];
+    const next = this.plan[index + 1];
+    return step && next ? { label: step.label, next: next.label } : undefined;
   }
 
   /** Any sign that he is working starts a new quiet stretch, which may earn its own check-in. */
@@ -1164,6 +1209,10 @@ export class SessionRuntime {
       return;
     }
     if ((cp.kind === "phase_end" || cp.kind === "phase_over") && this.session.phase !== cp.phase) return;
+    if (cp.kind === "phase_end" && this.timed) {
+      this.onStepEnd(cp.phase ?? "");
+      return;
+    }
     if (cp.kind === "time_up") {
       void this.endRound("time");
       return;
@@ -1650,6 +1699,8 @@ export class SessionRuntime {
         const status = this.session.status;
         if (cp.kind === "time_up" ? status !== "ended" : status !== "live") return null;
         if ((cp.kind === "phase_end" || cp.kind === "phase_over") && this.session.phase !== cp.phase) return null;
+        // An extension or time warning may have fallen due while the nudge waited in line.
+        if (cp.kind === "phase_end" && this.timed && this.nudgeNow(cp).kind === "drop") return null;
         // A step that already passed has the "Move on" button; an offer would only nag.
         if (cp.kind === "phase_over" && this.session.stepVerdicts?.[cp.phase ?? ""]?.verdict === "pass") return null;
         // He may have started work, or the interviewer may have spoken, while this turn waited in line.
@@ -1664,7 +1715,8 @@ export class SessionRuntime {
           return null;
         }
         const since = this.lastCandidateAt === null ? null : Math.max(0, this.roundNow() - this.lastCandidateAt);
-        const detail = { quietMs: this.roundNow() - this.quietSince(), plannedMs: this.session.durationMs };
+        const step = cp.kind === "phase_end" && this.timed ? this.nudgeStep(cp.phase ?? "") : undefined;
+        const detail = { quietMs: this.roundNow() - this.quietSince(), plannedMs: this.session.durationMs, ...(step ? { step } : {}) };
         return {
           turn: { text: clockTurn(this.timeView(), since, cp.kind, this.session.track, detail), meta: { kind: "clock", checkpoint: cp.kind } },
           commit: () => {},

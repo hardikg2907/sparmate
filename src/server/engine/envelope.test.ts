@@ -105,6 +105,14 @@ describe("clock turn", () => {
     expect(text.endsWith("\n</clock>")).toBe(true);
   });
 
+  it("names both steps in a timed round's step nudge, which is never silent", () => {
+    const text = clockTurn({ ...time, phaseId: "entities" }, null, "phase_end", "hld", { step: { label: "Core entities", next: "API" } });
+    expect(text).toContain('the step "Core entities" is used');
+    expect(text).toContain('move to the step "API"');
+    expect(text).toContain("do not call set_phase");
+    expect(text).not.toContain("<silent/>");
+  });
+
   it("asks for one short offer to move on, and never for silence, at twice a step's plan", () => {
     const text = clockTurn({ ...time, phaseId: "requirements", plannedStartMs: 0, plannedEndMs: 5 * MIN }, null, "phase_over", "hld");
     expect(text).toContain("offers to move on");
