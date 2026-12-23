@@ -3,6 +3,9 @@ import { ROUND_TYPES, byTrack, type Track } from "./roundTypes";
 export type { Track };
 export type Mode = "interview" | "guided";
 
+/** How the hidden note after a step-end line starts. The server writes it, and the room finds that line by it. */
+export const STEP_END_NOTE = "clock: planned end of phase";
+
 export interface PhaseDef {
   id: string;
   label: string;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { STEP_END_NOTE } from "../../shared/phases";
 import type { TranscriptEntry } from "../../shared/types";
 import { NO_CUE, isTimedRound, nudgeIds, observeStep, planWindows, stepPace } from "./plan";
 
@@ -148,7 +149,7 @@ describe("nudgeIds", () => {
     text,
     ...extra,
   });
-  const note = entry("n1", "system", 'clock: planned end of phase "design"', { kind: "clock", hidden: true });
+  const note = entry("n1", "system", `${STEP_END_NOTE} "design"`, { kind: "clock", hidden: true });
 
   it("finds the line the hidden note follows", () => {
     expect([...nudgeIds([entry("t1", "interviewer", "Go on."), entry("t2", "interviewer", "Time for this step."), note])]).toEqual(["t2"]);

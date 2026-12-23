@@ -1,3 +1,4 @@
+import { STEP_END_NOTE } from "../../shared/phases";
 import type { TranscriptEntry } from "../../shared/types";
 
 export interface PlanPhase {
@@ -78,7 +79,7 @@ export function nudgeIds(transcript: readonly TranscriptEntry[]): Set<string> {
   let before: TranscriptEntry | undefined;
   for (const item of transcript) {
     if (item.channel !== "interview") continue;
-    if (item.hidden && item.kind === "clock" && item.text.startsWith("clock: planned end of phase") && before?.role === "interviewer") ids.add(before.id);
+    if (item.hidden && item.kind === "clock" && item.text.startsWith(STEP_END_NOTE) && before?.role === "interviewer") ids.add(before.id);
     before = item;
   }
   return ids;

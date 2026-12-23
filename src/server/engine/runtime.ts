@@ -10,7 +10,7 @@ import { frameEvidence, pinTargets, pinTargetsText, stepFrames, withFrameMembers
 import { graphToText, sceneToGraph } from "../../shared/graph/sceneToGraph";
 import { levelConfig } from "../../shared/levels";
 import { lintProse } from "../../shared/lint";
-import { isPhaseOf, phasePlan, phasesFor, type PhaseDef } from "../../shared/phases";
+import { STEP_END_NOTE, isPhaseOf, phasePlan, phasesFor, type PhaseDef } from "../../shared/phases";
 import type { Problem } from "../../shared/problem";
 import { LIMITS, type ClientMsg, type ServerMsg } from "../../shared/protocol";
 import { checkQuotes, checkStepQuotes } from "../../shared/quotes";
@@ -178,7 +178,7 @@ function phaseOverLabel(phase: string): string {
 function clockLabel(cp: Checkpoint): string {
   switch (cp.kind) {
     case "phase_end":
-      return `clock: planned end of phase "${cp.phase}"`;
+      return `${STEP_END_NOTE} "${cp.phase}"`;
     case "phase_over":
       return phaseOverLabel(cp.phase ?? "");
     case "extension":
