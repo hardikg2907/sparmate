@@ -28,13 +28,13 @@ export function Timer({ mode, roundMs, durationMs, status }: { mode: Mode; round
         aria-label={guided ? `Elapsed ${formatClock(roundMs)}` : `Time left ${formatClock(Math.max(0, remaining))}`}
         className={cn(
           "flex h-8 items-baseline gap-1.5 rounded-md px-2.5 pt-[3px] transition-colors duration-200",
-          level === "over" && "tint bg-destructive-soft text-destructive",
-          level === "low" && "tint bg-warning-soft text-warning",
+          level === "over" && "bg-destructive-soft text-destructive",
+          level === "low" && "bg-warning-soft text-warning",
           level === "ok" && "room-timer text-foreground",
           paused && level === "ok" && "text-warning",
         )}
       >
-        <span className={cn("font-mono text-title font-bold tabular-nums", level === "ok" && !paused && "text-gradient")}>
+        <span className={cn("font-mono text-title font-bold tabular-nums", level === "ok" && !paused && "text-foreground")}>
           {formatClock(guided ? roundMs : Math.max(0, remaining))}
         </span>
         <span className="hidden text-meta font-semibold text-muted-foreground lg:inline">{guided ? "elapsed" : level === "over" ? "time up" : "left"}</span>

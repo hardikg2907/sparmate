@@ -51,7 +51,7 @@ export function TimingSection({ scorecard }: { scorecard: Scorecard }) {
 
   return (
     <section id="timing" aria-label="Where the time went">
-      <Card variant="raised" className="p-5 sm:p-6">
+      <Card className="p-5 sm:p-6">
         {rows.length > 0 ? <TimingRows rows={rows} /> : null}
 
         {scorecard.timeline.length > 0 ? (

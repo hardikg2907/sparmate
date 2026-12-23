@@ -60,7 +60,7 @@ export function EvidenceItem({ evidence, verified, point, dimensionName }: { evi
 
 function ScoreTile({ score, className }: { score: number; className: string }) {
   return (
-    <span className={cn("tint flex size-9 shrink-0 items-center justify-center rounded-lg text-lead font-bold tabular-nums", className)} aria-hidden="true">
+    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg text-lead font-bold tabular-nums", className)} aria-hidden="true">
       {score}
     </span>
   );
@@ -83,7 +83,7 @@ export function DimensionsTable({ scorecard }: { scorecard: Scorecard }) {
 
   return (
     <section id="dimensions" aria-label="Evidence by score">
-      <Card variant="raised" className="divide-y divide-border overflow-hidden">
+      <Card className="divide-y divide-border overflow-hidden">
         {scorecard.dimensions.map((dimension) => {
           const tone = SCORE_TONE[dimension.score] ?? "neutral";
           return (

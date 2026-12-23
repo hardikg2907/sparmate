@@ -523,9 +523,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Card variant="raised" className="scroll-mt-20 p-6 sm:p-7">
+    <Card className="scroll-mt-20 p-6 sm:p-7">
       <section id={`settings-${id}`} ref={refFor(id)} aria-labelledby={`settings-${id}-title`}>
-        <h2 id={`settings-${id}-title`} className="text-title font-bold tracking-[-0.01em]">
+        <h2 id={`settings-${id}-title`} className="text-title font-bold ">
           {title}
         </h2>
         {help ? <p className="mt-0.5 text-ui text-muted-foreground">{help}</p> : null}

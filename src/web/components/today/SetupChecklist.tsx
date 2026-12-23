@@ -16,7 +16,7 @@ export function SetupChecklist({ steps }: { steps: readonly SetupStep[] }) {
   const current = steps.findIndex((s) => !s.done);
   return (
     <>
-      <h2 id="hero-title" className="font-display text-display font-extrabold tracking-[-0.03em]">
+      <h2 id="hero-title" className="text-display font-bold ">
         Set up in {steps.length === 4 ? "four" : steps.length} steps
       </h2>
       <p className="mt-2 max-w-[56ch] text-body text-muted-foreground">Two minutes of setup, then your first round. Everything else fills in by itself.</p>

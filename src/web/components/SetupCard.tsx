@@ -32,7 +32,7 @@ export function SetupCard({ checks }: { checks: SetupCheck[] }) {
   if (!missing.some((check) => !check.optional)) return null;
   return (
     <section aria-labelledby="setup-heading" className="reveal">
-      <Card variant="raised" className="space-y-4 p-5">
+      <Card className="space-y-4 p-5">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 shrink-0 text-warning">
             <WarnIcon size={16} />

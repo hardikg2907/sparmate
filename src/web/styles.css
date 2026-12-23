@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
-@import "@fontsource-variable/atkinson-hyperlegible-mono/wght.css";
+@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/geist-mono/wght.css";
 
 /* The theme comes from the saved setting, not the OS, so `dark:` must follow the class on <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -14,310 +14,159 @@
   color-scheme: light;
   --radius: 0.625rem;
 
-  --background: #f3f4f6;
-  --foreground: #181b22;
+  --background: #ffffff;
+  --foreground: #171717;
   --card: #ffffff;
-  --card-foreground: #181b22;
+  --card-foreground: #171717;
   --popover: #ffffff;
-  --popover-foreground: #181b22;
-  --primary: #3443c0;
+  --popover-foreground: #171717;
+  --primary: #0057d1;
   --primary-foreground: #ffffff;
-  --primary-hover: #2a37a6;
-  --primary-text: #2f3db0;
-  --primary-soft: #e8eafb;
-  --primary-soft-foreground: #28349a;
-  --secondary: #eceef2;
-  --secondary-foreground: #181b22;
-  --muted: #eceef2;
-  --muted-foreground: #485060;
-  --faint: #5d6575;
-  --accent: #e3e6ec;
-  --accent-foreground: #181b22;
-  --destructive: #a3221a;
+  --primary-hover: #0049b0;
+  --primary-text: #0057d1;
+  --primary-soft: #e6effc;
+  --primary-soft-foreground: #0a4db3;
+  --secondary: #f4f4f4;
+  --secondary-foreground: #171717;
+  --muted: #f4f4f4;
+  --muted-foreground: #5c5c5c;
+  --faint: #6b6b6b;
+  --accent: #eeeeee;
+  --accent-foreground: #171717;
+  --destructive: #c4121a;
   --destructive-foreground: #ffffff;
-  --destructive-soft: #fbe7e5;
-  --destructive-fill: #c0392b;
-  --success: #12663a;
-  --success-soft: #e1f2e8;
-  --success-fill: #1a7b46;
-  --warning: #7a4a00;
-  --warning-soft: #fbefd6;
-  --warning-fill: #b06f06;
-  --border: #dcdfe5;
-  --input: #78808f;
-  --ring: #3443c0;
-  --chart-1: #3443c0;
-  --chart-2: #1a7b46;
+  --destructive-soft: #fdeaea;
+  --destructive-fill: #cf2a30;
+  --success: #19743a;
+  --success-soft: #e4f3e8;
+  --success-fill: #2f9e52;
+  --warning: #944a00;
+  --warning-soft: #fdf0d6;
+  --warning-fill: #f7ad1b;
+  --border: #e8e8e8;
+  --border-strong: #c9c9c9;
+  --input: #858585;
+  --ring: #0057d1;
+  --chart-1: #0057d1;
+  --chart-2: #2f9e52;
   --chart-3: #b06f06;
-  --chart-4: #8a3ab9;
-  --chart-5: #0f7a8a;
+  --chart-4: #7a3e9d;
+  --chart-5: #0a7f99;
   --diff-add: #e2f5e8;
   --diff-del: #fde7e5;
   --diff-add-text: #0f5a30;
   --diff-del-text: #8f1d17;
 
-  /* Surfaces: the canvas of reading pages sits below the page background; a raised panel sits above a card. */
-  --sunken: #e8ebf1;
+  /* A quiet fill for a group inside another surface. */
+  --sunken: #f7f7f7;
   --raised: #ffffff;
-  --border-strong: #c5cad4;
-  /* The one deep panel per page, for the thing to do next. Its own text and button colours keep AA on it. */
-  --hero: #1f2780;
-  --hero-foreground: #ffffff;
-  --hero-muted: #cdd2ff;
-  --hero-accent: #ffffff;
-  --hero-accent-foreground: #1f2780;
 
-  --elev-xs: 0 1px 2px rgb(16 20 32 / 0.05);
-  --elev-sm: 0 1px 2px rgb(16 20 32 / 0.05), 0 4px 12px rgb(16 20 32 / 0.07);
-  --elev-md: 0 2px 4px rgb(16 20 32 / 0.05), 0 10px 24px rgb(16 20 32 / 0.1);
-  --elev-lg: 0 2px 4px rgb(16 20 32 / 0.06), 0 12px 28px rgb(16 20 32 / 0.12), 0 28px 56px rgb(31 39 128 / 0.12);
-  --shadow-float: 0 1px 2px rgb(16 20 32 / 0.06), 0 8px 24px rgb(16 20 32 / 0.12), 0 24px 48px rgb(16 20 32 / 0.08);
-
-  /*
-   * Light and depth. Every text colour keeps AA against the darkest and the lightest stop of the gradient it sits
-   * on, and against the brightest point of the canvas glow.
-   */
-  --glow-1: rgb(219 225 255 / 0.7);
-  --glow-2: rgb(236 223 254 / 0.7);
-  --glow-3: rgb(214 239 243 / 0.7);
-  --highlight: rgb(255 255 255 / 0.9);
-  --edge-top: rgb(16 20 32 / 0.05);
-  --edge-bottom: rgb(16 20 32 / 0.13);
-  --raised-top: #ffffff;
-  --raised-bottom: #fbfbfe;
-  --primary-top: #4353cf;
-  --primary-bottom: #2d3aae;
-  --primary-hover-top: #3a49c4;
-  --primary-shadow: rgb(52 67 192 / 0.45);
-  --ring-glow: rgb(52 67 192 / 0.22);
-  --brand-top: #5664dc;
-  --brand-bottom: #2f3db0;
-  --hairline: linear-gradient(90deg, transparent, rgb(52 67 192 / 0.45) 30%, rgb(124 77 219 / 0.4) 70%, transparent);
-  --hero-gradient: linear-gradient(125deg, #1b2273 0%, #2a309f 50%, #4630a8 100%);
-  --hero-glow: rgb(58 44 156 / 0.38);
-  --hero-button-top: #ffffff;
-  --hero-button-bottom: #e4e7ff;
-  --hero-button-glow: rgb(255 255 255 / 0.45);
-  --bar-top: #ffffff;
-  --bar-bottom: #b9b2ff;
-  --band-good: linear-gradient(100deg, #d3eedd, #eef8f2 70%);
-  --band-warn: linear-gradient(100deg, #f8e5bb, #fdf6e4 70%);
-  --band-bad: linear-gradient(100deg, #f8dad6, #fdf1ef 70%);
-  /* Room: the second brand stop of every gradient edge and fill, the lit current step, and his chat bubble. */
-  --brand-violet: #7c4ddb;
-  --brand-teal: #0e8fa0;
-  --step-current-top: #f3f4ff;
-  --step-current-bottom: #e1e5fb;
-  --bubble-top: #eff1fe;
-  --bubble-bottom: #dfe3fa;
-
-  /*
-   * Mesh panels (the verdict header and the recommended round). Three tones: a near-black corner at the top, a bright
-   * saturated tone through the middle, and a pale wash rising from the bottom. White text sits only on the dark and
-   * bright tones; whatever sits on the wash sits on a dark glass tile.
-   */
-  --mesh-base: #2b2170;
-  --mesh-corner: #1a1030;
-  --mesh-violet: #7e4bb8;
-  --mesh-brand: #3443c0;
-  --mesh-glow-edge: rgb(236 232 255 / 0.7);
-  --mesh-glow-body: rgb(169 155 240 / 0.7);
-  --mesh-ring: rgb(52 67 192 / 0.28);
-  --mesh-shadow: 0 15px 38px -14px rgb(52 40 140 / 0.28);
-  --mesh-tile: rgb(26 16 48 / 0.82);
-  --mesh-tile-ring: rgb(236 232 255 / 0.2);
-
-  /* Buttons: a flat primary fill, and a quiet secondary with a 1 px border. */
-  --btn-primary: #3443c0;
-  --btn-primary-hover: #4150d2;
+  /* The main action is ink, not a hue, so a colour on the page always means a state or a link. */
+  --btn-primary: #171717;
+  --btn-primary-hover: #383838;
   --btn-primary-foreground: #ffffff;
-  --btn-secondary-bg: #f3f4f8;
-  --btn-secondary-hover: #e8ebf1;
-  --btn-secondary-fg: #181b22;
-  --btn-secondary-ring: #c5cad4;
 
-  /* The one warm accent, for "Start here" and highlight moments only. */
-  --amber: #f6c96a;
-  --amber-foreground: #3d2900;
+  /* The two ends of the one gradient, always mixed thin. */
+  --wash-1: #0a4fe0;
+  --wash-2: #12b4d6;
+
+  --elev-xs: 0 1px 2px rgb(0 0 0 / 0.05);
+  --elev-sm: 0 1px 2px rgb(0 0 0 / 0.05), 0 2px 8px rgb(0 0 0 / 0.05);
+  --elev-md: 0 8px 24px -10px rgb(0 0 0 / 0.16);
+  --elev-lg: 0 16px 40px -16px rgb(0 0 0 / 0.24);
+  --shadow-float: 0 2px 6px rgb(0 0 0 / 0.05), 0 16px 40px -16px rgb(0 0 0 / 0.28);
 }
 
 .dark {
   color-scheme: dark;
 
-  --background: #100d1c;
-  --foreground: #e8eaf0;
-  --card: #1b1e25;
-  --card-foreground: #e8eaf0;
-  --popover: #20232b;
-  --popover-foreground: #e8eaf0;
-  --primary: #8e9cff;
-  --primary-foreground: #0e1230;
-  --primary-hover: #a5b0ff;
-  --primary-text: #a3afff;
-  --primary-soft: #262c52;
-  --primary-soft-foreground: #c9d0ff;
-  --secondary: #242832;
-  --secondary-foreground: #e8eaf0;
-  --muted: #242832;
-  --muted-foreground: #b1b8c6;
-  --faint: #959eae;
-  --accent: #2b303b;
-  --accent-foreground: #e8eaf0;
-  --destructive: #ff9a91;
+  --background: #000000;
+  --foreground: #ededed;
+  --card: #000000;
+  --card-foreground: #ededed;
+  --popover: #0f0f0f;
+  --popover-foreground: #ededed;
+  --primary: #6db1ff;
+  --primary-foreground: #001a33;
+  --primary-hover: #8cc2ff;
+  --primary-text: #6db1ff;
+  --primary-soft: #0c2342;
+  --primary-soft-foreground: #a8d0ff;
+  --secondary: #161616;
+  --secondary-foreground: #ededed;
+  --muted: #161616;
+  --muted-foreground: #a1a1a1;
+  --faint: #8f8f8f;
+  --accent: #1f1f1f;
+  --accent-foreground: #ededed;
+  --destructive: #ff7f84;
   --destructive-foreground: #1f0a08;
-  --destructive-soft: #3b1c1a;
-  --destructive-fill: #e5655a;
-  --success: #6fd69c;
-  --success-soft: #16301f;
-  --success-fill: #3fae6f;
-  --warning: #f2b755;
-  --warning-soft: #372a10;
-  --warning-fill: #d99a2b;
-  --border: #2e333e;
-  --input: #6f7889;
-  --ring: #a3afff;
-  --chart-1: #8e9cff;
-  --chart-2: #3fae6f;
-  --chart-3: #d99a2b;
-  --chart-4: #c08ae6;
-  --chart-5: #4cc3d1;
-  --diff-add: #14301f;
-  --diff-del: #3a1a19;
-  --diff-add-text: #9be3b9;
-  --diff-del-text: #ffb4ad;
+  --destructive-soft: #2e1214;
+  --destructive-fill: #e5484d;
+  --success: #5fc97a;
+  --success-soft: #0f2617;
+  --success-fill: #3fae60;
+  --warning: #ffb84d;
+  --warning-soft: #2e1f06;
+  --warning-fill: #f7ad1b;
+  --border: #242424;
+  --border-strong: #474747;
+  --input: #6e6e6e;
+  --ring: #6db1ff;
+  --chart-1: #6db1ff;
+  --chart-2: #3fae60;
+  --chart-3: #f7ad1b;
+  --chart-4: #d09af0;
+  --chart-5: #4fd0e0;
+  --diff-add: #10291a;
+  --diff-del: #341517;
+  --diff-add-text: #8fe0a8;
+  --diff-del-text: #ffb0b3;
 
-  --sunken: #0c0a17;
-  --raised: #211e33;
-  --border-strong: #424857;
-  --hero: #2a3380;
-  --hero-foreground: #f2f3ff;
-  --hero-muted: #c3c9ff;
-  --hero-accent: #8e9cff;
-  --hero-accent-foreground: #0e1230;
+  --sunken: #0f0f0f;
+  --raised: #000000;
 
-  --elev-xs: 0 1px 2px rgb(0 0 0 / 0.3);
-  --elev-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.25);
-  --elev-md: 0 2px 4px rgb(0 0 0 / 0.3), 0 10px 24px rgb(0 0 0 / 0.35);
-  --elev-lg: 0 2px 4px rgb(0 0 0 / 0.35), 0 12px 28px rgb(0 0 0 / 0.45), 0 28px 56px rgb(0 0 0 / 0.35);
-  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45), 0 24px 56px rgb(0 0 0 / 0.3);
+  --btn-primary: #ededed;
+  --btn-primary-hover: #ffffff;
+  --btn-primary-foreground: #0a0a0a;
 
-  --glow-1: rgb(110 124 255 / 0.154);
-  --glow-2: rgb(168 85 247 / 0.105);
-  --glow-3: rgb(45 212 191 / 0.063);
-  --highlight: rgb(255 255 255 / 0.07);
-  --edge-top: rgb(255 255 255 / 0.13);
-  --edge-bottom: rgb(255 255 255 / 0.04);
-  --raised-top: #262338;
-  --raised-bottom: #1f1c30;
-  --primary-top: #a9b3ff;
-  --primary-bottom: #7f8df6;
-  --primary-hover-top: #bcc4ff;
-  --primary-shadow: rgb(142 156 255 / 0.4);
-  --ring-glow: rgb(163 175 255 / 0.25);
-  --brand-top: #a9b3ff;
-  --brand-bottom: #7f8df6;
-  --hairline: linear-gradient(90deg, transparent, rgb(142 156 255 / 0.5) 30%, rgb(192 138 230 / 0.45) 70%, transparent);
-  --hero-gradient: linear-gradient(125deg, #20276a 0%, #2e3690 50%, #45339a 100%);
-  --hero-glow: rgb(110 100 255 / 0.32);
-  --hero-button-top: #aab4ff;
-  --hero-button-bottom: #8291fb;
-  --hero-button-glow: rgb(142 156 255 / 0.6);
-  --bar-top: #b3bcff;
-  --bar-bottom: #7c6cf0;
-  --band-good: linear-gradient(100deg, #1b3d28, #13241a 70%);
-  --band-warn: linear-gradient(100deg, #44330f, #2a200c 70%);
-  --band-bad: linear-gradient(100deg, #4a221f, #2c1614 70%);
-  --brand-violet: #c08ae6;
-  --brand-teal: #4cc3d1;
-  --step-current-top: #2f3667;
-  --step-current-bottom: #252b52;
-  --bubble-top: #2d3462;
-  --bubble-bottom: #242a50;
+  --wash-1: #1d55f0;
+  --wash-2: #4fe0f0;
 
-  --mesh-base: #1d1650;
-  --mesh-corner: #05030c;
-  --mesh-violet: #7a5ad8;
-  --mesh-brand: #3443c0;
-  --mesh-glow-edge: rgb(185 173 255 / 0.7);
-  --mesh-glow-body: rgb(111 99 216 / 0.7);
-  --mesh-ring: rgb(142 156 255 / 0.18);
-  --mesh-shadow: 0 15px 40px -14px rgb(122 90 216 / 0.3);
-  --mesh-tile: rgb(12 8 40 / 0.8);
-  --mesh-tile-ring: rgb(185 173 255 / 0.22);
-
-  --btn-primary: #4c58d8;
-  --btn-primary-hover: #5a66e6;
-  --btn-primary-foreground: #ffffff;
-  --btn-secondary-bg: #221c45;
-  --btn-secondary-hover: #2c2558;
-  --btn-secondary-fg: #cfc7ff;
-  --btn-secondary-ring: #352c66;
-
-  --amber: #f6c96a;
-  --amber-foreground: #3d2900;
-}
-
-/*
- * Inside a mesh panel every text and status token takes its dark-theme value, in either theme, because the panel is
- * dark in both. White and the status colours keep AA on the dark tones, the bright tone and the glass tiles.
- */
-.on-mesh {
-  --foreground: #ffffff;
-  --card-foreground: #ffffff;
-  --muted-foreground: #f0ecff;
-  --faint: #ddd7ff;
-  --card: #1a1442;
-  --muted: #2a2360;
-  --accent: #2c2564;
-  --raised: #1f1850;
-  --border: rgb(255 255 255 / 0.18);
-  --border-strong: rgb(255 255 255 / 0.3);
-  --primary: #8e9cff;
-  --primary-text: #c3caff;
-  --ring: #c3caff;
-  --ring-glow: rgb(195 202 255 / 0.3);
-  --highlight: rgb(255 255 255 / 0.07);
-  --success: #6fd69c;
-  --success-soft: #16301f;
-  --success-fill: #3fae6f;
-  --warning: #fad38e;
-  --warning-soft: #372a10;
-  --warning-fill: #d99a2b;
-  --destructive: #ff9a91;
-  --destructive-soft: #3b1c1a;
-  --destructive-fill: #e5655a;
-  --btn-primary: #4c58d8;
-  --btn-primary-hover: #5a66e6;
-  --btn-secondary-bg: #221c45;
-  --btn-secondary-hover: #2c2558;
-  --btn-secondary-fg: #cfc7ff;
-  --btn-secondary-ring: #352c66;
+  --elev-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elev-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+  --elev-md: 0 8px 24px -10px rgb(0 0 0 / 0.8);
+  --elev-lg: 0 16px 40px -16px rgb(0 0 0 / 0.9);
+  --shadow-float: 0 2px 6px rgb(0 0 0 / 0.5), 0 16px 40px -12px rgb(0 0 0 / 0.9);
 }
 
 @theme {
-  /* One family in two cuts: its letters stay distinct (I l 1, O 0) when reading code and quotes tired. */
-  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
-  /* Rounded where the system has it (no font download, so the CSP stays as it is); Atkinson at weight 800 elsewhere. */
-  --font-display: ui-rounded, "SF Pro Rounded", "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --text-meta: 12px;
-  --text-meta--line-height: 16px;
-  --text-ui: 13px;
-  --text-ui--line-height: 18px;
+  /* Geist is a variable font: headings sit at 600 and controls at 500, and nothing is heavier. */
+  --font-weight-semibold: 550;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+
+  --text-meta: 13px;
+  --text-meta--line-height: 18px;
+  --text-ui: 14px;
+  --text-ui--line-height: 20px;
   --text-body: 15px;
   --text-body--line-height: 24px;
-  --text-lead: 18px;
-  --text-lead--line-height: 26px;
-  --text-title: 22px;
-  --text-title--line-height: 28px;
-  --text-title--letter-spacing: -0.02em;
+  --text-lead: 17px;
+  --text-lead--line-height: 24px;
+  --text-lead--letter-spacing: -0.015em;
+  --text-title: 24px;
+  --text-title--line-height: 30px;
+  --text-title--letter-spacing: -0.035em;
   --text-display: 32px;
-  --text-display--line-height: 36px;
-  --text-display--letter-spacing: -0.02em;
-  --text-mega: 48px;
-  --text-mega--line-height: 52px;
-  --text-mega--letter-spacing: -0.02em;
+  --text-display--line-height: 38px;
+  --text-display--letter-spacing: -0.04em;
+  --text-mega: 52px;
+  --text-mega--line-height: 56px;
+  --text-mega--letter-spacing: -0.045em;
 
   --ease-out-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -378,15 +227,8 @@
   --color-sunken: var(--sunken);
   --color-raised: var(--raised);
   --color-border-strong: var(--border-strong);
-  --color-hero: var(--hero);
-  --color-hero-foreground: var(--hero-foreground);
-  --color-hero-muted: var(--hero-muted);
-  --color-hero-accent: var(--hero-accent);
-  --color-hero-accent-foreground: var(--hero-accent-foreground);
   --color-btn-primary: var(--btn-primary);
   --color-btn-primary-foreground: var(--btn-primary-foreground);
-  --color-amber: var(--amber);
-  --color-amber-foreground: var(--amber-foreground);
 }
 
 /* The frame never scrolls. `clip` rather than `hidden`, because a hidden box still scrolls from code (focus, anchors,
@@ -507,7 +349,7 @@ body {
 .md h2,
 .md h3,
 .md h4 {
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.3;
   margin: 1em 0 0.4em;
 }
@@ -532,7 +374,7 @@ body {
   text-decoration-color: currentColor;
 }
 .md strong {
-  font-weight: 650;
+  font-weight: 600;
 }
 .md code {
   font-family: var(--font-mono);
@@ -600,7 +442,7 @@ body {
 }
 .md th {
   background: var(--muted);
-  font-weight: 650;
+  font-weight: 600;
 }
 .md hr {
   border: 0;
@@ -613,178 +455,37 @@ body {
  * shadow, border colour or fill) still wins over them.
  */
 @layer components {
-  /* The reading pages' canvas: soft light from three corners. The glow stays put while the content scrolls. */
-  .page-canvas {
-    background-color: var(--sunken);
+  /* The one gradient of the app: a thin wash behind the thing to do next. */
+  .wash {
+    background-image: linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--wash-1) 8%, var(--background)),
+      color-mix(in srgb, var(--wash-2) 6%, var(--background)) 40%,
+      var(--background) 75%
+    );
+  }
+  /* The same light from the top of a page, for the page that has one job. */
+  .page-wash {
     background-image:
-      radial-gradient(56rem 34rem at 6% -8rem, var(--glow-1), transparent 70%), radial-gradient(46rem 30rem at 100% 2rem, var(--glow-2), transparent 70%),
-      radial-gradient(60rem 36rem at 45% calc(100% + 10rem), var(--glow-3), transparent 70%);
-  }
-
-  .header-hairline::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 -1px;
-    height: 1px;
-    background: var(--hairline);
-    pointer-events: none;
-  }
-
-  .brand-tile {
-    background-image: linear-gradient(145deg, var(--brand-top), var(--brand-bottom));
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.3),
-      0 2px 8px -2px var(--primary-shadow);
-  }
-
-  .surface-flat {
-    box-shadow:
-      inset 0 1px 0 var(--highlight),
-      var(--elev-xs);
-  }
-
-  /* A hairline that is lighter at the top than at the bottom, so the panel reads as lit from above. */
-  .surface-raised {
-    border: 1px solid transparent;
-    background:
-      linear-gradient(var(--raised-top), var(--raised-bottom)) padding-box,
-      linear-gradient(180deg, var(--edge-top), var(--edge-bottom)) border-box;
-    box-shadow:
-      inset 0 1px 0 var(--highlight),
-      var(--elev-md);
-  }
-
-  .surface-hero {
-    background-color: var(--hero);
-    background-image: var(--hero-gradient);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.2),
-      inset 0 0 0 1px rgb(255 255 255 / 0.06),
-      var(--elev-lg),
-      0 30px 70px -24px var(--hero-glow);
+      radial-gradient(60% 100% at 30% 0, color-mix(in srgb, var(--wash-1) 6%, transparent), transparent),
+      radial-gradient(50% 90% at 78% 0, color-mix(in srgb, var(--wash-2) 6%, transparent), transparent);
+    background-size: 100% 300px;
+    background-repeat: no-repeat;
   }
 
   .surface-float {
-    box-shadow:
-      inset 0 1px 0 var(--highlight),
-      var(--shadow-float);
+    box-shadow: var(--shadow-float);
   }
 
-  /* Tinted glass: the pill's own text colour lightly shades its top edge and draws its rim. */
-  .tint {
-    background-image: linear-gradient(180deg, color-mix(in srgb, currentColor 10%, transparent), transparent 85%);
-    box-shadow:
-      inset 0 1px 0 var(--highlight),
-      inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
-  }
-
-  /* Buttons are flat: a plain fill, a 1 px lighter edge along the top and one small shadow. They move 1 px when pressed. */
   .btn-primary {
     background-color: var(--btn-primary);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 1px 2px rgb(16 20 32 / 0.25);
   }
   .btn-primary:hover:not(:disabled) {
     background-color: var(--btn-primary-hover);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--wash-2) 35%, transparent);
   }
-
-  .btn-outline {
-    box-shadow: 0 1px 2px rgb(16 20 32 / 0.06);
-  }
-  .btn-outline:hover {
-    border-color: color-mix(in srgb, var(--primary) 45%, var(--input));
-  }
-
-  .btn-secondary {
-    background-color: var(--btn-secondary-bg);
-    border-color: var(--btn-secondary-ring);
-    color: var(--btn-secondary-fg);
-  }
-  .btn-secondary:hover:not(:disabled) {
-    background-color: var(--btn-secondary-hover);
-  }
-
-  .btn:focus-visible {
-    box-shadow: 0 0 0 6px var(--ring-glow);
-  }
-  /* Mesh panel: layered radial gradients, so the three tones blend like a mesh instead of lying in stripes. */
-  .mesh {
-    position: relative;
-    isolation: isolate;
-    color: #ffffff;
-    background-color: var(--mesh-base);
-    background-image:
-      radial-gradient(60% 60% at 100% 0%, var(--mesh-corner) 0%, transparent 72%),
-      radial-gradient(110% 58% at 50% 116%, var(--mesh-glow-edge) 0%, var(--mesh-glow-body) 50%, transparent 88%),
-      radial-gradient(60% 80% at 0% 40%, var(--mesh-violet) 0%, transparent 75%), radial-gradient(75% 60% at 52% 48%, var(--mesh-brand) 0%, transparent 78%);
-    box-shadow:
-      inset 0 0 0 1px var(--mesh-ring),
-      inset 0 1px 0 rgb(255 255 255 / 0.14),
-      var(--mesh-shadow);
-  }
-  /* Anything that sits over the pale glow sits on a dark tile, so white text keeps its contrast there. */
-  .mesh-tile {
-    background-color: var(--mesh-tile);
-    box-shadow: inset 0 0 0 1px var(--mesh-tile-ring);
-  }
-  /* A text link in a mesh panel usually lands on the pale glow, so it sits on the same tile as a pill. */
-  .mesh-link {
-    background-color: var(--mesh-tile);
-    box-shadow: inset 0 0 0 1px var(--mesh-tile-ring);
-    @apply rounded-full px-2.5 py-0.5;
-  }
-
-  /* Large counts shade from the text colour into the brand ink. Both ends keep AA on the panel behind them. */
-  .text-gradient {
-    background-image: linear-gradient(170deg, var(--foreground) 35%, var(--primary-text));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  @media (forced-colors: active) {
-    .text-gradient {
-      background: none;
-      color: CanvasText;
-    }
-  }
-
-  /* A section heading's rule starts in the brand ink and fades out to the right. */
-  .section-rule {
-    position: relative;
-  }
-  .section-rule::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 2px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, var(--primary) 0, var(--border-strong) 7rem, var(--border-strong) 60%, transparent);
-    pointer-events: none;
-  }
-
-  /* The bars of the daily chart on the deep panel. */
-  .bar-fill {
-    background-image: linear-gradient(180deg, var(--bar-top), var(--bar-bottom));
-  }
-
-  /* The verdict band, tinted by the call, with a soft light from its left edge. */
-  .band-good,
-  .band-warn,
-  .band-bad {
-    background-image: radial-gradient(32rem 14rem at 0% 0%, color-mix(in srgb, var(--band-light) 10%, transparent), transparent 70%), var(--band);
-  }
-  .band-good {
-    --band: var(--band-good);
-    --band-light: var(--success-fill);
-  }
-  .band-warn {
-    --band: var(--band-warn);
-    --band-light: var(--warning-fill);
-  }
-  .band-bad {
-    --band: var(--band-bad);
-    --band-light: var(--destructive-fill);
+  .btn-primary:active:not(:disabled) {
+    scale: 0.98;
   }
 }
 
@@ -934,15 +635,13 @@ body {
 .pop-in {
   animation: ir-pop-in 0.18s var(--ease-out-quick) backwards;
 }
-/* Frosted so the message under it stays legible; it sits at the right edge, away from the reading column. */
 .jump-latest {
-  background: color-mix(in srgb, var(--card) 55%, transparent);
-  border-color: color-mix(in srgb, var(--border) 70%, transparent);
-  backdrop-filter: blur(12px) saturate(1.4);
-  box-shadow: var(--elev-xs);
+  background: var(--background);
+  border-color: var(--border);
+  box-shadow: var(--elev-sm);
 }
 .jump-latest:hover {
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: var(--muted);
 }
 .page-enter {
   animation: ir-rise 0.36s var(--ease-out-quick) backwards;
@@ -998,30 +697,21 @@ body {
 .attention {
   animation: ir-attention 0.9s ease-out 2;
 }
-/* Interactive cards and rows rise on hover, so it is clear they act as one target. */
+/* An interactive block answers the pointer with its edge and fill, so it is clear it acts as one target. */
 .lift {
   transition:
-    transform 0.18s var(--ease-out-quick),
-    box-shadow 0.18s var(--ease-out-quick),
-    border-color 0.18s;
+    border-color 0.15s,
+    background-color 0.15s;
 }
 .lift:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    var(--elev-lg);
-  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  border-color: var(--border-strong);
+  background-color: var(--muted);
 }
-/* Rows inside a divided list rise less, and above their neighbours, so the hairlines stay clean. */
 .lift-row {
-  position: relative;
-  transition:
-    transform 0.18s var(--ease-out-quick),
-    background-color 0.18s;
+  transition: background-color 0.15s;
 }
 .lift-row:hover {
-  z-index: 1;
-  transform: translateY(-1px);
+  background-color: var(--muted);
 }
 .skeleton {
   background: linear-gradient(90deg, var(--muted) 0%, color-mix(in srgb, var(--accent) 70%, var(--muted)) 50%, var(--muted) 100%);
@@ -1064,10 +754,8 @@ body {
 }
 .plan-needle {
   transition: left 0.25s linear;
-  background-image: linear-gradient(180deg, var(--primary), var(--brand-violet));
-  box-shadow:
-    0 0 0 2px var(--card),
-    0 0 8px var(--primary-shadow);
+  background: var(--foreground);
+  box-shadow: 0 0 0 2px var(--background);
 }
 .shadow-float {
   box-shadow: var(--shadow-float);
@@ -1085,10 +773,6 @@ body {
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
-  .lift:hover,
-  .lift-row:hover {
-    transform: none;
-  }
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none;
@@ -1096,13 +780,11 @@ body {
 }
 
 /*
- * Room chrome. The room is a work surface, so it takes the reading pages' finish without their ambient motion: the
- * canvas light shows only through the glass header and the work bar; raised, lit cards float on
- * them (the checklist, pins and their notes); and only his own actions make anything move.
+ * Room chrome. The room is a work surface: panes meet at hairlines, nothing floats but the notes on the board, and
+ * only the person's own actions make anything move.
  */
 .room-canvas {
-  background-color: var(--sunken);
-  background-image: radial-gradient(48rem 18rem at 4% -6rem, var(--glow-1), transparent 70%), radial-gradient(40rem 16rem at 100% -4rem, var(--glow-2), transparent 70%);
+  background-color: var(--background);
 }
 .room-header {
   position: relative;
@@ -1110,31 +792,17 @@ body {
 }
 .room-header__bar {
   position: relative;
-  background: color-mix(in srgb, var(--card) 80%, transparent);
-  box-shadow: var(--elev-xs);
-  backdrop-filter: blur(24px) saturate(1.5);
+  background: var(--background);
 }
 .room-chip {
   display: inline-flex;
   align-items: center;
-  border-radius: 9999px;
-  padding: 2px 10px;
   font-size: var(--text-meta);
   line-height: var(--text-meta--line-height);
-  font-weight: 650;
-  background-color: var(--muted);
   color: var(--muted-foreground);
 }
 .room-chip[data-mode="guided"] {
-  background-color: var(--primary-soft);
-  color: var(--primary-soft-foreground);
-}
-/* The clock sits in a shallow well, so it reads as an instrument rather than one more label. */
-.room-timer {
-  background: color-mix(in srgb, var(--sunken) 70%, transparent);
-  box-shadow:
-    inset 0 1px 2px rgb(16 20 32 / 0.08),
-    inset 0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--primary-text);
 }
 
 /* The fill grows by scale, not width, so a tick of the clock never re-lays out the step bar. */
@@ -1144,11 +812,10 @@ body {
   border-radius: inherit;
   transform-origin: left center;
   transition: transform 0.3s var(--ease-out-quick);
-  background-image: linear-gradient(90deg, color-mix(in srgb, var(--input) 75%, transparent), var(--input));
+  background: var(--border-strong);
 }
 .room-progress[data-current] {
-  background-image: linear-gradient(90deg, var(--primary), var(--brand-violet));
-  box-shadow: 0 0 6px color-mix(in srgb, var(--primary) 45%, transparent);
+  background: var(--foreground);
 }
 .room-ring__fg {
   transition: stroke-dashoffset 0.24s var(--ease-out-quick);
@@ -1160,31 +827,24 @@ body {
 
 .room-toolbar {
   position: relative;
-  background: color-mix(in srgb, var(--card) 60%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    inset 0 -1px 0 var(--border);
+  background: var(--background);
+  box-shadow: inset 0 -1px 0 var(--border);
 }
 .room-tab::after {
-  background-image: linear-gradient(90deg, var(--primary), var(--brand-violet));
+  background: var(--foreground);
 }
 
-/* The palette is a raised side panel; its rows answer the pointer the way list rows do on the reading pages. */
 .ir-palette {
-  background: linear-gradient(180deg, var(--raised-top), var(--raised-bottom));
+  background: var(--background);
   box-shadow: inset -1px 0 0 var(--border);
 }
 .ir-palette__item {
   transition:
     background-color 0.15s,
-    box-shadow 0.15s,
     scale 0.15s;
 }
 .ir-palette__item:enabled:hover {
-  background-color: var(--accent);
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    0 1px 2px rgb(16 20 32 / 0.08);
+  background-color: var(--muted);
 }
 .ir-palette__item:enabled:active {
   scale: 0.98;
@@ -1197,38 +857,32 @@ body {
 }
 
 .room-side {
-  background: var(--card);
+  background: var(--background);
   box-shadow: inset 1px 0 0 var(--border);
 }
 /* The console below the editor. */
 .room-console {
-  background: linear-gradient(180deg, var(--raised-top), var(--card) 40%);
-  box-shadow:
-    inset 0 1px 0 var(--border),
-    inset 0 2px 0 var(--highlight);
+  background: var(--background);
+  box-shadow: inset 0 1px 0 var(--border);
 }
 
-/* Chat. His bubbles carry a light brand gradient; the other side stays a plain transcript. */
+/* Chat. The candidate's own replies sit in a quiet fill; the other side is a plain transcript. */
 .chat-head {
   position: relative;
-  background: linear-gradient(180deg, var(--raised-top), var(--card));
+  background: var(--background);
 }
 .chat-bubble {
-  background-image: linear-gradient(165deg, var(--bubble-top), var(--bubble-bottom));
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    inset 0 0 0 1px color-mix(in srgb, var(--primary) 10%, transparent),
-    0 4px 12px -6px var(--primary-shadow);
+  background: var(--muted);
 }
 .chat-avatar {
-  background-image: linear-gradient(145deg, var(--brand-top), var(--brand-violet));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 14%, transparent);
+  background: var(--btn-primary);
+  color: var(--btn-primary-foreground);
 }
 .chat-rule-l {
-  background: linear-gradient(90deg, transparent, var(--border-strong));
+  background: var(--border);
 }
 .chat-rule-r {
-  background: linear-gradient(90deg, var(--border-strong), transparent);
+  background: var(--border);
 }
 .chat-extension {
   position: relative;
@@ -1238,51 +892,31 @@ body {
   box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
 }
 .composer {
-  background: linear-gradient(180deg, var(--raised-top), var(--card));
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    0 1px 2px rgb(16 20 32 / 0.06);
+  background: var(--background);
   transition:
     border-color 0.15s,
-    box-shadow 0.2s var(--ease-out-quick);
+    box-shadow 0.15s;
 }
 .composer:focus-within {
   border-color: var(--ring);
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    0 0 0 4px var(--ring-glow),
-    0 8px 24px -10px var(--primary-shadow);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 16%, transparent);
 }
 .composer:has(textarea:disabled) {
   background: var(--muted);
 }
 .composer-foot {
-  background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--sunken) 55%, var(--card)));
+  background: var(--background);
 }
 
-/* The step verdict is the room's one raised card: lit from above, with the brand hairline along its top edge. */
 .room-checklist {
   position: relative;
   display: flex;
   flex-direction: column;
   max-height: 42%;
   margin: 8px 8px 4px;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background:
-    linear-gradient(var(--raised-top), var(--raised-bottom)) padding-box,
-    linear-gradient(180deg, var(--edge-top), var(--edge-bottom)) border-box;
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    var(--elev-md);
-}
-.room-checklist::before {
-  content: "";
-  position: absolute;
-  inset: -1px 12px auto;
-  height: 1px;
-  background: var(--hairline);
-  pointer-events: none;
+  background: var(--background);
 }
 
 /* Pins sit over the canvas; only the pins themselves take the pointer, so drawing under them still works. */
@@ -1314,27 +948,21 @@ body {
   border-radius: 9999px;
   border: 0;
   background-color: var(--primary);
-  background-image: linear-gradient(160deg, var(--primary-top), var(--primary-bottom));
   color: var(--primary-foreground);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
   pointer-events: auto;
   cursor: pointer;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 0 0 2px var(--card),
-    0 2px 10px -1px color-mix(in srgb, var(--pin-tone) 55%, transparent);
+  box-shadow: 0 0 0 2px var(--background);
   transition: box-shadow 0.15s;
   animation: ir-pin-in 0.18s var(--ease-out-quick) backwards;
 }
 .ir-pin:hover,
 .ir-pin[aria-expanded="true"] {
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 0 0 2px var(--card),
-    0 0 0 6px color-mix(in srgb, var(--pin-tone) 24%, transparent),
-    0 2px 14px color-mix(in srgb, var(--pin-tone) 55%, transparent);
+    0 0 0 2px var(--background),
+    0 0 0 6px color-mix(in srgb, var(--pin-tone) 24%, transparent);
 }
 .ir-pin:focus-visible {
   outline: 2px solid var(--ring);
@@ -1347,12 +975,12 @@ body {
 }
 .ir-pin[data-tone="held"] {
   --pin-tone: var(--success-fill);
-  background-image: linear-gradient(160deg, var(--card), var(--success-soft));
+  background-color: var(--success-soft);
   color: var(--success);
 }
 .ir-pin[data-tone="gap"] {
   --pin-tone: var(--destructive-fill);
-  background-image: linear-gradient(160deg, var(--card), var(--destructive-soft));
+  background-color: var(--destructive-soft);
   color: var(--destructive);
 }
 @keyframes ir-note-in {
@@ -1374,12 +1002,9 @@ body {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--raised-top), var(--popover) 60%);
+  background: var(--popover);
   color: var(--popover-foreground);
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    inset 0 2px 0 -1px color-mix(in srgb, var(--pin-tone) 70%, transparent),
-    var(--shadow-float);
+  box-shadow: var(--shadow-float);
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
   pointer-events: none;
@@ -1404,7 +1029,6 @@ body {
   height: 8px;
   border-radius: 9999px;
   background: currentColor;
-  box-shadow: 0 0 6px color-mix(in srgb, var(--pin-tone) 70%, transparent);
 }
 .ir-pin-pop[data-tone="held"] {
   --pin-tone: var(--success-fill);
@@ -1425,18 +1049,13 @@ body {
   padding: 10px;
   border-radius: var(--radius);
   background: var(--sunken);
-  box-shadow:
-    inset 0 1px 3px rgb(16 20 32 / 0.1),
-    inset 0 0 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 .step-thumb {
   position: relative;
   overflow: hidden;
   border-radius: calc(var(--radius) - 4px);
   background: #ffffff;
-  box-shadow:
-    0 0 0 1px var(--border),
-    var(--elev-sm);
+  box-shadow: 0 0 0 1px var(--border);
 }
 .step-thumb img {
   display: block;
@@ -1456,7 +1075,7 @@ body {
   width: 20px;
   height: 20px;
   font-size: 10px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+  box-shadow: none;
   cursor: default;
   animation: none;
 }
@@ -1515,27 +1134,24 @@ body {
 
 /* Room top bar, work bar and chat extras. */
 
-/* The plan track's segments: finished ones are solid, the current one is lit, later ones stay flat. */
 .plan-seg {
   position: relative;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--muted);
   color: var(--faint);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 55%, transparent);
   transition: background-color 0.15s;
 }
 .plan-seg:hover:not(:disabled) {
   background: var(--accent);
 }
 .plan-seg[data-done] {
-  background: var(--primary-soft);
-  color: var(--primary-soft-foreground);
-  box-shadow: none;
+  background: var(--accent);
+  color: var(--muted-foreground);
 }
 .plan-seg[data-current] {
   padding: 0;
-  box-shadow: inset 0 0 0 1px var(--primary);
+  box-shadow: inset 0 0 0 1px var(--foreground);
 }
 .plan-seg:focus-visible {
   outline: 2px solid var(--ring);
@@ -1545,18 +1161,18 @@ body {
 /* A small segmented switch for the work bar. */
 .seg {
   gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius);
-  background: var(--muted);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 50%, transparent);
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--sunken);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .seg__item {
   height: 100%;
-  border-radius: 5px;
+  border-radius: 7px;
   padding: 0 12px;
   font-size: var(--text-ui);
   line-height: var(--text-ui--line-height);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--muted-foreground);
   transition:
@@ -1567,8 +1183,9 @@ body {
   color: var(--foreground);
 }
 .seg__item[data-active] {
-  background: var(--primary-soft);
-  color: var(--primary-soft-foreground);
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 .seg__item:disabled {
   opacity: 0.55;
@@ -1628,23 +1245,19 @@ body {
 
 /* The pause cover dims and blurs the work area; the top bar above it stays sharp. */
 .pause-cover {
-  background: rgb(12 14 40 / 0.4);
+  background: color-mix(in srgb, var(--background) 72%, transparent);
   backdrop-filter: blur(10px);
-}
-.dark .pause-cover {
-  background: rgb(4 5 12 / 0.6);
 }
 
 .speech-note {
   background: var(--primary-soft);
 }
 .step-needs {
-  background: linear-gradient(180deg, var(--raised-top), var(--raised-bottom));
+  background: var(--background);
   box-shadow: inset 0 0 0 1px var(--border);
 }
 .step-checklist__row {
   background: var(--muted);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-strong) 50%, transparent);
 }
 
 /* Highlights a code range referenced by a chat anchor without selecting text that a keypress would overwrite. */

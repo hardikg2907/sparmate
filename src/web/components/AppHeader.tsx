@@ -66,12 +66,12 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
       <div
         aria-hidden="true"
         data-on={scrolled}
-        className="pointer-events-none absolute inset-0 border-b border-border/70 bg-card/80 opacity-0 shadow-xs backdrop-blur-xl backdrop-saturate-150 transition-opacity duration-150 data-[on=true]:opacity-100"
+        className="pointer-events-none absolute inset-0 border-b border-border bg-background/85 opacity-0 backdrop-blur-xl transition-opacity duration-150 data-[on=true]:opacity-100"
       />
       <div className="relative mx-auto flex h-14 max-w-[1224px] items-center gap-2 px-4 sm:gap-4 sm:px-8 lg:gap-6">
-        <Link href="/" aria-label="Sparmate, Today" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md text-lead font-bold tracking-[-0.01em]">
-          <span className="brand-tile flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground" aria-hidden="true">
-            <Logo size={18} />
+        <Link href="/" aria-label="Sparmate, Today" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md text-body font-bold tracking-[-0.02em]">
+          <span className="flex size-7 items-center justify-center rounded-[7px] bg-btn-primary text-btn-primary-foreground" aria-hidden="true">
+            <Logo size={16} />
           </span>
           <span>Sparmate</span>
         </Link>
@@ -85,9 +85,7 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   "relative flex shrink-0 items-center gap-1.5 rounded-md px-3 text-ui font-medium transition-colors",
-                  current
-                    ? "text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
-                    : "text-muted-foreground hover:text-foreground",
+                  current ? "text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {tab.label}
@@ -100,7 +98,7 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
           <button
             type="button"
             onClick={openPalette}
-            className="flex h-9 items-center gap-2 rounded-lg border border-border bg-muted/60 px-3 text-ui max-md:w-9 max-md:justify-center max-md:px-0 md:w-36 lg:w-64 text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground max-sm:hidden"
+            className="flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-ui max-md:w-9 max-md:justify-center max-md:px-0 md:w-36 lg:w-64 text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground max-sm:hidden"
           >
             <SearchIcon size={15} />
             <span className="flex-1 text-left max-md:sr-only">Jump to…</span>
@@ -151,7 +149,7 @@ export function AppHeader({ testMode }: { testMode?: boolean }) {
         </div>
       </div>
       {testMode ? (
-        <div role="status" className="relative border-y border-warning-fill/60 bg-warning-soft py-0.5 text-center text-meta font-semibold text-warning">
+        <div role="status" className="relative border-b border-border bg-warning-soft py-0.5 text-center text-meta font-medium text-warning">
           Test mode: the model is faked
         </div>
       ) : null}
@@ -180,13 +178,13 @@ export function BottomTabs() {
   }, []);
   const item = "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-meta font-medium transition-colors";
   return (
-    <nav ref={root} aria-label="Main" className="bottom-tabs fixed inset-x-0 bottom-0 z-30 flex border-t border-border/70 bg-card/90 backdrop-blur-xl sm:hidden">
+    <nav ref={root} aria-label="Main" className="bottom-tabs fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-background/90 backdrop-blur-xl sm:hidden">
       {TABS.map((tab) => {
         const current = page !== null && tab.pages.includes(page);
         return (
           <Link key={tab.href} href={tab.href} aria-current={current ? "page" : undefined} className={cn(item, current ? "text-foreground" : "text-muted-foreground")}>
             <span className="relative">
-              <tab.icon size={20} className={current ? "text-primary-text" : ""} />
+              <tab.icon size={20} />
               {tab.href === "/practice" ? <DueBadge count={dueDrills} className="absolute -right-3.5 -top-1.5 px-1" /> : null}
             </span>
             {tab.label}

@@ -34,13 +34,13 @@ export function StudyNotes({ notes, saved, enabled, onDraft, onApply }: StudyNot
         Study notes
       </SectionTitle>
       {drafting ? (
-        <Card variant="raised" className="p-5">
+        <Card className="p-5">
           <Spinner label="Drafting study notes. This can take a minute." />
         </Card>
       ) : proposal ? (
         <ProposalView key={proposal.id} proposal={proposal} notes={notes} saved={saved} enabled={enabled} onDraft={onDraft} onApply={onApply} />
       ) : saved && notesWereSaved(saved) ? (
-        <Card variant="raised" className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
           <p className="flex items-center gap-2 text-body text-foreground" role="status">
             <CheckIcon size={16} className="text-success" />
             <span>
@@ -53,7 +53,7 @@ export function StudyNotes({ notes, saved, enabled, onDraft, onApply }: StudyNot
           </Button>
         </Card>
       ) : (
-        <Card variant="raised" className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
           <p className="max-w-xl text-body leading-relaxed text-muted-foreground">
             Draft updates to your tracker, review questions and notes from this round and the coach chat. Nothing is written until you read the changes and save.
           </p>
@@ -122,7 +122,7 @@ function ProposalView({ proposal, notes, enabled, onDraft, onApply }: { proposal
       {groups.map(([file, ops]) => {
         const diff = proposal.diffs.find((d) => d.file === file);
         return (
-          <Card key={file} variant="raised" className="overflow-hidden">
+          <Card key={file} className="overflow-hidden">
             <h3 className="border-b border-border bg-muted px-4 py-2 font-mono text-ui font-semibold">{file}</h3>
             <ul className="divide-y divide-border px-2 py-1">
               {ops.map((op) => {
@@ -193,7 +193,7 @@ function ApplyResult({ proposal, result, stale }: { proposal: Proposal; result: 
   // A stale draft already has its own banner, and every change failing for the same reason adds only noise.
   if (stale) return null;
   return (
-    <Card variant="raised" className="p-4" role="status">
+    <Card className="p-4" role="status">
       {result.applied.length > 0 ? (
         <div>
           <h3 className="flex items-center gap-2 text-ui font-semibold text-success">

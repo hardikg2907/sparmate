@@ -67,7 +67,7 @@ export function HistorySection({ data }: { data: StudyData }) {
         ) : history.length === 0 ? (
           <EmptyState title="Your finished rounds will appear here." />
         ) : (
-          <Card variant="raised" className="overflow-hidden">
+          <Card className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[42rem] border-collapse text-left text-ui">
                 <thead className="border-b border-border">

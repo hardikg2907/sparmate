@@ -82,8 +82,8 @@ function OpenLeetcode({ variant = "default", size = "lg" }: { variant?: "default
 /** One calm card for a state with no numbers to show. */
 function Notice({ title, children, actions }: { title: string; children: ReactNode; actions: ReactNode }) {
   return (
-    <Card variant="raised" className="max-w-3xl p-8 sm:p-10">
-      <h2 className="font-display text-title font-extrabold">{title}</h2>
+    <Card className="max-w-3xl p-8 sm:p-10">
+      <h2 className="text-title font-bold">{title}</h2>
       <p className="mt-2 max-w-[52ch] text-body text-muted-foreground">{children}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div>
     </Card>
@@ -129,7 +129,7 @@ export function DsaSection({ ctx, data, now: fixedNow }: { ctx: PageContext; dat
         {data.loading && named ? (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]" role="status">
             <span className="sr-only">Reading your LeetCode progress…</span>
-            <Skeleton className="h-80 rounded-3xl" />
+            <Skeleton className="h-80 rounded-xl" />
             <Skeleton className="h-64 rounded-xl" />
           </div>
         ) : shown ? (
@@ -196,10 +196,10 @@ function StaleNote({ res, data, now }: { res: DsaResponse; data: DsaData; now?: 
 function Hero({ res, ctx, now }: { res: DsaResponse; ctx: PageContext; now: Date }) {
   const today = planIndex(now);
   return (
-    <section aria-labelledby="dsa-hero" className="surface-raised rounded-xl bg-raised p-6 sm:p-8">
+    <section aria-labelledby="dsa-hero" className="rounded-xl border border-border bg-background p-6 sm:p-8">
       <div className="grid items-end gap-8 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-1 text-ui font-bold text-amber-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-ui font-bold text-warning">
             <TargetIcon size={14} />
             Weekly goal
           </span>
@@ -207,7 +207,7 @@ function Hero({ res, ctx, now }: { res: DsaResponse; ctx: PageContext; now: Date
             Mediums this week
           </h2>
           <p className="mt-1 flex items-baseline gap-3">
-            <span className="font-display text-[72px] font-extrabold leading-none tracking-[-0.03em] tabular-nums sm:text-[88px]">{res.week.mediums}</span>
+            <span className="text-mega font-bold leading-none tabular-nums">{res.week.mediums}</span>
             <span className="text-title font-semibold text-muted-foreground">of {res.weeklyGoal}</span>
           </p>
           <p className="mt-2 text-ui text-muted-foreground">{countLabel(res.week.solved)} this week</p>
@@ -271,7 +271,7 @@ function PassCard({ res, onOpen }: { res: DsaResponse; onOpen: () => void }) {
   const since = res.countFrom ? ` since ${dayMonth(res.countFrom)}` : "";
   const max = Math.max(1, ...focus.topics.map((t) => t.solved), ...res.topics.map((t) => t.solved));
   return (
-    <Card variant="raised" className="p-5 sm:p-6">
+    <Card className="p-5 sm:p-6">
       <h2 className="text-lead font-semibold">This pass</h2>
       <p className="mt-1 text-ui text-muted-foreground">
         {countLabel(res.pass.solved)}

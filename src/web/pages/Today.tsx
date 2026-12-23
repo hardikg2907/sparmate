@@ -219,7 +219,7 @@ function TodaySkeleton() {
 function NextUp({ days, kind, now }: { days: number; kind: DayKind; now: Date }) {
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
   return (
-    <Card variant="raised" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 p-5">
+    <Card className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 p-5">
       <h2 className="text-body font-semibold">
         Next up: {weekday(date)}, {KIND_LABEL[kind]}
       </h2>
@@ -229,7 +229,7 @@ function NextUp({ days, kind, now }: { days: number; kind: DayKind; now: Date })
 }
 
 const CHIP = "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-ui font-bold";
-const AMBER_CHIP = `${CHIP} bg-amber text-amber-foreground`;
+const AMBER_CHIP = `${CHIP} bg-warning-soft text-warning`;
 
 /** A label and its value in one pill, so the hero's facts take one row instead of a tile. */
 function FactChip({ label, children }: { label: string; children: ReactNode }) {
@@ -241,8 +241,8 @@ function FactChip({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const HERO_SHELL = "mesh on-mesh flex flex-col rounded-3xl p-6 sm:min-h-[300px] sm:p-8";
-const HERO_TITLE = "mt-5 font-display text-display font-extrabold tracking-[-0.03em] sm:text-[40px] sm:leading-[44px]";
+const HERO_SHELL = "wash border border-border flex flex-col rounded-xl p-6 sm:min-h-[300px] sm:p-8";
+const HERO_TITLE = "mt-5 text-display font-bold ";
 const HERO_WHY = "mt-2 max-w-[56ch] text-body text-muted-foreground";
 const HERO_ACTIONS = "mt-auto flex flex-wrap items-center gap-3 pt-7";
 
@@ -522,7 +522,7 @@ function FirstRunHero({ pick, data, ctx }: { pick: TodayHero; data: StudyData; c
     },
   ];
   return (
-    <section aria-labelledby="hero-title" className="mesh on-mesh rounded-3xl p-6 sm:p-8">
+    <section aria-labelledby="hero-title" className="wash border border-border rounded-xl p-6 sm:p-8">
       <SetupChecklist steps={steps} />
     </section>
   );
@@ -572,7 +572,7 @@ function UnfinishedCard({ rounds, data, onDiscard, now }: { rounds: UnfinishedRo
   const share = total && used !== null ? Math.min(1, used / total) : null;
   const more = rounds.length - 1;
   return (
-    <Card variant="raised" className="p-5" aria-labelledby="unfinished-title">
+    <Card className="p-5" aria-labelledby="unfinished-title">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3.5">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground" aria-hidden="true">
@@ -587,7 +587,7 @@ function UnfinishedCard({ rounds, data, onDiscard, now }: { rounds: UnfinishedRo
             </p>
           </div>
         </div>
-        {item.pause ? <span className="shrink-0 rounded-full bg-amber px-2.5 py-0.5 text-meta font-bold text-amber-foreground">Paused</span> : null}
+        {item.pause ? <span className="shrink-0 rounded-full bg-warning-soft px-2.5 py-0.5 text-meta font-bold text-warning">Paused</span> : null}
       </div>
       <div className="mt-3">
         <div className="flex items-baseline justify-between text-ui">
@@ -625,7 +625,7 @@ function MoreRedos({ redos, heroIsRedo, now }: { redos: RedoEntry[]; heroIsRedo:
   if (!next) return null;
   return (
     <Link href="/progress" className="group block">
-      <Card variant="raised" className="flex items-center gap-3.5 px-5 py-3.5 transition-colors group-hover:bg-accent/40">
+      <Card className="flex items-center gap-3.5 px-5 py-3.5 transition-colors group-hover:bg-accent/40">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground" aria-hidden="true">
           <CalendarIcon size={16} />
         </span>

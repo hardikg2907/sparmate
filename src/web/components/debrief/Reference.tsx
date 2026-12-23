@@ -6,7 +6,7 @@ export function ReferenceAnswer({ reference }: { reference: NonNullable<PublicSe
   if (reference.sections.length === 0) return null;
   return (
     <section id="reference" aria-label="Reference answer">
-      <Card variant="raised" className="p-4 sm:p-5">
+      <Card className="p-4 sm:p-5">
         <Disclosure summary="Show the reference answer">
           <p className="mb-3 text-ui text-muted-foreground">One good answer, not the only one. Read the scorecard first, then compare.</p>
           <div className="space-y-5">

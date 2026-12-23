@@ -29,7 +29,7 @@ export function JudgeSaw({ imageUrl, graphText, code, lld, theme, track, answers
   return (
     <section id="judge-saw" aria-label="What the judge saw">
       <div className="space-y-4">
-        <Card variant="raised" className="p-4 sm:p-5">
+        <Card className="p-4 sm:p-5">
           <h3 className="mb-2 text-ui font-semibold text-muted-foreground">Final board</h3>
           {imageFailed ? (
             <p className="rounded-lg border border-dashed border-input px-3 py-6 text-center text-ui text-muted-foreground">No board image was saved for this round.</p>
@@ -47,7 +47,7 @@ export function JudgeSaw({ imageUrl, graphText, code, lld, theme, track, answers
           )}
         </Card>
 
-        <Card variant="raised" className="p-4 sm:p-5">
+        <Card className="p-4 sm:p-5">
           <h3 className="mb-2 text-ui font-semibold text-muted-foreground">Board as text</h3>
           {text ? (
             <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-md border border-border bg-muted p-3 font-mono text-ui leading-relaxed" tabIndex={0}>
@@ -59,13 +59,13 @@ export function JudgeSaw({ imageUrl, graphText, code, lld, theme, track, answers
         </Card>
 
         {Object.values(answers).some((text) => text.trim() !== "") ? (
-          <Card variant="raised" className="overflow-hidden">
+          <Card className="overflow-hidden">
             <StepAnswers phases={phasesFor(track)} currentPhase="" texts={answers} />
           </Card>
         ) : null}
 
         {lld ? (
-          <Card id="final-code" variant="raised" className="p-4 sm:p-5">
+          <Card id="final-code" className="p-4 sm:p-5">
             <h3 className="mb-2 text-ui font-semibold text-muted-foreground">Final code</h3>
             {code ? (
               <div className="h-[22rem] overflow-hidden rounded-md border border-border [&>*]:h-full [&>*]:w-full">

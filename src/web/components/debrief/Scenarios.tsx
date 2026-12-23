@@ -25,7 +25,7 @@ export function ScenarioTable({ scorecard }: { scorecard: Scorecard }) {
           ))}
         </ul>
       ) : null}
-      <Card variant="raised" className="overflow-hidden">
+      <Card className="overflow-hidden">
         <table className="w-full border-collapse text-left">
           <thead className="bg-muted text-ui font-semibold text-muted-foreground">
             <tr>

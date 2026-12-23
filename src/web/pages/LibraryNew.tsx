@@ -275,7 +275,7 @@ function CustomPrompt({
             </div>
           </Card>
         ) : (
-          <Card variant="raised" className="p-5">
+          <Card className="p-5">
             <form onSubmit={startPreparation}>
               <label htmlFor="custom-prompt" className="mb-1.5 block text-ui font-semibold">
                 Paste an interview question

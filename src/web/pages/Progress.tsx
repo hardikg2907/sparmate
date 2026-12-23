@@ -262,7 +262,7 @@ function WeekStats({
   return (
     <dl aria-label="This week in numbers" className="grid grid-cols-2 gap-4">
       {items.map((item) => (
-        <Card key={item.label} variant="raised" className="px-4 py-3.5">
+        <Card key={item.label} className="px-4 py-3.5">
           <dt className="flex items-center gap-1 text-meta text-muted-foreground">
             {item.label}
             {item.value === "—" && item.note ? <InfoTip label={`About ${item.label}`}>{item.note}</InfoTip> : null}
@@ -278,9 +278,9 @@ function WeekStats({
 }
 
 function FocusCard({ focus, gap, data }: { focus: FocusSkill | null; gap: ReturnType<typeof gapForSkill>; data: StudyData }) {
-  const shell = "surface-raised rounded-xl bg-raised p-6 sm:p-8";
+  const shell = "rounded-xl border border-border bg-background p-6 sm:p-8";
   const chip = (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-1 text-ui font-bold text-amber-foreground">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-ui font-bold text-warning">
       <TargetIcon size={14} />
       Focus this week
     </span>
@@ -289,7 +289,7 @@ function FocusCard({ focus, gap, data }: { focus: FocusSkill | null; gap: Return
     return (
       <section aria-labelledby="focus-title" className={shell}>
         {chip}
-        <h2 id="focus-title" className="mt-5 font-display text-display font-extrabold">
+        <h2 id="focus-title" className="mt-5 text-display font-bold">
           Your focus appears after a scored round
         </h2>
         <p className="mt-3 max-w-[52ch] text-body text-muted-foreground">Finish a round and read its debrief. The lowest skill across your latest rounds shows up here.</p>
@@ -306,7 +306,7 @@ function FocusCard({ focus, gap, data }: { focus: FocusSkill | null; gap: Return
   return (
     <section aria-labelledby="focus-title" className={shell}>
       {chip}
-      <h2 id="focus-title" className="mt-5 font-display text-display font-extrabold sm:text-[44px] sm:leading-[48px]">
+      <h2 id="focus-title" className="mt-5 text-display font-bold ">
         {focus.name}
       </h2>
       <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
@@ -415,7 +415,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 function SkillsCard({ rows, rounds, mode, onMode }: { rows: SkillRow[]; rounds: number; mode: Mode; onMode: (mode: Mode) => void }) {
   return (
-    <Card variant="raised" className="p-5 sm:p-6">
+    <Card className="p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lead font-semibold">
           Level per skill
@@ -505,11 +505,11 @@ function SkillLine({ row }: { row: SkillRow }) {
   );
 }
 
-const PIP_TONE: Record<DrillOutcome, string> = { ready: "bg-success-fill", getting_there: "bg-amber", needs_work: "bg-destructive-fill" };
+const PIP_TONE: Record<DrillOutcome, string> = { ready: "bg-success-fill", getting_there: "bg-warning-fill", needs_work: "bg-destructive-fill" };
 
 function DrillKindsCard({ kinds, failed }: { kinds: DrillKindRow[] | null; failed: boolean }) {
   return (
-    <Card variant="raised" className="p-5 sm:p-6" aria-labelledby="drill-kinds-title">
+    <Card className="p-5 sm:p-6" aria-labelledby="drill-kinds-title">
       <h2 id="drill-kinds-title" className="text-lead font-semibold">
         Drills by kind
       </h2>
@@ -556,7 +556,7 @@ function DrillKindsCard({ kinds, failed }: { kinds: DrillKindRow[] | null; faile
 function RedosCard({ queue, now, onSeeAll }: { queue: RedoEntry[]; now: Date; onSeeAll: () => void }) {
   const next = queue.slice(0, 2);
   return (
-    <Card variant="raised" className="p-5 sm:p-6">
+    <Card className="p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lead font-semibold">Next redos</h2>
         {queue.length > 2 ? (

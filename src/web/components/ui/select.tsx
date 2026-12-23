@@ -12,7 +12,7 @@ export function SelectTrigger({ className, size = "default", children, ...rest }
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "group inline-flex items-center justify-between gap-2 rounded-md border border-input/70 bg-card px-2.5 text-ui font-medium text-foreground shadow-xs transition-[border-color,background-color] duration-150 hover:border-input hover:bg-accent disabled:cursor-not-allowed disabled:opacity-55 data-[placeholder]:text-faint [&>span]:truncate",
+        "group inline-flex items-center justify-between gap-2 rounded-md border border-border-strong bg-background px-2.5 text-ui font-medium text-foreground transition-[border-color,background-color] duration-150 hover:border-input hover:bg-muted disabled:cursor-not-allowed disabled:opacity-55 data-[placeholder]:text-faint [&>span]:truncate",
         size === "sm" ? "h-8" : "h-9",
         className,
       )}

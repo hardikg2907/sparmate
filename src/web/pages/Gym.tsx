@@ -103,7 +103,7 @@ function ClosedDrills({ rows }: { rows: GymClosedRow[] }) {
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, CLOSED_SHOWN);
   return (
-    <Card variant="raised" className="p-5 sm:p-6 lg:col-span-2" aria-labelledby="closed-drills">
+    <Card className="p-5 sm:p-6 lg:col-span-2" aria-labelledby="closed-drills">
       <div className="flex items-center justify-between gap-3">
         <h2 id="closed-drills" className="text-lead font-bold">
           Closed drills
@@ -138,9 +138,9 @@ function ClosedDrills({ rows }: { rows: GymClosedRow[] }) {
   );
 }
 
-const SHELL = "surface-raised rounded-xl bg-raised p-6 sm:p-9";
-const PILL = "inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-1 text-ui font-bold text-amber-foreground";
-const TITLE = "mt-5 font-display text-display font-extrabold sm:text-[44px] sm:leading-[48px]";
+const SHELL = "rounded-xl border border-border bg-background p-6 sm:p-9";
+const PILL = "inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-ui font-bold text-warning";
+const TITLE = "mt-5 text-display font-bold ";
 
 function Hero({ row, today }: { row: GymDrillRow; today: string }) {
   return (
@@ -257,8 +257,8 @@ function NothingDue({ gym, onAll }: { gym: GymSummary; onAll: () => void }) {
 
 function NothingYet() {
   return (
-    <Card variant="raised" className="max-w-3xl p-8 sm:p-10">
-      <h2 className="font-display text-title font-extrabold">Drills start after your first round</h2>
+    <Card className="max-w-3xl p-8 sm:p-10">
+      <h2 className="text-title font-bold">Drills start after your first round</h2>
       <p className="mt-2 max-w-[52ch] text-body text-muted-foreground">
         A drill trains one gap from a round you played, so it never gives away a problem you have not met. Finish a round and read its debrief, and your first drill appears the
         next day. A question you prepare yourself can be drilled at once, with no round played.
@@ -279,7 +279,7 @@ function AlsoDue({ rows, today, onAll, hasHero }: { rows: GymDrillRow[]; today: 
   const shown = rows.slice(0, ALSO_DUE_SHOWN);
   const more = rows.length - shown.length;
   return (
-    <Card variant="raised" className="p-5 sm:p-6" aria-labelledby="also-due">
+    <Card className="p-5 sm:p-6" aria-labelledby="also-due">
       <div className="flex items-center justify-between gap-3">
         <h2 id="also-due" className="text-lead font-bold">
           Also due

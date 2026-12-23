@@ -5,15 +5,15 @@ import { Card } from "../ui";
 const NAMED_SHARE = 0.12;
 
 function shade(index: number, count: number): string {
-  const mix = count > 1 ? Math.round((index / (count - 1)) * 100) : 0;
-  return `color-mix(in oklab, var(--brand-violet) ${mix}%, var(--primary))`;
+  const mix = count > 1 ? Math.round(70 - (index / (count - 1)) * 45) : 70;
+  return `color-mix(in oklab, var(--foreground) ${mix}%, var(--background))`;
 }
 
 export function PlanPreview({ plan, caption }: { plan: readonly { id: string; label: string; minutes: number }[]; caption: string }) {
   const total = plan.reduce((sum, p) => sum + p.minutes, 0);
   const short = plan.flatMap((p, index) => (p.minutes / total < NAMED_SHARE ? [{ ...p, index }] : []));
   return (
-    <Card variant="raised" aria-labelledby="plan-preview-title" className="p-5">
+    <Card aria-labelledby="plan-preview-title" className="p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="plan-preview-title" className="text-body font-semibold">
           Plan preview

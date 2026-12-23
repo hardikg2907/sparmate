@@ -19,7 +19,7 @@ export function StepAnswers({ phases, texts, className }: StepAnswersProps) {
       </header>
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
         {shown.map((phase) => (
-          <article key={phase.id} className="rounded-lg border border-border bg-card p-2.5 shadow-xs">
+          <article key={phase.id} className="rounded-lg border border-border bg-card p-2.5">
             <h4 className="text-ui font-semibold">{phase.label}</h4>
             <p className="mt-1 whitespace-pre-wrap break-words text-ui leading-snug text-foreground">{texts[phase.id]}</p>
           </article>

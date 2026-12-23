@@ -75,7 +75,7 @@ export function Steps({ scorecard, track, steps = {}, pins = [], elements = null
           const stepPins = numbered.filter((pin) => pin.phase === phase.id);
           const ring = ringView(step);
           return (
-            <Card key={phase.id} id={`step-${phase.id}`} variant="raised" className="p-5">
+            <Card key={phase.id} id={`step-${phase.id}`} className="p-5">
               <div className={cn("grid gap-5", thumbStep ? "md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]" : "")}>
                 {thumbStep && elements ? (
                   <FrameThumb elements={elements} step={thumbStep} pins={stepPins} numberOf={numberOf} label={phase.label} focusedElementId={focusedElementId} />
@@ -84,7 +84,7 @@ export function Steps({ scorecard, track, steps = {}, pins = [], elements = null
                   <header className="mb-3 flex items-center gap-3">
                     <h3 className="text-lead font-bold text-foreground">{phase.label}</h3>
                     {step && step.total > 0 ? (
-                      <span className="tint flex items-center gap-1.5 rounded-full bg-muted py-0.5 pl-1 pr-2.5 text-meta font-semibold text-muted-foreground">
+                      <span className="flex items-center gap-1.5 rounded-full bg-muted py-0.5 pl-1 pr-2.5 text-meta font-semibold text-muted-foreground">
                         <StepRing view={ring} size={18} enter />
                         {step.covered} of {step.total} on the checklist
                       </span>
@@ -173,7 +173,7 @@ export function Steps({ scorecard, track, steps = {}, pins = [], elements = null
 function StepHeading({ tone, children }: { tone: "good" | "bad"; children: ReactNode }) {
   return (
     <h4 className={cn("flex items-center gap-2 text-ui font-semibold", tone === "good" ? "text-success" : "text-destructive")}>
-      <span aria-hidden="true" className={cn("tint flex size-5 items-center justify-center rounded-full", tone === "good" ? "bg-success-soft" : "bg-destructive-soft")}>
+      <span aria-hidden="true" className={cn("flex size-5 items-center justify-center rounded-full", tone === "good" ? "bg-success-soft" : "bg-destructive-soft")}>
         {tone === "good" ? <CheckIcon size={12} /> : <MinusIcon size={12} />}
       </span>
       {children}

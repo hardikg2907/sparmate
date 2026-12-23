@@ -506,7 +506,7 @@ function RoomHeader({
 
   return (
     <header className="room-header shrink-0">
-      <div className="room-header__bar header-hairline flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 px-3 max-md:py-1.5 md:h-[52px] md:flex-nowrap">
+      <div className="room-header__bar flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 px-3 max-md:py-1.5 md:h-[52px] md:flex-nowrap">
         <Tooltip content="Back to Today">
           <Link
             href="/"
@@ -582,7 +582,7 @@ function DeltaChip({ delta }: { delta: PlanDelta }) {
   }, [behind]);
   return (
     <span
-      className={cn("delta-chip flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-meta font-semibold", behind ? "tint bg-warning-soft text-warning" : "text-faint")}
+      className={cn("delta-chip flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-meta font-semibold", behind ? "bg-warning-soft text-warning" : "text-faint")}
       data-pulse={pulse || undefined}
       onAnimationEnd={() => setPulse(false)}
       title={behind ? "Time past the planned end of the phase you are in" : "Within the planned time for the phase you are in"}
@@ -660,7 +660,7 @@ function BoardViews({
         <button type="button" className="seg__item flex items-center gap-1.5" data-active={graphOpen || undefined} aria-pressed={graphOpen} onClick={onGraph}>
           Interviewer&apos;s view
           {warningCount > 0 ? (
-            <span className="tint rounded-full bg-warning-soft px-1.5 font-mono text-meta leading-4 text-warning">
+            <span className="rounded-full bg-warning-soft px-1.5 font-mono text-meta leading-4 text-warning">
               <span aria-hidden="true">{warningCount}</span>
               <span className="sr-only">
                 , {warningCount} {warningCount === 1 ? "warning" : "warnings"}
@@ -718,7 +718,7 @@ function PauseCover({
       >
         {tone === "bad" ? (
           <>
-            <span className="tint flex size-12 items-center justify-center rounded-full bg-destructive-soft text-destructive" aria-hidden="true">
+            <span className="flex size-12 items-center justify-center rounded-full bg-destructive-soft text-destructive" aria-hidden="true">
               <WarnIcon size={22} />
             </span>
             <h2 className="text-title font-bold">{title}</h2>

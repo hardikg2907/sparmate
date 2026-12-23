@@ -100,7 +100,7 @@ function GradeBlock({ grade, heading }: { grade: AttemptView["grades"][number]; 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
+      <h3 className="text-meta font-semibold text-muted-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -246,7 +246,7 @@ export function RecentAttempts() {
   const source = useHistorySource();
   const loaded = useLoaded(() => source.attempts(RECENT_ATTEMPTS), "recent", "The recent attempts could not be loaded.");
   return (
-    <Card variant="raised" className="p-5 sm:p-6" aria-labelledby="recent-attempts">
+    <Card className="p-5 sm:p-6" aria-labelledby="recent-attempts">
       <h2 id="recent-attempts" className="text-lead font-bold">
         Recent attempts
       </h2>
@@ -344,7 +344,7 @@ function DrillDetailBody({ detail }: { detail: DrillDetail }) {
           ) : null
         }
       />
-      <Card variant="raised" className="p-5 sm:p-6">
+      <Card className="p-5 sm:p-6">
         <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="flex items-center gap-1 text-meta text-muted-foreground">
@@ -388,7 +388,7 @@ function DrillDetailBody({ detail }: { detail: DrillDetail }) {
           <p className="mt-2 text-ui text-muted-foreground">The gap came from your round on {item.originProblemTitle}.</p>
         ) : null}
       </Card>
-      <Card variant="raised" className="p-5 sm:p-6" aria-labelledby="attempts-title">
+      <Card className="p-5 sm:p-6" aria-labelledby="attempts-title">
         <h2 id="attempts-title" className="text-lead font-bold">
           Attempts
         </h2>

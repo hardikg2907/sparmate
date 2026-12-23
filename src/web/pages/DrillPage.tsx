@@ -365,7 +365,7 @@ export function DrillPage({ target }: { ctx: PageContext; target: DrillTarget })
 
 function TopBar({ prompt, startedAt, running }: { prompt: DrillPrompt | null; startedAt: number | null; running: boolean }) {
   return (
-    <header className="header-hairline sticky top-0 z-20 shrink-0 border-b border-border/70 bg-card/90 shadow-xs backdrop-blur-xl supports-[backdrop-filter]:bg-card/80">
+    <header className=" sticky top-0 z-20 shrink-0 border-b border-border/70 bg-card/90 backdrop-blur-xl supports-[backdrop-filter]:bg-card/80">
       <div className="mx-auto flex h-14 max-w-[1224px] items-center gap-4 px-4 sm:px-8">
         <Button asChild variant="ghost" size="sm">
           <Link href="/practice/drills">
@@ -393,9 +393,9 @@ function DrillTimer({ minutes, startedAt }: { minutes: number; startedAt: number
       role="timer"
       aria-live="off"
       aria-label={waiting ? `${countdownText(remainingMs)}, starts when you type` : over ? `Over by ${countdownText(remainingMs)}` : `Time left ${countdownText(remainingMs)}`}
-      className={cn("flex h-8 items-baseline gap-1.5 rounded-md px-2.5 pt-[3px]", over ? "tint bg-warning-soft text-warning" : "room-timer text-foreground")}
+      className={cn("flex h-8 items-baseline gap-1.5 rounded-md px-2.5 pt-[3px]", over ? "bg-warning-soft text-warning" : "room-timer text-foreground")}
     >
-      <span className={cn("font-mono text-title font-bold tabular-nums", !over && "text-gradient")}>{countdownText(remainingMs)}</span>
+      <span className={cn("font-mono text-title font-bold tabular-nums", !over && "text-foreground")}>{countdownText(remainingMs)}</span>
       <span className="text-meta font-semibold text-muted-foreground">{waiting ? "starts when you type" : over ? "over" : "left"}</span>
     </div>
   );
@@ -420,13 +420,13 @@ export function PromptView({ prompt }: { prompt: DrillPrompt }) {
         </p>
         {prompt.early ? <p className="mt-2 text-ui text-muted-foreground">{earlyNote(prompt.early.dueOn, prompt.early.today)}</p> : null}
       </div>
-      <Card variant="raised" className="p-6">
-        <h2 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">Your task</h2>
+      <Card className="p-6">
+        <h2 className="text-meta font-semibold text-muted-foreground">Your task</h2>
         <p className="mt-2 text-lead font-semibold">{prompt.task}</p>
       </Card>
       {prompt.material.map((block) => (
         <Card key={block.heading} variant="flat" className="p-6">
-          <h2 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">{block.heading}</h2>
+          <h2 className="text-meta font-semibold text-muted-foreground">{block.heading}</h2>
           <Markdown text={block.markdown} className="mt-2 text-body" />
         </Card>
       ))}
@@ -460,7 +460,7 @@ function AnswerView({
 }) {
   const ready = answer.trim().length > 0;
   return (
-    <Card variant="raised" className="space-y-4 p-6 lg:sticky lg:top-20">
+    <Card className="space-y-4 p-6 lg:sticky lg:top-20">
       <label htmlFor="drill-answer" className="block text-lead font-bold">
         Your answer
       </label>
@@ -520,7 +520,7 @@ export function ConversationView({
 }) {
   const ready = reply.trim().length > 0;
   return (
-    <Card variant="raised" className="space-y-4 p-6 lg:sticky lg:top-20">
+    <Card className="space-y-4 p-6 lg:sticky lg:top-20">
       <h2 className="text-lead font-bold">Your conversation</h2>
       <Thread turns={conversation.turns} />
       <label htmlFor="drill-reply" className="block text-lead font-bold">
@@ -573,7 +573,7 @@ export function Thread({ turns }: { turns: readonly DrillTurn[] }) {
     <ol className="space-y-3">
       {turns.map((turn, i) => (
         <li key={i} className={cn("rounded-lg border px-4 py-3", turn.role === "grader" ? "border-border bg-sunken" : "border-border-strong/60 bg-card")}>
-          <p className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">{turn.role === "grader" ? "Interviewer" : "You"}</p>
+          <p className="text-meta font-semibold text-muted-foreground">{turn.role === "grader" ? "Interviewer" : "You"}</p>
           <p className="mt-1 max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-body">{turn.text}</p>
         </li>
       ))}
@@ -634,18 +634,18 @@ function FeedbackView({ result }: { result: DrillResult }) {
         </h1>
         <p className="mt-1 text-lead text-muted-foreground">Revise your answer once. The better result counts.</p>
       </div>
-      <Card variant="raised" className="p-6">
-        <h2 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">What to improve</h2>
+      <Card className="p-6">
+        <h2 className="text-meta font-semibold text-muted-foreground">What to improve</h2>
         <Lines lines={result.improve} />
       </Card>
       {result.wentWell.length > 0 ? (
         <Card variant="flat" className="p-6">
-          <h2 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">What went well</h2>
+          <h2 className="text-meta font-semibold text-muted-foreground">What went well</h2>
           <Lines lines={result.wentWell} />
         </Card>
       ) : null}
       <Card variant="flat" className="p-6">
-        <h2 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">How each part scored</h2>
+        <h2 className="text-meta font-semibold text-muted-foreground">How each part scored</h2>
         <CriteriaList scores={result.scores} />
       </Card>
     </section>
@@ -658,14 +658,12 @@ function ResultView({ prompt, result, onRevise }: { prompt: DrillPrompt; result:
   const motion = !testHooksEnabled();
   return (
     <div className="reveal-children space-y-6">
-      <section aria-labelledby="result-title" className="mesh on-mesh rounded-3xl p-6 sm:p-11">
-        <span
-          className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-ui font-bold", ready ? "bg-success-soft text-success" : "bg-amber text-amber-foreground")}
-        >
+      <section aria-labelledby="result-title" className="wash border border-border rounded-xl p-6 sm:p-11">
+        <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-ui font-bold", ready ? "bg-success-soft text-success" : "bg-warning-soft text-warning")}>
           {ready ? <CheckIcon size={14} /> : null}
           {prompt.title}
         </span>
-        <h1 id="result-title" className={cn("mt-5 w-fit origin-left font-display text-display font-extrabold sm:text-[64px] sm:leading-[68px]", ready && motion && "drill-settle")}>
+        <h1 id="result-title" className={cn("mt-5 w-fit origin-left text-display font-bold sm:text-mega", ready && motion && "drill-settle")}>
           {OUTCOME_LABEL[result.outcome]}
         </h1>
         <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-body text-muted-foreground sm:text-lead">
@@ -698,27 +696,27 @@ function ResultView({ prompt, result, onRevise }: { prompt: DrillPrompt; result:
           )}
         </div>
       </section>
-      <Card variant="raised" className="p-6">
-        <h2 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">How each part scored</h2>
+      <Card className="p-6">
+        <h2 className="text-meta font-semibold text-muted-foreground">How each part scored</h2>
         <CriteriaList scores={result.scores} />
       </Card>
       <div className="grid gap-6 md:grid-cols-2">
-        <Card variant="raised" className="p-6">
-          <h2 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">What went well</h2>
+        <Card className="p-6">
+          <h2 className="text-meta font-semibold text-muted-foreground">What went well</h2>
           {result.wentWell.length > 0 ? <Lines lines={result.wentWell} /> : <p className="mt-3 text-lead text-muted-foreground">Nothing stood out this time.</p>}
         </Card>
-        <Card variant="raised" className={cn("p-6", !ready && motion && "drill-slide-in")}>
-          <h2 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">What to improve</h2>
+        <Card className={cn("p-6", !ready && motion && "drill-slide-in")}>
+          <h2 className="text-meta font-semibold text-muted-foreground">What to improve</h2>
           <Lines lines={result.improve} />
         </Card>
       </div>
-      <Card variant="raised" className="p-6">
-        <h2 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">Your line</h2>
+      <Card className="p-6">
+        <h2 className="text-meta font-semibold text-muted-foreground">Your line</h2>
         <blockquote className="mt-3 rounded-lg border border-border bg-sunken px-4 py-3 text-lead">{result.yourLine || "You left the answer empty."}</blockquote>
       </Card>
       {result.turns.length > 0 ? (
-        <Card variant="raised" className="p-6">
-          <h2 className="mb-3 text-meta font-semibold uppercase tracking-wide text-muted-foreground">The conversation</h2>
+        <Card className="p-6">
+          <h2 className="mb-3 text-meta font-semibold text-muted-foreground">The conversation</h2>
           <Thread turns={result.turns} />
         </Card>
       ) : null}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RingView } from "../lib/steps";
 import { cn } from "./ui";
 
@@ -21,8 +21,6 @@ export function StepRing({
 }) {
   const stroke = size >= 26 ? 3 : 2.5;
   const r = (size - stroke) / 2;
-  // An id with only letters and digits, because the characters React puts in ids break inside `url(#…)`.
-  const gradientId = `ring-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const ref = useRef<HTMLSpanElement>(null);
   const [seen, setSeen] = useState(!enter);
 
@@ -50,12 +48,6 @@ export function StepRing({
   return (
     <span ref={ref} className={cn("relative inline-grid shrink-0 place-items-center", enter && "room-ring--enter", className)} style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" style={{ stopColor: "var(--primary)" }} />
-            <stop offset="1" style={{ stopColor: "var(--brand-violet)" }} />
-          </linearGradient>
-        </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-border" />
         <circle
           cx={size / 2}
@@ -67,8 +59,7 @@ export function StepRing({
           pathLength={1}
           strokeDasharray={1}
           strokeDashoffset={1 - fill}
-          stroke={done ? undefined : `url(#${gradientId})`}
-          className={cn("room-ring__fg", done && "stroke-success-fill", fill === 0 && "opacity-0")}
+          className={cn("room-ring__fg", done ? "stroke-success-fill" : "stroke-foreground", fill === 0 && "opacity-0")}
         />
       </svg>
       {showLabel ? (

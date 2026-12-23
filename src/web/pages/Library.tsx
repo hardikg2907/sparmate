@@ -121,7 +121,7 @@ export function RoundsPanel({ data, ctx }: { data: StudyData; ctx: PageContext }
         <ListSkeleton />
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-          <Card variant="raised" className="p-2">
+          <Card className="p-2">
             {groups.length === 0 ? (
               <EmptyState
                 className="m-2"
@@ -209,13 +209,13 @@ function Detail({ problem, history, data, ctx }: { problem: ProblemSummary; hist
   const key = startKey(problem.id, mode);
   const lastDebrief = problem.lastAttempt && history.find((h) => h.id === problem.lastAttempt?.sessionId && (h.status === "debriefed" || h.status === "failed"));
   return (
-    <Card variant="raised" className="p-6 sm:p-7">
+    <Card className="p-6 sm:p-7">
       <div className="flex flex-wrap items-center gap-2">
         <TrackChip track={problem.track} />
         <Badge className="px-2.5 py-1 capitalize">{problem.difficulty}</Badge>
         {problem.custom ? <Badge className="px-2.5 py-1">Your question</Badge> : null}
       </div>
-      <h2 className="mt-4 font-display text-display font-extrabold sm:text-[36px] sm:leading-[42px]">{problem.title}</h2>
+      <h2 className="mt-4 text-display font-bold ">{problem.title}</h2>
       {problem.summary ? (
         <figure className="mt-5 rounded-xl bg-sunken p-4 ring-1 ring-inset ring-border">
           <figcaption className="text-meta text-muted-foreground">The interviewer opens with</figcaption>

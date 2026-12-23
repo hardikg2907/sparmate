@@ -155,7 +155,7 @@ function GapHeading({ gap, state, mark, severity }: { gap: Gap; state: GapState;
 
 function CurrentGap({ gap, state, mark, severity, actions }: { gap: Gap; state: GapState; mark: GapMark | undefined; severity: boolean; actions: GapActions }) {
   return (
-    <Card variant="raised" className="border-primary/40 p-4">
+    <Card className="border-primary/40 p-4">
       <GapHeading gap={gap} state={state} mark={mark} severity={severity} />
       <GapBody gap={gap} state={state} mark={mark} actions={actions} />
     </Card>

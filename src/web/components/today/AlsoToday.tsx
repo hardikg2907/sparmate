@@ -15,7 +15,7 @@ export function DrillsDueCard({ due }: { due: readonly GymDrillRow[] }) {
   if (due.length === 0) return null;
   const minutes = due.reduce((sum, d) => sum + d.minutes, 0);
   return (
-    <Card variant="raised" aria-labelledby="drills-due-title" className="p-5">
+    <Card aria-labelledby="drills-due-title" className="p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 id="drills-due-title" className="text-body font-semibold">
@@ -82,7 +82,7 @@ export function DsaWeekCard({ username, dsa, loading }: { username: string | und
   );
   if (username === undefined || dsa?.status === "no_username") {
     return (
-      <Card variant="raised" aria-labelledby="dsa-week-title" className={shell}>
+      <Card aria-labelledby="dsa-week-title" className={shell}>
         {title}
         <p className="mt-2 text-ui text-muted-foreground">Add your LeetCode username to count your weekly mediums here.</p>
         <Link href="/settings" className="mt-3 inline-block text-ui font-semibold text-primary-text underline underline-offset-4">
@@ -94,7 +94,7 @@ export function DsaWeekCard({ username, dsa, loading }: { username: string | und
   const usable = dsa && (dsa.status === "ok" || dsa.status === "stale");
   if (!usable) {
     return (
-      <Card variant="raised" aria-labelledby="dsa-week-title" className={shell}>
+      <Card aria-labelledby="dsa-week-title" className={shell}>
         {title}
         {loading ? (
           <div className="mt-3 flex items-center gap-4" role="status">
@@ -118,7 +118,7 @@ export function DsaWeekCard({ username, dsa, loading }: { username: string | und
   }
   const left = Math.max(0, dsa.weeklyGoal - dsa.week.mediums);
   return (
-    <Card variant="raised" aria-labelledby="dsa-week-title" className={shell}>
+    <Card aria-labelledby="dsa-week-title" className={shell}>
       {title}
       <div className="mt-3 flex items-center gap-4">
         <Ring done={dsa.week.mediums} goal={dsa.weeklyGoal} />

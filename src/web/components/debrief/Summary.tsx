@@ -9,7 +9,7 @@ export function SummaryCard({ scorecard }: { scorecard: Scorecard }) {
   return (
     <section id="summary" aria-labelledby="summary-heading">
       <SectionTitle id="summary-heading">Summary</SectionTitle>
-      <Card variant="raised" className="space-y-4 p-4 sm:p-5">
+      <Card className="space-y-4 p-4 sm:p-5">
         <Markdown text={verdict.summary} className="max-w-[68ch] text-body text-foreground" />
         {strengths.length > 0 ? (
           <div>

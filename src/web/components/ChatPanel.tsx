@@ -247,7 +247,7 @@ export function ChatPanel({
 
   return (
     <section ref={panelRef} aria-label={heading} className="flex h-full min-h-0 flex-col bg-card">
-      <header className="chat-head header-hairline flex h-11 shrink-0 items-center justify-between gap-2 px-4">
+      <header className="chat-head flex h-11 shrink-0 items-center justify-between gap-2 px-4">
         <h2 className="text-ui font-bold">{heading}</h2>
         <div className="flex items-center gap-3">
           {isSpeaking ? (
@@ -415,7 +415,7 @@ function Message({
   const blockProps = { settled, disabled: blocksDisabled, answeredText, onChoose, onAnchor };
   return (
     <li className={cn("flex flex-col", ENTER, !extension && "pr-2")} aria-busy={item.state === "streaming" ? true : undefined}>
-      <div className={cn("flex flex-col", extension && "chat-extension surface-raised rounded-lg bg-raised p-3 attention")}>
+      <div className={cn("flex flex-col", extension && "chat-extension rounded-lg border border-border bg-background p-3 attention")}>
         <div className="mb-1 flex items-center gap-2 text-meta text-muted-foreground">
           <span aria-hidden="true" className="chat-avatar size-2 rounded-full" />
           <span className="font-semibold text-foreground">{speaker}</span>
