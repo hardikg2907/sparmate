@@ -1588,11 +1588,11 @@ describe("dialogue drills", () => {
 
     it("is refused when the queued drill moved to another problem or changed constraint", async () => {
       const t = await queuedTradeoff();
-      history = [...history, round({ id: "20261031-0900-c2-rate-limiter-abcd", problemId: "c2-rate-limiter", title: "Rate Limiter", gaps: [] })];
+      history = [...history, round({ id: "20261031-0900-c2-news-feed-abcd", problemId: "c2-news-feed", title: "News Feed", gaps: [] })];
       const q1 = question(await service.submit(t, OPEN));
       await store.update((draft) => {
         const item = draft.items.find((i) => i.id === t.drillId) as DrillItem;
-        item.problemId = "c2-rate-limiter";
+        item.problemId = "c2-news-feed";
         return { save: true, value: null };
       });
       await expect(service.reply(q1.attemptId, 1, LONG_REPLY)).rejects.toMatchObject({ status: 409, message: "This drill moved to another problem. Open it again from Practice." });

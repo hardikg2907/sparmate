@@ -137,6 +137,69 @@ export function matchDeepDive(entries: readonly DeepDiveEntry[], gapTitle = "", 
   return best;
 }
 
+/** Words that say how an answer went, not what the problem holds. */
+const ANSWER_WORDS: ReadonlySet<string> = new Set([
+  ...COMMON,
+  "after",
+  "before",
+  "chose",
+  "clear",
+  "done",
+  "every",
+  "hidden",
+  "kept",
+  "missed",
+  "missing",
+  "never",
+  "nothing",
+  "settled",
+  "still",
+  "total",
+]);
+
+/** A word without its plural or verb ending, so "pricing" and "price" meet while "ticket" and "tick" stay apart. */
+function wordRoot(word: string): string {
+  if (word.endsWith("ies") && word.length > 5) return `${word.slice(0, -3)}y`;
+  if (word.endsWith("ing") && word.length > 6) return word.slice(0, -3);
+  const singular = word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
+  return singular.endsWith("e") && singular.length > 4 ? singular.slice(0, -1) : singular;
+}
+
+function wordRoots(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4 && !ANSWER_WORDS.has(w))
+      .map(wordRoot),
+  );
+}
+
+const briefRoots = new WeakMap<Problem, Set<string>>();
+
+function rootsOf(problem: Problem): Set<string> {
+  let roots = briefRoots.get(problem);
+  if (!roots) {
+    roots = wordRoots([problem.meta.title, ...Object.values(problem.sections)].join("\n"));
+    briefRoots.set(problem, roots);
+  }
+  return roots;
+}
+
+/**
+ * Whether a gap still makes sense on another problem. A gap can name a thing of the problem it came from, such as the
+ * ticket of a parking lot, and that question means nothing where the thing does not exist. So every word of the title
+ * that the origin's brief uses must be in the other brief too.
+ */
+export function gapTravels(gapTitle: string, origin: Problem, problem: Problem): boolean {
+  if (origin.meta.id === problem.meta.id) return true;
+  if (origin.meta.track !== problem.meta.track) return false;
+  const from = rootsOf(origin);
+  const to = rootsOf(problem);
+  for (const root of wordRoots(gapTitle)) if (from.has(root) && !to.has(root)) return false;
+  return true;
+}
+
 /** The matching deep dive, else the one the rotation points at. */
 export function pickDeepDive(entries: readonly DeepDiveEntry[], gapTitle = "", reason = "", rotation = 0): DeepDiveEntry | null {
   if (entries.length === 0) return null;

@@ -75,6 +75,27 @@ describe("pickPool", () => {
     expect(pickPool({ ...gap, gapTitle: "Zzzz", gapHint: "qqqq" }, problems)).toEqual([]);
   });
 
+  it("leaves out a problem without the thing the gap names, and any problem of the other track", () => {
+    const withWords = (id: string, words: string, track: "hld" | "lld" = "lld") => {
+      const p = brief(id, { track });
+      return { ...p, sections: { ...p.sections, [track === "lld" ? "Patterns that fit" : "Accepted alternatives"]: `- **Store.** One or the other. ${words}` } } as Problem;
+    };
+    const problems = mapOf(
+      withWords("parking", "The Ticket holds the entry time."),
+      withWords("elevator", "The controller moves on tick()."),
+      withWords("cinema", "A ticket is sold per seat."),
+      withWords("events", "A ticket is sold per seat.", "hld"),
+    );
+    const gap = item({ drill: "tradeoff", gapTitle: "The hidden Ticket entity", originProblemId: "parking", problemId: "parking" });
+    expect(
+      pickPool(gap, problems)
+        .map((p) => p.meta.id)
+        .sort(),
+    ).toEqual(["cinema", "parking"]);
+    expect(isPickValid({ ...gap, problemId: "elevator" }, problems)).toBe(false);
+    expect(isPickValid({ ...gap, problemId: "cinema" }, problems)).toBe(true);
+  });
+
   it("never holds an unplayed library problem", () => {
     const library = { ...brief("lib", {}), custom: false } as Problem;
     const played = { ...brief("played", {}), custom: false } as Problem;
