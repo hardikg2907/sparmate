@@ -14,7 +14,7 @@ export function DialogOverlay({ className, ...rest }: ComponentProps<typeof Dial
 }
 
 export const DIALOG_CONTENT_MOTION =
-  "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-[0.95] data-[state=closed]:zoom-out-[0.97] data-[state=open]:slide-in-from-bottom-2 data-[state=open]:ease-out-quick data-[state=open]:duration-[260ms] data-[state=closed]:duration-150";
+  "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-[0.95] data-[state=closed]:zoom-out-[0.97] data-[state=open]:slide-in-from-bottom-2 data-[state=open]:ease-out-quick data-[state=open]:animation-duration-[260ms] data-[state=closed]:animation-duration-150";
 
 export const DIALOG_SURFACE =
   "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-border bg-popover text-popover-foreground surface-float outline-none";

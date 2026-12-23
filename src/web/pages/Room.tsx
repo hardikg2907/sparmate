@@ -845,7 +845,7 @@ function PauseCover({
   }, [connected]);
   return (
     // The board under the cover is inert and still while paused, so the blur costs nothing while he works.
-    <div className="pause-cover absolute inset-0 z-50 flex items-center justify-center p-6 animate-in fade-in-0 duration-300">
+    <div className="pause-cover absolute inset-0 z-50 flex items-center justify-center p-6 animate-in fade-in-0 animation-duration-300">
       <div role={tone === "bad" ? "alert" : "status"} className="flex w-full max-w-md flex-col items-center gap-3 text-center">
         {tone === "bad" ? (
           <>

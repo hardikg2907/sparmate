@@ -341,12 +341,12 @@ export function DebriefView({ ctl, session, theme, boardImageUrl }: DebriefViewP
                     inert={coachSide}
                     className={cn("absolute inset-0 flex flex-col", coachSide && "invisible")}
                   >
-                    <div className="min-h-0 flex-1 overflow-y-auto px-6 py-3">
+                    <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
                       <Scores scorecard={scorecard} level={session.level} />
                     </div>
                     <button
                       type="button"
-                      className="mx-5 mb-5 flex shrink-0 items-center justify-between gap-3 rounded-xl border border-border-strong px-3.5 py-3 text-left text-ui text-muted-foreground hover:bg-muted"
+                      className="mx-3.5 mb-3.5 flex shrink-0 items-center justify-between gap-3 rounded-xl border border-border-strong px-3.5 py-3 text-left text-ui text-muted-foreground hover:bg-muted"
                       onClick={() => {
                         showCoach();
                         afterPaint(() => document.querySelector<HTMLTextAreaElement>('section[aria-label="Coach"] textarea')?.focus({ preventScroll: true }));
@@ -433,7 +433,7 @@ function SideTabs({ coach, unread, onSelect }: { coach: boolean; unread: boolean
     document.getElementById(`side-${coach ? "scores" : "coach"}-tab`)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Scores and coach" onKeyDown={onKeyDown} className="flex h-12 shrink-0 gap-[18px] border-b border-border px-6">
+    <div role="tablist" aria-label="Scores and coach" onKeyDown={onKeyDown} className="flex h-12 shrink-0 gap-[18px] border-b border-border px-5">
       {SIDES.map((side) => {
         const selected = side.coach === coach;
         const news = side.coach && unread;

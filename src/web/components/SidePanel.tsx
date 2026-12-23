@@ -42,7 +42,7 @@ export function SidePanel({
             close.current();
           }}
           className={cn(
-            "surface-float fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-border bg-card text-card-foreground outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right data-[state=open]:duration-300 data-[state=closed]:duration-150",
+            "surface-float fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-border bg-card text-card-foreground outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right data-[state=open]:animation-duration-300 data-[state=closed]:animation-duration-150",
             size === "wide" ? "max-w-[960px]" : "max-w-[500px]",
           )}
         >

@@ -12,7 +12,7 @@ export function Checkbox({ className, ...rest }: ComponentProps<typeof CheckboxP
       )}
       {...rest}
     >
-      <CheckboxPrimitive.Indicator className="flex items-center justify-center data-[state=checked]:animate-in data-[state=checked]:zoom-in-75 data-[state=checked]:duration-150">
+      <CheckboxPrimitive.Indicator className="flex items-center justify-center data-[state=checked]:animate-in data-[state=checked]:zoom-in-75 data-[state=checked]:animation-duration-150">
         <CheckIcon size={12} />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

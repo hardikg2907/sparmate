@@ -31,7 +31,7 @@ export function GraphPanel({ graph, actions, onClose }: { graph: GraphState; act
   return (
     <section
       aria-label="What the interviewer sees"
-      className="absolute inset-x-0 bottom-0 z-30 flex max-h-[52%] min-h-[9rem] animate-in fade-in-0 slide-in-from-bottom-1 duration-200 flex-col border-t border-border bg-card"
+      className="absolute inset-x-0 bottom-0 z-30 flex max-h-[52%] min-h-[9rem] animate-in fade-in-0 slide-in-from-bottom-1 animation-duration-200 flex-col border-t border-border bg-card"
     >
       <header className="flex items-center justify-between gap-3 px-4 py-2">
         <div className="flex min-w-0 items-center gap-2">

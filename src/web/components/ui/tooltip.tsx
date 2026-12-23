@@ -17,7 +17,7 @@ export function TooltipContent({ className, sideOffset = 6, children, ...rest }:
         sideOffset={sideOffset}
         className={cn(
           "z-[70] flex max-w-72 items-center gap-2 rounded-md bg-foreground px-2.5 py-1.5 text-meta font-medium text-background shadow-md",
-          "origin-(--radix-tooltip-content-transform-origin) animate-in fade-in-0 zoom-in-[0.97] duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-100",
+          "origin-(--radix-tooltip-content-transform-origin) animate-in fade-in-0 zoom-in-[0.97] animation-duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:animation-duration-100",
           className,
         )}
         {...rest}

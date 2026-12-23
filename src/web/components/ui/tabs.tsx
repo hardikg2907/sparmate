@@ -45,6 +45,9 @@ export function TabsUnderlineTrigger({ className, ...rest }: ComponentProps<type
 
 export function TabsContent({ className, ...rest }: ComponentProps<typeof TabsPrimitive.Content>) {
   return (
-    <TabsPrimitive.Content className={cn("outline-none data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:duration-200", className)} {...rest} />
+    <TabsPrimitive.Content
+      className={cn("outline-none data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:animation-duration-200", className)}
+      {...rest}
+    />
   );
 }

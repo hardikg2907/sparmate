@@ -34,7 +34,7 @@ export function DebriefProgress({ track, debrief, children }: { track: Track; de
             return (
               <li key={stage.id} className="flex items-start gap-3">
                 <span className={cn("mt-0.5", done ? "text-success" : active ? "text-primary-text" : "text-faint")}>
-                  {done ? <CheckIcon size={18} className="animate-in zoom-in-50 duration-200" /> : active ? <SpinnerIcon size={18} /> : <CircleIcon size={18} />}
+                  {done ? <CheckIcon size={18} className="animate-in zoom-in-50 animation-duration-200" /> : active ? <SpinnerIcon size={18} /> : <CircleIcon size={18} />}
                 </span>
                 <div>
                   <p className={cn("text-body", active ? "font-semibold text-foreground" : done ? "text-foreground" : "text-muted-foreground")}>{stage.label}</p>

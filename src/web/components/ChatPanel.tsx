@@ -15,7 +15,8 @@ import { Markdown } from "./Markdown";
 import { Button, Tooltip, cn } from "./ui";
 
 // Runs once when a message mounts. Streaming updates keep the same element, so they do not replay it.
-const ENTER = "animate-in fade-in-0 slide-in-from-bottom-1 duration-200";
+// `duration-*` would also start a transition of every property, and a hidden chat would stay painted until it ended.
+const ENTER = "animate-in fade-in-0 slide-in-from-bottom-1 animation-duration-200";
 
 // A question this short is set large; a long reply with lists or code would be hard to read at that size.
 const LARGE_MAX_CHARS = 280;
