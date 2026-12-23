@@ -1,5 +1,5 @@
 import { DRILL_INFO, type DrillPoint, type GymDrillRow, type GymSummary } from "../../shared/drills";
-import { focusSkill, skillRows, type SkillRow } from "../../shared/progress";
+import { scoredRounds, trackSkillRows, type SkillRow } from "../../shared/progress";
 import { ROUND_TYPE_IDS, isTrack, type Track } from "../../shared/roundTypes";
 import { isFresh, isOpenRound, selectToday } from "../../shared/today";
 import type { ProblemSummary, SessionHistoryItem } from "../../shared/types";
@@ -131,7 +131,7 @@ export function drillWhen(dueOn: string, today: string): { label: string; overdu
 /** The skills of one type, as Progress measures them, and the one that is lowest, if any is below the others. */
 export function typeSkills(history: readonly SessionHistoryItem[], track: Track, points: readonly DrillPoint[], now: Date): { rows: SkillRow[]; weakId: string | null } {
   const mine = history.filter((h) => h.track === track);
-  const { rows } = skillRows(mine, focusSkill(mine)?.mode ?? "interview", points, now);
+  const { rows } = trackSkillRows(mine, track, scoredRounds(mine).mode, points, now);
   const levels = rows.map((r) => r.level);
   const lowest = Math.min(...levels);
   const weak = lowest < Math.max(...levels) ? rows.find((r) => r.level === lowest) : undefined;

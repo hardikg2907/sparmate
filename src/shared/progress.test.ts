@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DrillAttempt, DrillPoint } from "./drills";
-import { drillKindRows, drillPoints, focusFigure, focusSkill, gapForSkill, skillLevel, skillRows, stepRows, weekStats } from "./progress";
+import { drillSkill, localDay, type DrillAttempt, type DrillPoint } from "./drills";
+import { drillKindRows, drillPoints, focusFigure, focusSkill, gapForSkill, skillLevel, skillRows, stepRows, trackSkillRows, weekStats } from "./progress";
 import type { Mode } from "./phases";
 import type { SessionHistoryItem } from "./types";
 
@@ -25,8 +25,8 @@ function scored(id: string, day: number, scores: Record<string, number>, extra: 
 
 describe("focusSkill", () => {
   it("is null with no scored round", () => {
-    expect(focusSkill([])).toBeNull();
-    expect(focusSkill([{ ...scored("a", 1, {}), scores: undefined }])).toBeNull();
+    expect(focusSkill([], [], NOW)).toBeNull();
+    expect(focusSkill([{ ...scored("a", 1, {}), scores: undefined }], [], NOW)).toBeNull();
   });
 
   it("takes the lowest average over the newest three interview rounds", () => {
@@ -36,25 +36,41 @@ describe("focusSkill", () => {
       scored("b", 6, { depth: 3, driving: 2 }),
       scored("c", 7, { depth: 2, driving: 1 }),
     ];
-    const focus = focusSkill(history);
+    const focus = focusSkill(history, [], NOW);
     expect(focus).toMatchObject({ id: "driving", name: "Driving", score: 1.7, roundsCounted: 3, mode: "interview" });
+  });
+
+  it("counts drills, so its number is the one the skills table shows", () => {
+    const trained = drillSkill("walk", "hld");
+    const history = [scored("a", 5, { other: 3, [trained]: 2 })];
+    const points: DrillPoint[] = [4, 4, 4, 4].map((score) => ({ day: localDay(NOW), kind: "walk", skill: trained, score, outcome: "ready", firstTry: true }));
+    const table = (id: string, drills: DrillPoint[]) => trackSkillRows(history, "hld", "interview", drills, NOW).rows.find((r) => r.id === id)?.level;
+    expect(table(trained, points.slice(0, 1))).toBe(2.4);
+    expect(focusSkill(history, points.slice(0, 1), NOW)).toMatchObject({ id: trained, score: 2.4 });
+    expect(table(trained, points)).toBe(3);
+    expect(focusSkill(history, points, NOW)?.score).toBe(3);
+  });
+
+  it("takes the lowest of every round type, and never mixes two types that share a skill id", () => {
+    const history = [scored("h", 5, { design: 2, depth: 3 }), scored("l", 8, { design: 4, edge_cases: 3 }, { track: "lld" })];
+    expect(focusSkill(history, [], NOW)).toMatchObject({ id: "design", track: "hld", score: 2, roundsCounted: 1 });
   });
 
   it("prefers interview rounds over newer guided ones", () => {
     const history = [scored("i", 2, { depth: 3, driving: 2 }), scored("g", 8, { depth: 1, driving: 4 }, {}, "guided")];
-    expect(focusSkill(history)).toMatchObject({ id: "driving", mode: "interview" });
+    expect(focusSkill(history, [], NOW)).toMatchObject({ id: "driving", mode: "interview" });
   });
 
   it("falls back to guided rounds when there is no interview round", () => {
-    expect(focusSkill([scored("g", 8, { depth: 1, driving: 4 }, {}, "guided")])).toMatchObject({ id: "depth", mode: "guided" });
+    expect(focusSkill([scored("g", 8, { depth: 1, driving: 4 }, {}, "guided")], [], NOW)).toMatchObject({ id: "depth", mode: "guided" });
   });
 
   it("breaks a tie by the order on the newest scorecard", () => {
-    expect(focusSkill([scored("a", 5, { depth: 2, driving: 2 })])?.id).toBe("depth");
+    expect(focusSkill([scored("a", 5, { depth: 2, driving: 2 })], [], NOW)?.id).toBe("depth");
   });
 
   it("ignores rounds that are not debriefed", () => {
-    expect(focusSkill([scored("a", 5, { depth: 1 }, { status: "failed" })])).toBeNull();
+    expect(focusSkill([scored("a", 5, { depth: 1 }, { status: "failed" })], [], NOW)).toBeNull();
   });
 
   it("carries the step timing of the newest counted round that has it, and names that round", () => {
@@ -62,13 +78,13 @@ describe("focusSkill", () => {
       { phase: "requirements", label: "Requirements", plannedMinutes: 5, actualMinutes: 7.4 },
       { phase: "capacity", label: "Capacity math", plannedMinutes: 4, actualMinutes: 3 },
     ];
-    const focus = focusSkill([scored("new", 7, { driving: 1 }), scored("with", 5, { driving: 2 }, { phaseTiming: timing })]);
+    const focus = focusSkill([scored("new", 7, { driving: 1 }), scored("with", 5, { driving: 2 }, { phaseTiming: timing })], [], NOW);
     expect(focus?.timing).toEqual(timing);
     expect(focus?.timingRound).toEqual({ title: "with", createdAt: iso(5) });
   });
 
   it("has no timing for rounds saved without it", () => {
-    expect(focusSkill([scored("a", 5, { driving: 1 })])).toMatchObject({ timing: null, timingRound: null });
+    expect(focusSkill([scored("a", 5, { driving: 1 })], [], NOW)).toMatchObject({ timing: null, timingRound: null });
   });
 });
 
@@ -112,7 +128,7 @@ describe("skillRows", () => {
 describe("gap rounds are not attempts", () => {
   it("leaves them out of the focus skill and the skill rows", () => {
     const history = [scored("real", 5, { depth: 3, driving: 2 }), scored("gap", 8, { depth: 1, driving: 1 }, { focus: true })];
-    expect(focusSkill(history)).toMatchObject({ id: "driving", score: 2, roundsCounted: 1 });
+    expect(focusSkill(history, [], NOW)).toMatchObject({ id: "driving", score: 2, roundsCounted: 1 });
     expect(skillRows(history, "interview", [], NOW).rounds).toBe(1);
   });
 
@@ -412,5 +428,34 @@ describe("drillKindRows", () => {
 
   it("has no share when nothing is recent", () => {
     expect(drillKindRows([point("2026-09-01", "depth", 3)], "2026-11-20")[0]).toMatchObject({ recent: 0, share: null });
+  });
+});
+
+describe("trackSkillRows", () => {
+  function round(n: number, depth: number | null, mode: "interview" | "guided" = "interview"): SessionHistoryItem {
+    return {
+      id: `r${n}`,
+      problemId: "p",
+      title: "p",
+      track: "hld",
+      mode,
+      createdAt: `2026-11-0${n}T10:00:00.000Z`,
+      status: "debriefed",
+      verdict: null,
+      pause: null,
+      scores: depth === null ? [{ id: "other", name: "Other", score: 2 }] : [{ id: "depth", name: "Depth", score: depth }],
+    };
+  }
+  const now = new Date("2026-11-10T10:00:00");
+  const rounds = [round(1, 2), { ...round(2, 4), track: "lld" as const }];
+
+  it("counts only the rounds of the asked type", () => {
+    expect(trackSkillRows(rounds, "hld", "interview", [], now)).toMatchObject({ rounds: 1, rows: [{ id: "depth", scores: [2] }] });
+    expect(trackSkillRows(rounds, "lld", "interview", [], now)).toMatchObject({ rounds: 1, rows: [{ id: "depth", scores: [4] }] });
+  });
+
+  it("leaves out a drill that does not belong to the type", () => {
+    const point = { day: "2026-11-09", kind: "capacity" as const, skill: "depth", score: 3, outcome: "ready" as const, firstTry: true };
+    expect(trackSkillRows(rounds, "lld", "interview", [point], now).rows[0]?.drills).toEqual([]);
   });
 });

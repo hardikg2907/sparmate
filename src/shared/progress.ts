@@ -2,7 +2,7 @@ import { DRILL_INFO, DRILL_TYPES, addDays, drillSkill, localDay, type DrillAttem
 import type { Mode, Track } from "./phases";
 import { isTrack } from "./roundTypes";
 import { isAttempt, isFinishedAttempt, isRedoRound, roundEndedDay } from "./today";
-import type { HistoryGap, HistoryScore, SessionHistoryItem } from "./types";
+import type { HistoryGap, SessionHistoryItem } from "./types";
 import { DEFAULT_WEEKLY_PLAN, weekStart, type DayKind } from "./week";
 
 /** A score of 3 is "at bar" on the judge's 1-4 scale. */
@@ -25,7 +25,9 @@ export function scoredRounds(history: readonly SessionHistoryItem[]): { mode: Mo
 export interface FocusSkill {
   id: string;
   name: string;
-  /** Average over the rounds counted, to one decimal. */
+  /** The round type whose table holds the skill; two types can share an id. */
+  track: Track;
+  /** The skill's level, the same number its row in the skills table shows. */
   score: number;
   roundsCounted: number;
   mode: Mode;
@@ -35,26 +37,29 @@ export interface FocusSkill {
   timingRound: { title: string; createdAt: string } | null;
 }
 
-/** The lowest skill over the newest scored rounds. Ties go to the skill listed first on the newest scorecard. */
-export function focusSkill(history: readonly SessionHistoryItem[]): FocusSkill | null {
+/**
+ * The skill with the lowest level over every round type. The levels are the rows of the skills tables, one table per
+ * type with drills included, so the page never shows two numbers for one skill. Only skills of a type's newest
+ * scorecard count. Ties go to the type played last, then to the skill listed first.
+ */
+export function focusSkill(history: readonly SessionHistoryItem[], points: readonly DrillPoint[], now: Date): FocusSkill | null {
   const { mode, rounds } = scoredRounds(history);
-  const counted = rounds.slice(0, FOCUS_ROUNDS);
-  const newest = counted[0];
-  if (!newest?.scores) return null;
-  let best: { score: HistoryScore; average: number } | null = null;
-  for (const score of newest.scores) {
-    const values = counted.flatMap((r) => r.scores?.filter((s) => s.id === score.id).map((s) => s.score) ?? []);
-    const average = values.reduce((a, b) => a + b, 0) / values.length;
-    if (!best || average < best.average) best = { score, average };
+  let best: { row: SkillRow; track: Track } | null = null;
+  for (const track of new Set(rounds.map((r) => r.track))) {
+    const onNewest = new Set(rounds.find((r) => r.track === track)?.scores?.map((s) => s.id));
+    for (const row of trackSkillRows(history, track, mode, points, now).rows) if (onNewest.has(row.id) && (!best || row.level < best.row.level)) best = { row, track };
   }
   if (!best) return null;
+  const { row, track } = best;
+  const counted = rounds.filter((r) => r.track === track).slice(0, FOCUS_ROUNDS);
   const withTiming = counted.find((r) => (r.phaseTiming?.length ?? 0) > 0);
   const timing = withTiming?.phaseTiming ?? null;
   return {
-    id: best.score.id,
-    name: best.score.name,
-    score: Math.round(best.average * 10) / 10,
-    roundsCounted: counted.filter((r) => r.scores?.some((s) => s.id === best.score.id)).length,
+    id: row.id,
+    name: row.name,
+    track,
+    score: row.level,
+    roundsCounted: counted.filter((r) => r.scores?.some((s) => s.id === row.id)).length,
     mode,
     timing,
     timingRound: withTiming && timing ? { title: withTiming.title, createdAt: withTiming.createdAt } : null,
@@ -222,6 +227,16 @@ export function skillRows(history: readonly SessionHistoryItem[], mode: Mode, po
     };
   });
   return { rows: rows.filter((r) => r.scores.length > 0), rounds: rounds.length };
+}
+
+/** The skill rows of one round type. A drill point carries no type, so it counts where its kind trains that skill. */
+export function trackSkillRows(history: readonly SessionHistoryItem[], track: Track, mode: Mode, points: readonly DrillPoint[], now: Date): { rows: SkillRow[]; rounds: number } {
+  return skillRows(
+    history.filter((h) => h.track === track),
+    mode,
+    points.filter((p) => DRILL_INFO[p.kind].tracks.includes(track) && drillSkill(p.kind, track) === p.skill),
+    now,
+  );
 }
 
 export interface DrillKindRow {

@@ -9,6 +9,7 @@ import {
   focusSkill,
   gapForSkill,
   scoredRounds,
+  trackSkillRows,
   stepRows,
   weekStats,
   type DrillKindRow,
@@ -28,7 +29,6 @@ import { InfoTip, TRACK_TITLE_SHORT } from "../components/study";
 import { Alert, Button, Card, Segmented, SectionTitle, Skeleton, cn } from "../components/ui";
 import { shortDay } from "../lib/dates";
 import { mediumsTip } from "../lib/dsaText";
-import { trackSkillRows } from "../lib/focusTrend";
 import { MODE_LABEL, SCORE_WORD } from "../lib/format";
 import { redoDueText } from "../lib/redoDue";
 import { scrollToInScroller } from "../lib/scrollInScroller";
@@ -128,7 +128,7 @@ export function ProgressView({
   const hashNav = useHash();
   const scrolledFor = useRef<unknown>(null);
 
-  const focus = useMemo(() => (history ? focusSkill(history) : null), [history]);
+  const focus = useMemo(() => (history ? focusSkill(history, gym?.points ?? [], now) : null), [history, gym, now]);
   const queue = useMemo(() => (problems && history ? redoQueue(problems, history) : []), [problems, history]);
   const stats = useMemo(() => weekStats(history ?? [], ctx.settings.weeklyPlan, now), [history, ctx.settings.weeklyPlan, now]);
   const kinds = useMemo(() => (gym ? drillKindRows(gym.points, gym.today) : null), [gym]);
@@ -412,8 +412,8 @@ function Skills({ history, loading, focus, gym, now }: { history: SessionHistory
   const [chosen, setChosen] = useState<Mode | null>(null);
   const mode = chosen ?? focus?.mode ?? "interview";
   const scored = history ? scoredRounds(history).rounds : [];
-  // The newest counted round says which type's list marks the focus skill, so amber appears once.
-  const weakTrack = focus && focus.mode === mode ? scored[0]?.track : undefined;
+  // Two types can share a skill id, so only the focus skill's own table marks it.
+  const weakTrack = focus && focus.mode === mode ? focus.track : undefined;
   return (
     <>
       <SectionTitle
