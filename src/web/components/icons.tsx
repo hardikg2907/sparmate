@@ -1,4 +1,5 @@
 import {
+  Image,
   ArrowLeft,
   BookOpen,
   Calendar,
@@ -85,6 +86,7 @@ export const PlayIcon = icon(Play);
 export const SendIcon = icon(Send);
 export const CopyIcon = icon(Copy);
 export const ArrowLeftIcon = icon(ArrowLeft);
+export const ImageIcon = icon(Image);
 export const InfoIcon = icon(Info);
 export const EyeIcon = icon(Eye);
 export const PlusIcon = icon(Plus);

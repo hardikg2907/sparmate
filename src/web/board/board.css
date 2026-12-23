@@ -28,7 +28,9 @@
  * Excalidraw's own dark rules. The canvas background and its theme filter stay untouched: they paint the board.
  */
 .ir-board .excalidraw,
-.ir-board .excalidraw.theme--dark {
+.ir-board .excalidraw.theme--dark,
+.excalidraw.excalidraw-modal-container,
+.excalidraw.excalidraw-modal-container.theme--dark {
   --ui-font: var(--font-sans);
 
   --island-bg-color: var(--card);

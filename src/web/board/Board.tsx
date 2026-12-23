@@ -3,7 +3,7 @@ import "@excalidraw/excalidraw/index.css";
 import "./board.css";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ForwardedRef } from "react";
 import { CaptureUpdateAction, Excalidraw, MainMenu, exportToBlob, hashElementsVersion } from "@excalidraw/excalidraw";
-import type { ExcalidrawImperativeAPI, ExcalidrawInitialDataState, UIOptions } from "@excalidraw/excalidraw/types";
+import type { AppState, ExcalidrawImperativeAPI, ExcalidrawInitialDataState, UIOptions } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement, OrderedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BoardPin } from "../../shared/types";
 import { withFrameMembership } from "../../shared/graph/frames";
@@ -12,6 +12,7 @@ import { BoardPalette } from "./BoardPalette";
 import { PinLayer } from "./PinLayer";
 import { findStepFrame, hasStepFrames, newStepFrames, stepFrameAt } from "./stepFrames";
 import { loadBoardFonts, loadSceneFonts } from "./fonts";
+import { ImageIcon } from "../components/icons";
 import { arrowSpecFor, shapeSpecFor, type ArrowPreset, type ShapeKind } from "./palette";
 import { findShapeByLabel, isBindableShape, planArrow, planShape, type ArrowPlan, type BindableShape, type Point } from "./elements";
 import { resolveBoardFocusTarget, type BoardFocusResult } from "../lib/roomAnchor";
@@ -262,7 +263,10 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
   useEffect(() => flush, [flush]);
 
   const handleChange = useCallback(
-    (elements: readonly OrderedExcalidrawElement[]) => {
+    (elements: readonly OrderedExcalidrawElement[], appState: AppState) => {
+      // The image dialog needs white paper for as long as it is open; the page draws the paper the rest of the time.
+      const paper = appState.openDialog?.name === "imageExport" ? "#ffffff" : "transparent";
+      if (appState.viewBackgroundColor !== paper) apiRef.current?.updateScene({ appState: { viewBackgroundColor: paper }, captureUpdate: CaptureUpdateAction.NEVER });
       const s = scene.current;
       const hash = hashElementsVersion(elements);
       if (!s.loaded) {
@@ -445,7 +449,16 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
           )}
           <Excalidraw excalidrawAPI={setApi} initialData={initialData} theme={theme} viewModeEnabled={readOnly} aiEnabled={false} UIOptions={UI_OPTIONS} onChange={handleChange}>
             <MainMenu>
-              <MainMenu.DefaultItems.SaveAsImage />
+              <MainMenu.Item
+                icon={<ImageIcon size={16} />}
+                data-testid="image-export-button"
+                onSelect={() =>
+                  // The dialog copies the canvas colour as it opens, and black lines on a see-through image vanish in a dark viewer.
+                  api?.updateScene({ appState: { viewBackgroundColor: "#ffffff", openDialog: { name: "imageExport" } }, captureUpdate: CaptureUpdateAction.NEVER })
+                }
+              >
+                Save as image
+              </MainMenu.Item>
               <MainMenu.DefaultItems.ClearCanvas />
               <MainMenu.DefaultItems.ChangeCanvasBackground />
               <MainMenu.DefaultItems.Help />

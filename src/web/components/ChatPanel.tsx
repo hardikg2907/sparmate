@@ -286,7 +286,7 @@ export function ChatPanel({
             </Tooltip>
           ) : null}
           <span className={cn("text-meta", agent.state === "error" ? "text-destructive" : busy ? "text-primary-text" : "text-muted-foreground")}>
-            {agent.state === "error" ? "Not answering" : busy ? "Thinking" : "Listening"}
+            {agent.state === "error" ? "Not answering" : busy ? "Thinking" : "Ready"}
           </span>
         </div>
         {headerExtra}

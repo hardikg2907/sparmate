@@ -33,12 +33,15 @@ export interface PaletteProps {
 
 const COLLAPSED_KEY = "sparmate-palette-collapsed";
 
+/** Without a saved choice the dock starts folded on a phone, where it would cover a third of the board. */
 function readCollapsed(): boolean {
   try {
-    return localStorage.getItem(COLLAPSED_KEY) === "1";
+    const saved = localStorage.getItem(COLLAPSED_KEY);
+    if (saved !== null) return saved === "1";
   } catch {
-    return false;
+    // The width then decides.
   }
+  return typeof matchMedia === "function" && matchMedia("(width < 48rem)").matches;
 }
 
 /** Whether the dock is folded to its toggle, kept per browser so the choice survives a reload. */
