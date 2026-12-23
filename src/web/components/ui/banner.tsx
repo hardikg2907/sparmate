@@ -23,7 +23,7 @@ export function Banner({
   className?: string;
 }) {
   return (
-    <div role={role} className={cn("flex items-center gap-3 px-4 py-2 text-ui animate-in fade-in-0 slide-in-from-top-1 duration-200", TONE[tone], className)}>
+    <div role={role} className={cn("flex items-center gap-3 px-4 py-2 text-ui animate-in fade-in-0 slide-in-from-top-1 animation-duration-200", TONE[tone], className)}>
       <div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </div>
@@ -49,7 +49,10 @@ export function Alert({
   className?: string;
 }) {
   return (
-    <div role={role} className={cn("flex items-start gap-3 rounded-lg border border-current/15 px-4 py-3 text-ui animate-in fade-in-0 duration-200", TONE[tone], className)}>
+    <div
+      role={role}
+      className={cn("flex items-start gap-3 rounded-lg border border-current/15 px-4 py-3 text-ui animate-in fade-in-0 animation-duration-200", TONE[tone], className)}
+    >
       {icon ? <span className="mt-0.5 shrink-0">{icon}</span> : null}
       <div className="min-w-0 flex-1 space-y-0.5">
         {title ? <p className="font-semibold">{title}</p> : null}

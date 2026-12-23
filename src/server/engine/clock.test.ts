@@ -5,6 +5,9 @@ import {
   dueCheckpoints,
   formatClock,
   formatStamp,
+  NUDGE_MAX_WAIT_MS,
+  NUDGE_PAUSE_MS,
+  nudgeDecision,
   phaseOverCheckpoint,
   phaseWindows,
   planCheckpoints,
@@ -267,5 +270,41 @@ describe("time in a step and the move-on offer", () => {
 
   it("makes no offer for the last step", () => {
     expect(phaseOverCheckpoint(plan, [{ phase: "deep_dives", at: 0 }], "deep_dives", 0)).toBeNull();
+  });
+});
+
+describe("nudgeDecision", () => {
+  const stepEnd: Checkpoint = { id: "phase_end:api", kind: "phase_end", atMs: 12 * MIN, phase: "api" };
+  const at = (atMs: number, quietSinceMs: number, phase = "api") => nudgeDecision(stepEnd, { phase, quietSinceMs, atMs }, [stepEnd]);
+
+  it("sends at once to a candidate who is already quiet", () => {
+    expect(at(12 * MIN, 12 * MIN - NUDGE_PAUSE_MS)).toEqual({ kind: "send" });
+  });
+
+  it("waits out his work, then sends after the pause", () => {
+    const active = 12 * MIN - 1_000;
+    expect(at(12 * MIN, active)).toEqual({ kind: "wait", untilMs: active + NUDGE_PAUSE_MS });
+    expect(at(active + NUDGE_PAUSE_MS, active)).toEqual({ kind: "send" });
+  });
+
+  it("stops waiting 45 seconds after the planned end", () => {
+    const latest = 12 * MIN + NUDGE_MAX_WAIT_MS;
+    expect(at(latest - 2_000, latest - 3_000)).toEqual({ kind: "wait", untilMs: latest });
+    expect(at(latest, latest - 1_000)).toEqual({ kind: "send" });
+  });
+
+  it("is dropped once he has left the step", () => {
+    expect(at(12 * MIN, 0, "design")).toEqual({ kind: "drop" });
+  });
+
+  it("gives way to an extension or time warning that falls inside the wait", () => {
+    for (const [kind, atMs] of [
+      ["extension", 12 * MIN + 30_000],
+      ["five_minutes", 12 * MIN],
+      ["time_up", 12 * MIN - 30_000],
+    ] as const) {
+      expect(nudgeDecision(stepEnd, { phase: "api", quietSinceMs: 0, atMs: 12 * MIN }, [{ id: kind, kind, atMs }])).toEqual({ kind: "drop" });
+    }
+    expect(nudgeDecision(stepEnd, { phase: "api", quietSinceMs: 0, atMs: 12 * MIN }, [{ id: "e", kind: "extension", atMs: 14 * MIN }])).toEqual({ kind: "send" });
   });
 });

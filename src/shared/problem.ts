@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ROUND_TYPE_IDS, type Track } from "./roundTypes";
 
 // A problem file is Markdown: YAML frontmatter (ProblemMetaSchema) plus "## " sections.
 // The whole body is the interviewer's hidden brief. The candidate never sees it before the debrief.
@@ -23,10 +24,12 @@ export type ProblemCorrection = z.infer<typeof ProblemCorrectionSchema>;
 
 export const ProblemMetaSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,80}$/),
-  track: z.enum(["hld", "lld"]),
+  track: z.enum(ROUND_TYPE_IDS),
   title: z.string().min(2).max(120),
   difficulty: z.enum(["easy", "medium", "hard"]),
   tags: z.array(z.string().max(40)).max(12),
+  /** Place of a built-in problem among the new problems of its round type. Questions the candidate added have none. */
+  order: z.number().int().positive().optional(),
   /** Where the problem sits in TRACKER.md. Null for problems that are not in the tracker. */
   tracker: z
     .strictObject({
@@ -34,7 +37,6 @@ export const ProblemMetaSchema = z.strictObject({
       bullet: z.string().min(2), // exact bullet text after the mark, before any " → " suffix
     })
     .nullable(),
-  notesFile: z.string().regex(/^notes\/[a-z0-9][a-z0-9-]*\.md$/),
   /** LLD only: folder under lld/ that holds attempt files. */
   lldFolder: z
     .string()
@@ -102,6 +104,8 @@ export interface Problem {
   custom: boolean;
 }
 
-export function requiredSections(track: "hld" | "lld"): readonly string[] {
-  return track === "hld" ? HLD_SECTIONS : LLD_SECTIONS;
+const REQUIRED_SECTIONS: Record<Track, readonly string[]> = { hld: HLD_SECTIONS, lld: LLD_SECTIONS };
+
+export function requiredSections(track: Track): readonly string[] {
+  return REQUIRED_SECTIONS[track];
 }

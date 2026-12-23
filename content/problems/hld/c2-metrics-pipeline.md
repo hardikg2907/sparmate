@@ -4,10 +4,10 @@ track: hld
 title: Metrics and Logging Pipeline
 difficulty: hard
 tags: [time-series, write-heavy, compression, cardinality, alerting, logs]
+order: 18
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Metrics and Logging Pipeline"
-notesFile: notes/c2-metrics-pipeline.md
 sources:
   - title: "Gorilla: A Fast, Scalable, In-Memory Time Series Database (VLDB 2015)"
     url: "https://www.vldb.org/pvldb/vol8/p1816-teller.pdf"

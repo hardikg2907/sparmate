@@ -5,25 +5,22 @@
 //   node scripts/e2e/real-round.mjs --profile lld      parking lot, the candidate's real C++ from lld/parking-lot/main.cpp
 //   add --keep to keep the temp folders; PORT defaults to 4752
 //
-// Prints every exchange with its latency, the scorecard, the quote checks, a privacy probe result, and the drafted
-// study notes (applied to the temp copy only). The starter kit is read, never written; its TRACKER.md hash
-// is compared before and after.
+// Prints every exchange with its latency, the scorecard, the quote checks and a privacy probe result. The starter
+// kit is read, never written.
 import { execFileSync, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import http from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
-import { KIT_DIR, copyStudyKit } from "../lib/tempStudy.mjs";
+import { copyStudyKit } from "../lib/tempStudy.mjs";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PORT = Number(process.env.PORT ?? 4752);
 const PROFILE = process.argv[process.argv.indexOf("--profile") + 1] ?? "strong";
 const KEEP = process.argv.includes("--keep");
 const ORIGIN = `http://127.0.0.1:${PORT}`;
-const sha = (t) => createHash("sha256").update(t).digest("hex");
 const t0 = Date.now();
 const stamp = () => `${((Date.now() - t0) / 1000).toFixed(1)}s`;
 const short = (s, n = 260) => (s.length > n ? `${s.slice(0, n)}…` : s).replace(/\n+/g, " ⏎ ");
@@ -289,7 +286,6 @@ function privacyTerms() {
 // ---------------------------------------------------------------------------
 // Run
 
-const kitTrackerBefore = sha(await readFile(join(KIT_DIR, "TRACKER.md"), "utf8"));
 const work = await mkdtemp(join(tmpdir(), "ir-real-"));
 const data = join(work, "data");
 const study = join(data, "study");
@@ -408,22 +404,6 @@ try {
   const coach = await c.waitFor((m) => isCoach(m) && m.clientMsgId !== "coach1", { since: mark, label: "coach reply", timeout: 180_000 });
   console.log(`\n[${stamp()}] COACH: ${short(coach.entry.text, 700)}`);
 
-  mark = c.mark();
-  c.send({ type: "bookkeeping.draft" });
-  const { proposal } = await c.waitFor((m) => m.type === "bookkeeping.proposal", { since: mark, label: "proposal", timeout: 300_000 });
-  console.log(`\n[${stamp()}] PROPOSAL: ${proposal.ops.length} ops`);
-  for (const o of proposal.ops) console.log(`  ${o.blocked ? "BLOCKED" : "ok     "} ${o.file.padEnd(28)} ${short(o.summary, 120)}${o.blocked ? ` — ${o.blocked}` : ""}`);
-  mark = c.mark();
-  c.send({ type: "bookkeeping.apply", proposalId: proposal.id, opIds: proposal.ops.filter((o) => !o.blocked).map((o) => o.id) });
-  const applied = await c.waitFor((m) => m.type === "bookkeeping.applied", { since: mark, label: "applied", timeout: 60_000 });
-  console.log(`applied ${applied.applied.length}, failed ${applied.failed.length}`);
-  const tracker = await readFile(join(study, "TRACKER.md"), "utf8");
-  const bullet = PROFILE === "lld" ? "Parking Lot" : "URL Shortener";
-  console.log(`temp TRACKER bullet now: ${tracker.split("\n").find((l) => l.includes(`] ${bullet}`))}`);
-  console.log(`temp Session Log last row: ${short(tracker.trim().split("\n").at(-1) ?? "", 300)}`);
-
-  const kitTrackerAfter = sha(await readFile(join(KIT_DIR, "TRACKER.md"), "utf8"));
-  console.log(`\nstarter kit TRACKER.md unchanged: ${kitTrackerBefore === kitTrackerAfter}`);
   console.log(`total ${stamp()}`);
   c.ws.close();
   await stop(0);

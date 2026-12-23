@@ -47,10 +47,16 @@ describe("splitSections", () => {
 });
 
 describe("parseProblem errors", () => {
-  const head = (extra = "") => `---\nid: x-test\ntrack: hld\ntitle: Test\ndifficulty: easy\ntags: []\ntracker: null\nnotesFile: notes/x-test.md\n${extra}---\n`;
+  const head = (extra = "") => `---\nid: x-test\ntrack: hld\ntitle: Test\ndifficulty: easy\ntags: []\ntracker: null\n${extra}---\n`;
 
   it("needs frontmatter", () => {
     expect(() => parseProblem("## Opening prompt\nhi", "f", false)).toThrow(/frontmatter/i);
+  });
+
+  it("accepts and drops the notesFile key of an older question file", async () => {
+    const text = await readFile(join(APP_ROOT, "content", "problems", "hld", "c2-url-shortener.md"), "utf8");
+    const parsed = parseProblem(text.replace("\ntracker:", "\nnotesFile: notes/c2-url-shortener.md\ntracker:"), "x.md", true);
+    expect(parsed.meta).not.toHaveProperty("notesFile");
   });
 
   it("rejects unknown frontmatter keys", () => {

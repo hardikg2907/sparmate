@@ -1,5 +1,6 @@
 import type { Track } from "../../shared/phases";
 import { evidenceStepFor } from "../../shared/stepFrames";
+import { hasCode } from "../../shared/roundTypes";
 
 export type Reveal = { view: "code" } | { view: "board"; step: string | null };
 
@@ -9,5 +10,5 @@ export type Reveal = { view: "code" } | { view: "board"; step: string | null };
  */
 export function revealFor(track: Track, phase: string): Reveal {
   const step = evidenceStepFor(track, phase);
-  return track === "lld" && step === null ? { view: "code" } : { view: "board", step };
+  return hasCode(track) && step === null ? { view: "code" } : { view: "board", step };
 }

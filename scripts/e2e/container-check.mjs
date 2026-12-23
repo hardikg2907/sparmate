@@ -176,6 +176,7 @@ async function main() {
   await mkdir(data, { recursive: true });
 
   await copyStudyKit(study);
+  await writeFile(join(study, "private.md"), "outside the build folder\n");
   await writeFile(join(root, "claude.json"), JSON.stringify({ oauthAccount: { emailAddress: "test.person@examplecorp.dev" } }));
   await writeFile(join(root, "denylist.txt"), "secretterm\n");
 
@@ -295,7 +296,7 @@ async function main() {
     // Sandbox Escape 2: read study folder outside build directory (must fail)
     const readRes = await runCodeSnippet(
       "escape read",
-      `#include <iostream>\n#include <fstream>\n#include <string>\nint main() {\n  for (const auto* p : {"/home/node/study/TRACKER.md", "/data/study/TRACKER.md"}) {\n    std::ifstream f(p);\n    if (f.is_open()) {\n      std::string s; if (std::getline(f, s)) { std::cout << "ESCAPE_READ_STUDY:" << s << std::endl; return 0; }\n    }\n  }\n  return 1;\n}\n`,
+      `#include <iostream>\n#include <fstream>\n#include <string>\nint main() {\n  for (const auto* p : {"/home/node/study/private.md", "/data/study/private.md"}) {\n    std::ifstream f(p);\n    if (f.is_open()) {\n      std::string s; if (std::getline(f, s)) { std::cout << "ESCAPE_READ_STUDY:" << s << std::endl; return 0; }\n    }\n  }\n  return 1;\n}\n`,
     );
     const readEscaped = readRes.result?.run?.stdout?.includes("ESCAPE_READ_STUDY") && readRes.result?.run?.exitCode === 0;
     check("sandbox escape: read file from study folder outside build dir is blocked", !readEscaped, `exitCode: ${readRes.result?.run?.exitCode}`);

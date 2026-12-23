@@ -3,10 +3,9 @@
 //   node scripts/e2e/ws-fake-round.mjs            uses PORT (4750-4799, not 4780), or a free port in that range when PORT is unset
 //   node scripts/e2e/ws-fake-round.mjs --keep     keeps the temp folder for inspection
 //
-// It copies TRACKER.md, REVIEW.md and lld/compile_flags.txt from the starter kit into the study folder inside a
-// fresh temp data folder, starts the server against it, drives an HLD round, an LLD round and a short guided
-// round over the WebSocket, drafts and applies the study notes, and checks the files changed exactly as planned.
-// The starter kit is only read, and its TRACKER.md hash is compared before and after.
+// It copies the starter kit into the study folder inside a fresh temp data folder, starts the server against it,
+// and drives an HLD round, an LLD round and a short guided round over the WebSocket. The starter kit is only read,
+// and its compiler flags are compared before and after.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -14,7 +13,6 @@ import http from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyPatch } from "diff";
 import WebSocket from "ws";
 import { pickFreePort } from "../lib/freePort.mjs";
 import { KIT_DIR, copyStudyKit } from "../lib/tempStudy.mjs";
@@ -29,6 +27,14 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const ORIGIN = BASE;
 // A real 1x1 PNG.
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+/** Marks a person kept by hand before their first round here. */
+const OLD_TRACKER = `### B3. Applied Practice — Classic LLD Problems
+- [x] LRU Cache (code-level)
+
+### C2. Classic HLD Problems
+- [ ] URL Shortener
+- [~] Rate Limiter → 2026-01-05
+`;
 
 const results = [];
 function check(name, ok, detail = "") {
@@ -206,29 +212,6 @@ async function runDebrief(c, label) {
   return { scorecard: ready.scorecard, stages, state: state.session, mark };
 }
 
-async function bookkeeping(c, studyDir, label) {
-  let mark = c.mark();
-  c.send({ type: "bookkeeping.draft" });
-  const { proposal } = await c.waitFor((m) => m.type === "bookkeeping.proposal", { since: mark, timeout: 30_000, label: `${label} proposal` });
-  const before = {};
-  for (const { file } of proposal.diffs) before[file] = await readFile(join(studyDir, file), "utf8").catch(() => null);
-  const opIds = proposal.ops.filter((o) => !o.blocked).map((o) => o.id);
-  mark = c.mark();
-  c.send({ type: "bookkeeping.apply", proposalId: proposal.id, opIds });
-  const applied = await c.waitFor((m) => m.type === "bookkeeping.applied", { since: mark, timeout: 20_000, label: `${label} applied` });
-  let exact = true;
-  const mismatches = [];
-  for (const { file, diff } of proposal.diffs) {
-    const expected = applyPatch(before[file] ?? "", diff);
-    const actual = await readFile(join(studyDir, file), "utf8").catch(() => null);
-    if (expected === false || expected !== actual) {
-      exact = false;
-      mismatches.push(file);
-    }
-  }
-  return { proposal, applied, exact, mismatches, opIds };
-}
-
 // ---------------------------------------------------------------------------
 // Scenes and code
 
@@ -352,15 +335,9 @@ async function prepare() {
   const data = join(root, "data");
   const study = join(data, "study");
   await mkdir(join(study, "lld"), { recursive: true });
-  await mkdir(join(study, "notes"), { recursive: true });
   await mkdir(data, { recursive: true });
   await copyStudyKit(study);
-  // An earlier attempt's notes file makes the scribe append to it instead of creating a new one.
-  await writeFile(
-    join(study, "notes", "b3-parking-lot.md"),
-    "# B3 — Parking Lot\n\n**Date:** 2026-10-25 · **Tracker:** B3 Parking Lot · **Status:** [~]\n\n## What to fix next time\n\n- Write the exit flow first.\n",
-    "utf8",
-  );
+  await writeFile(join(study, "TRACKER.md"), OLD_TRACKER);
   await writeFile(join(root, "claude.json"), JSON.stringify({ oauthAccount: { emailAddress: "test.person@examplecorp.dev" } }));
   await writeFile(join(root, "denylist.txt"), "secretterm\n");
   return { root, study, data };
@@ -668,32 +645,10 @@ async function hldRound(dirs) {
   const coachReply = await c.waitFor((m) => m.type === "chat.message" && m.entry.channel === "coach" && m.entry.role === "coach", { since: mark, label: "coach reply" });
   check("coach answers on the coach channel", coachReply.entry.text.length > 20);
 
-  const notesPath = join(dirs.study, "notes", "c2-url-shortener.md");
-  const notesBefore = await readFile(notesPath, "utf8").catch(() => null);
-  const bk = await bookkeeping(c, dirs.study, "HLD");
-  const kinds = bk.proposal.ops.map((o) => o.op.kind);
-  check(
-    "scribe drafts tracker, log, review and a new notes file",
-    ["tracker_update_bullet", "tracker_append_session_log_row", "review_append_entry", "notes_create"].every((k) => kinds.includes(k)) && notesBefore === null,
-    kinds.join(","),
-  );
-  check("every drafted op applied", bk.applied.applied.length === bk.opIds.length && bk.applied.failed.length === 0, JSON.stringify(bk.applied.failed));
-  check("files changed exactly as the diffs planned", bk.exact, bk.mismatches.join(","));
-  const tracker = await readFile(join(dirs.study, "TRACKER.md"), "utf8");
-  check("tracker bullet now carries the mark and suffix", tracker.includes(`- [~] URL Shortener → notes/c2-url-shortener.md · ${today()}`));
-
   const history = await api.get("/api/sessions");
   check(
     "history lists the session with its verdict",
     history.json.some((h) => h.id === id && h.verdict === "lean_no_hire" && h.status === "debriefed"),
-  );
-  const savedSession = await api.get(`/api/sessions/${id}`);
-  check(
-    "the saved state of the study notes survives and shows in history",
-    savedSession.json.studyNotes?.status === "applied" &&
-      savedSession.json.studyNotes.appliedCount === bk.opIds.length &&
-      history.json.find((h) => h.id === id)?.notesSaved === true,
-    JSON.stringify(savedSession.json.studyNotes),
   );
   const problems = await api.get("/api/problems");
   const shortener = problems.json.find((p) => p.id === "c2-url-shortener");
@@ -702,6 +657,7 @@ async function hldRound(dirs) {
     shortener?.summary === "Let's design a URL shortener, something like bit.ly." && !/Hidden|reference/i.test(shortener.summary),
     shortener?.summary,
   );
+  check("the round alone puts the problem up for a redo", shortener?.progress === "partly" && Boolean(shortener.redoDueOn), JSON.stringify(shortener));
   c.close();
   second.close();
 }
@@ -771,10 +727,6 @@ async function lldRound(dirs) {
   const frozen = await api.get(`/api/sessions/${id}/code`);
   check("after the round, the code endpoint shows the frozen copy", frozen.json?.content === v2);
 
-  const bk = await bookkeeping(c, dirs.study, "LLD");
-  const kinds = bk.proposal.ops.map((o) => o.op.kind);
-  check("scribe appends to the existing parking lot notes", kinds.includes("notes_append") && !kinds.includes("notes_create"), kinds.join(","));
-  check("LLD files changed exactly as the diffs planned", bk.exact && bk.applied.failed.length === 0, `${bk.mismatches.join(",")} ${JSON.stringify(bk.applied.failed)}`);
   c.close();
 }
 
@@ -1049,11 +1001,7 @@ async function customPrompt(dirs) {
   check("a pasted prompt becomes a session through the brief-writer", created.status === 200, JSON.stringify(created.json));
   const problems = await api.get("/api/problems");
   const custom = problems.json.find((p) => p.custom);
-  check(
-    "the custom problem is listed without a tracker mark",
-    custom && custom.trackerMark === null && custom.badge === null && custom.id.startsWith("custom-"),
-    JSON.stringify(custom),
-  );
+  check("the custom problem is listed with no progress", custom && custom.progress === null && custom.badge === null && custom.id.startsWith("custom-"), JSON.stringify(custom));
   const file = await readFile(join(dirs.data, "custom-problems", `${custom?.id}.md`), "utf8").catch(() => "");
   check("the custom problem file is saved in the data folder", file.startsWith("---\n") && file.includes("## Opening prompt"));
 }
@@ -1095,7 +1043,7 @@ async function restartMidRound(dirs, server) {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  const kitTrackerHash = sha(await readFile(join(KIT_DIR, "TRACKER.md")));
+  const kitFlagsHash = sha(await readFile(join(KIT_DIR, "lld", "compile_flags.txt")));
   const dirs = await prepare();
   process.stdout.write(`temp folder: ${dirs.root}\n`);
   let server = startServer(dirs);
@@ -1104,6 +1052,11 @@ async function main() {
     TOKEN = boot.json.csrfToken;
     check("server starts in fake mode", boot.json.fakeAgent === true && boot.json.studyDir.endsWith("/data/study"));
     const problems = await api.get("/api/problems");
+    // Only a data folder made here holds the tracker that the import reads.
+    if (!process.env.DATA_DIR && !TARGET_EXISTING) {
+      const marked = problems.json.filter((p) => p.progress !== null).map((p) => `${p.id} ${p.progress} ${p.redoDueOn}`);
+      check("marks of an older tracker are imported at the first start", marked.sort().join() === "b3-lru-cache done null,c2-rate-limiter partly 2026-01-12", marked.join());
+    }
     const next = problems.json.filter((p) => p.badge === "next").map((p) => p.id);
     check("problem list has both fixtures and one next pick", problems.json.length >= 2 && next.length === 1, next.join(","));
 
@@ -1137,7 +1090,7 @@ async function main() {
     const checkerLines = usageLines.map((l) => JSON.parse(l)).filter((u) => u.role === "checker");
     check(
       "checker calls are on the usage ledger, on Sonnet",
-      checkerLines.length > 0 && checkerLines.every((u) => u.model === "claude-sonnet-5-5"),
+      checkerLines.length > 0 && checkerLines.every((u) => u.model === "claude-sonnet-5-6"),
       `${checkerLines.length} checker calls`,
     );
 
@@ -1154,8 +1107,8 @@ async function main() {
     );
   } finally {
     for (const s of started) await stopServer(s);
-    const after = sha(await readFile(join(KIT_DIR, "TRACKER.md")));
-    check("the starter kit TRACKER.md did not change", after === kitTrackerHash);
+    const after = sha(await readFile(join(KIT_DIR, "lld", "compile_flags.txt")));
+    check("the starter kit compiler flags did not change", after === kitFlagsHash);
     // A server this script did not start still uses these folders; its owner removes them.
     if (!KEEP && !TARGET_EXISTING) await rm(dirs.root, { recursive: true, force: true });
   }

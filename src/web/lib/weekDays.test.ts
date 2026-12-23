@@ -5,7 +5,7 @@ import type { DayKind } from "../../shared/week";
 import { weekStats } from "../../shared/progress";
 import { selectToday } from "../../shared/today";
 import type { ProblemSummary } from "../../shared/types";
-import { daysUntilNextPlanned, weekDays } from "./weekDays";
+import { nextPlannedDays, weekDays } from "./weekDays";
 
 // Thursday 12 November 2026; the week starts Monday 9 November.
 const NOW = new Date(2026, 10, 12, 10, 0);
@@ -24,7 +24,6 @@ function round(day: number, over: Partial<SessionHistoryItem> = {}): SessionHist
     status: "debriefed",
     verdict: null,
     pause: null,
-    notesSaved: false,
     ...over,
   };
 }
@@ -110,18 +109,18 @@ describe("weekDays", () => {
   });
 });
 
-describe("daysUntilNextPlanned", () => {
+describe("nextPlannedDays", () => {
   it("finds the next day that is not a rest day", () => {
-    expect(daysUntilNextPlanned(PLAN, NOW)).toEqual({ days: 1, kind: "dsa" });
+    expect(nextPlannedDays(PLAN, NOW, 1)).toEqual([{ days: 1, kind: "dsa" }]);
   });
 
   it("wraps past Sunday into the next week", () => {
-    expect(daysUntilNextPlanned(PLAN, new Date(2026, 10, 15))).toEqual({ days: 1, kind: "hld" });
+    expect(nextPlannedDays(PLAN, new Date(2026, 10, 15), 1)).toEqual([{ days: 1, kind: "hld" }]);
   });
 
   it("skips consecutive rest days and gives null for an all-rest plan", () => {
-    expect(daysUntilNextPlanned(["rest", "rest", "rest", "hld", "rest", "rest", "rest"], new Date(2026, 10, 9))).toEqual({ days: 3, kind: "hld" });
-    expect(daysUntilNextPlanned(Array<DayKind>(7).fill("rest"), NOW)).toBeNull();
+    expect(nextPlannedDays(["rest", "rest", "rest", "hld", "rest", "rest", "rest"], new Date(2026, 10, 9), 4)).toEqual([{ days: 3, kind: "hld" }]);
+    expect(nextPlannedDays(Array<DayKind>(7).fill("rest"), NOW, 4)).toEqual([]);
   });
 });
 
@@ -142,7 +141,7 @@ describe("a machine coding round on a system design day", () => {
     title: id,
     difficulty: "medium",
     tags: [],
-    trackerMark: "[ ]",
+    progress: null,
     lastAttempt: null,
     summary: "",
     badge: null,
@@ -150,7 +149,7 @@ describe("a machine coding round on a system design day", () => {
     ...extra,
   });
   const problems = [
-    problem("parking-lot", "lld", { trackerMark: "[~]", lastAttempt: { sessionId: "r12-lld", date: "2026-11-12", mode: "interview", verdict: "hire" }, redoDueOn: "2026-11-19" }),
+    problem("parking-lot", "lld", { progress: "partly", lastAttempt: { sessionId: "r12-lld", date: "2026-11-12", mode: "interview", verdict: "hire" }, redoDueOn: "2026-11-19" }),
     problem("elevator", "lld"),
     problem("url-shortener", "hld", { badge: "next" }),
   ];

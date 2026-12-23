@@ -1,10 +1,10 @@
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { CompileDiagnostic, RunResult } from "../../shared/types";
-import { SpinnerIcon, WarnIcon } from "../components/icons";
-import { Badge, Button, Disclosure, Tooltip, TONE_FILL, TONE_TEXT } from "../components/ui";
+import { CopyIcon, SpinnerIcon, WarnIcon } from "../components/icons";
+import { Button, Disclosure, Tooltip, TONE_TEXT } from "../components/ui";
 import { cn } from "../lib/utils";
 import type { Tone } from "../lib/format";
-import { formatDuration, outputWasCut, plural, runSummary, statusLine, type RunSummary } from "./consoleFormat";
+import { formatDuration, outputWasCut, plural, runSummary, statusParts, type RunSummary } from "./consoleFormat";
 
 export interface ConsoleProps {
   lastRun: RunResult | null;
@@ -14,6 +14,9 @@ export interface ConsoleProps {
   disabled?: boolean;
   /** False when the page offers Run elsewhere. */
   showRun?: boolean;
+  /** Where the file lives, for someone editing it in their own editor. */
+  path?: string | null;
+  onCopyPath?: () => void;
 }
 
 const MAX_DIAGNOSTIC_ROWS = 50;
@@ -37,34 +40,31 @@ function statusTone(lastRun: RunResult | null, running: boolean): Tone {
 
 function Note({ warn, children }: { warn?: boolean; children: ReactNode }) {
   return (
-    <p className={cn("mt-1.5 flex items-start gap-1.5 rounded-md border border-border bg-muted px-2 py-1 text-ui", warn ? "font-semibold text-warning" : "text-muted-foreground")}>
+    <p className={cn("mt-1.5 flex items-start gap-1.5 text-ui", warn ? "font-semibold text-warning" : "text-muted-foreground")}>
       {warn ? <WarnIcon size={14} className="mt-0.5 shrink-0" /> : null}
       <span className="min-w-0">{children}</span>
     </p>
   );
 }
 
+const SEVERITY_WORD: Record<CompileDiagnostic["severity"], string> = { error: "Error", warning: "Warning", note: "Note" };
+
 function DiagnosticRow({ diagnostic, onJumpTo }: { diagnostic: CompileDiagnostic; onJumpTo?: (line: number, column: number) => void }) {
   const position = `${diagnostic.line}:${diagnostic.column}`;
   const content = (
     <>
-      <Badge tone={severityTone(diagnostic.severity)}>{diagnostic.severity}</Badge>
-      <span className="font-mono text-meta tabular-nums text-muted-foreground">{position}</span>
-      <span className="min-w-0 text-ui text-foreground [overflow-wrap:anywhere]">{diagnostic.message}</span>
+      <span className={TONE_TEXT[severityTone(diagnostic.severity)]}>{SEVERITY_WORD[diagnostic.severity]}</span>
+      <span className="tabular-nums text-muted-foreground">{position}</span>
+      <span className="min-w-0 text-foreground [overflow-wrap:anywhere]">{diagnostic.message}</span>
     </>
   );
-  const className = cn(
-    "ir-diag",
-    `ir-diag--${diagnostic.severity}`,
-    "grid grid-cols-[4.5rem_3.5rem_minmax(0,1fr)] items-baseline gap-2 rounded-md px-2 py-1.5 text-left",
-    diagnostic.severity === "note" && "pl-5",
-  );
+  const className = cn("ir-diag", `ir-diag--${diagnostic.severity}`, "grid grid-cols-[4.5rem_3.75rem_minmax(0,1fr)] items-baseline gap-2 py-1 text-left text-ui");
   if (!onJumpTo) return <div className={className}>{content}</div>;
   return (
     <Tooltip content={`Go to line ${diagnostic.line}, column ${diagnostic.column}`} side="top">
       <button
         type="button"
-        className={cn(className, "w-full transition-colors duration-150 hover:bg-accent/50 focus-visible:outline-offset-[-2px]")}
+        className={cn(className, "w-full transition-colors duration-150 hover:bg-muted focus-visible:outline-offset-[-2px]")}
         onClick={() => onJumpTo(diagnostic.line, diagnostic.column)}
       >
         {content}
@@ -87,17 +87,12 @@ function OutputBlock({ label, text, stream }: { label: string; text: string; str
 }
 
 function CompileSection({ compile, onJumpTo }: { compile: RunResult["compile"]; onJumpTo?: (line: number, column: number) => void }) {
-  const headingId = useId();
   const shown = compile.diagnostics.slice(0, MAX_DIAGNOSTIC_ROWS);
   const hidden = compile.diagnostics.length - shown.length;
   const rawOnly = compile.diagnostics.length === 0 && compile.stderr.trim().length > 0;
+  if (shown.length === 0 && compile.stderr.trim().length === 0) return null;
   return (
-    <section className="ir-section mt-4 first:mt-0" aria-labelledby={headingId}>
-      <h3 className="ir-section__title flex items-center gap-2 pb-1.5 text-ui font-semibold text-foreground" id={headingId}>
-        <span>Compiler</span>
-        <Badge tone={compile.ok ? "good" : "bad"}>{compile.ok ? "OK" : "Failed"}</Badge>
-        <span className="ir-section__meta text-meta font-normal tabular-nums text-muted-foreground">{formatDuration(compile.durationMs)}</span>
-      </h3>
+    <section className="ir-section mt-3 first:mt-0" aria-label="Compiler">
       {shown.length > 0 && (
         <ul className="ir-diags m-0 list-none p-0">
           {shown.map((d, i) => (
@@ -119,29 +114,23 @@ function CompileSection({ compile, onJumpTo }: { compile: RunResult["compile"]; 
 }
 
 function RunSection({ run }: { run: NonNullable<RunResult["run"]> }) {
-  const headingId = useId();
-  const summary = runSummary(run);
   const empty = run.stdout.length === 0 && run.stderr.length === 0;
   return (
-    <section className="ir-section mt-4 first:mt-0" aria-labelledby={headingId}>
-      <h3 className="ir-section__title flex items-center gap-2 pb-1.5 text-ui font-semibold text-foreground" id={headingId}>
-        <span>Program</span>
-        <Badge tone={RUN_TONE[summary.tone]}>{summary.text}</Badge>
-        <span className="ir-section__meta text-meta font-normal tabular-nums text-muted-foreground">{formatDuration(run.durationMs)}</span>
-      </h3>
+    <section className="ir-section mt-3 first:mt-0" aria-label="Program">
       {run.timedOut && <Note warn>Timed out. The program was stopped after {formatDuration(run.durationMs)}.</Note>}
       {run.stdout.length > 0 && <OutputBlock label="stdout" text={run.stdout} stream="stdout" />}
       {run.stderr.length > 0 && <OutputBlock label="stderr" text={run.stderr} stream="stderr" />}
-      {empty && <p className="mt-2 text-ui text-muted-foreground">The program printed nothing.</p>}
+      {empty && <p className="text-ui text-muted-foreground">The program printed nothing.</p>}
     </section>
   );
 }
 
-export function Console({ lastRun, running, onRun, onJumpTo, disabled, showRun = true }: ConsoleProps) {
+export function Console({ lastRun, running, onRun, onJumpTo, disabled, showRun = true, path, onCopyPath }: ConsoleProps) {
   const tone = statusTone(lastRun, running);
+  const status = statusParts(lastRun, running);
   return (
-    <section className="ir-console flex h-full min-h-0 w-full flex-col bg-card text-ui text-foreground" aria-label="Console" aria-busy={running}>
-      <header className="ir-console__bar flex shrink-0 items-center gap-3 border-b border-border px-3 py-1.5">
+    <section className="ir-console flex min-h-0 w-full flex-col bg-card text-ui text-foreground" aria-label="Console" aria-busy={running}>
+      <header className="ir-console__bar flex shrink-0 items-center gap-3 px-5 pb-1 pt-3">
         {/* aria-disabled while running keeps keyboard focus on the button; a disabled button drops it. */}
         {showRun ? (
           <Tooltip content="Compile and run">
@@ -171,15 +160,22 @@ export function Console({ lastRun, running, onRun, onJumpTo, disabled, showRun =
             </Button>
           </Tooltip>
         ) : null}
-        <div className="flex min-w-0 items-center gap-2">
-          <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", TONE_FILL[tone])} />
-          <div className={cn("ir-console__status min-w-0 truncate", TONE_TEXT[tone])} role="status" aria-live="polite">
-            {statusLine(lastRun, running)}
-          </div>
-        </div>
+        <p className="ir-console__status min-w-0 truncate" role="status" aria-live="polite">
+          <span className={cn("font-bold", TONE_TEXT[tone])}>{status.head}</span> <span className="tabular-nums text-muted-foreground">{status.detail}</span>
+        </p>
+        {path ? (
+          <span className="ml-auto flex min-w-0 shrink items-center gap-1 text-meta text-muted-foreground max-md:hidden">
+            <code className="min-w-0 max-w-[30ch] truncate font-mono [direction:rtl]" title={`Your file: ${path}`}>
+              <bdi>{path}</bdi>
+            </code>
+            <Button variant="ghost" size="icon-sm" className="size-6" aria-label="Copy the path of your file" onClick={onCopyPath}>
+              <CopyIcon size={12} />
+            </Button>
+          </span>
+        ) : null}
       </header>
       <div
-        className={cn("ir-console__body min-h-0 flex-1 overflow-auto px-3 pt-2 pb-3 transition-opacity duration-150 focus-visible:outline-offset-[-2px]", running && "opacity-55")}
+        className={cn("ir-console__body min-h-0 flex-1 overflow-auto px-5 pb-4 pt-1 transition-opacity duration-150 focus-visible:outline-offset-[-2px]", running && "opacity-55")}
         tabIndex={0}
         role="region"
         aria-label="Console output"
@@ -187,11 +183,7 @@ export function Console({ lastRun, running, onRun, onJumpTo, disabled, showRun =
         {lastRun ? (
           <>
             <CompileSection compile={lastRun.compile} onJumpTo={onJumpTo} />
-            {lastRun.run ? (
-              <RunSection run={lastRun.run} />
-            ) : (
-              !lastRun.compile.ok && <p className="mt-4 text-ui text-muted-foreground">The program did not run because it did not compile.</p>
-            )}
+            {lastRun.run ? <RunSection run={lastRun.run} /> : !lastRun.compile.ok && <p className="sr-only">The program did not run because it did not compile.</p>}
           </>
         ) : (
           <p className="text-ui text-muted-foreground">Nothing has run yet. Press Run to compile and run your program. Compiler messages and program output appear here.</p>

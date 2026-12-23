@@ -72,12 +72,10 @@ export function weekDays(plan: readonly DayKind[], history: readonly SessionHist
   return { days, known, done: doneCount };
 }
 
-/** Days from today to the next day of the plan that is not a rest day, counting on into next week. Null when the whole plan rests. */
-export function daysUntilNextPlanned(plan: readonly DayKind[], now: Date): { days: number; kind: DayKind } | null {
+/** The next days of the plan that are not rest days, as days from today, counting on into next week. Empty when the whole plan rests. */
+export function nextPlannedDays(plan: readonly DayKind[], now: Date, count: number): { days: number; kind: DayKind }[] {
   const today = planIndex(now);
-  for (let step = 1; step <= 7; step += 1) {
-    const kind = plan[(today + step) % 7] ?? "rest";
-    if (kind !== "rest") return { days: step, kind };
-  }
-  return null;
+  return Array.from({ length: 7 }, (_, i) => ({ days: i + 1, kind: plan[(today + i + 1) % 7] ?? ("rest" as const) }))
+    .filter((d) => d.kind !== "rest")
+    .slice(0, count);
 }

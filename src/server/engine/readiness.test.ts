@@ -15,6 +15,7 @@ type Input = Parameters<typeof computeReadiness>[0];
 /** A guided round that ran `minutes` of a 45-minute plan, with every step passed. */
 function round(over: Partial<Input> = {}, minutes = 40): Input {
   return {
+    focus: null,
     stepVerdicts: Object.fromEntries(PLAN.map((p, i) => [p.id, { verdict: "pass", at: i }])) as Session["stepVerdicts"],
     assists: [],
     hints: [],
@@ -28,6 +29,17 @@ function round(over: Partial<Input> = {}, minutes = 40): Input {
 }
 
 describe("computeReadiness", () => {
+  it("holds a gap round to its own step and nothing else", () => {
+    const focus = { title: "Scale first", goodLooksLike: "x", source: { sessionId: "s", gapTitle: "Scale first", step: "requirements" } };
+    const passed = { requirements: { verdict: "pass" as const, at: 1 } };
+    expect(computeReadiness(round({ focus, stepVerdicts: passed }, 90), PLAN)).toEqual({ call: "ready", reasons: [] });
+    expect(computeReadiness(round({ focus, stepVerdicts: {} }), PLAN)).toEqual({ call: "not_yet", reasons: ["This step did not pass: Requirements."] });
+    expect(computeReadiness(round({ focus, stepVerdicts: passed, assists: [{ at: 1, phase: "requirements" }] }), PLAN)).toEqual({
+      call: "not_yet",
+      reasons: ["Requirements was assisted."],
+    });
+  });
+
   it("is ready when every step passed unaided inside the plan", () => {
     expect(computeReadiness(round(), PLAN)).toEqual({ call: "ready", reasons: [] });
   });

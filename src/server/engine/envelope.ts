@@ -169,6 +169,8 @@ export interface ClockDetail {
   quietMs?: number;
   /** For overtime: the round's planned length. */
   plannedMs?: number;
+  /** For phase_end in a timed round: the labels of the step whose time is used and of the one after it. */
+  step?: { label: string; next: string };
 }
 
 function minutesText(ms: number): string {
@@ -179,6 +181,9 @@ function minutesText(ms: number): string {
 export function clockInstruction(kind: CheckpointKind, track: Track, detail: ClockDetail = {}): string {
   switch (kind) {
     case "phase_end":
+      if (detail.step) {
+        return `The planned time for the step "${detail.step.label}" is used and the candidate is still in it. Reply with one short line: the time for this step is used, finish the current thought, then move to the step "${detail.step.next}". Give no feedback and no hint, ask no new question, do not call set_phase, and leave the move to the candidate. This turn is never silent.`;
+      }
       return `The planned time for this phase is over and the candidate is still in it. ${SILENT_LINE}`;
     case "phase_over":
       return "The candidate has spent about twice the planned time on this step. Reply with one short line that offers to move on to the next step, and leave the choice to the candidate. Raise no new gap and give no feedback. This turn is never silent.";

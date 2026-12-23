@@ -19,7 +19,7 @@ describe("the fake driver and the usage ledger", () => {
     const driver = wrapDriverWithLedger(createFakeDriver({ chunkDelayMs: 0 }), ledger);
     const conv = driver.startConversation({
       role: "interviewer",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       effort: "low",
       systemPrompt: async () => "x",
       tools: [],
@@ -29,7 +29,7 @@ describe("the fake driver and the usage ledger", () => {
     await conv.send({ text: "hello", meta: {} } as never, { onTextDelta() {} });
     await driver.runOnce({
       role: "checker",
-      model: "claude-sonnet-5-5",
+      model: "claude-sonnet-5-6",
       effort: "low",
       systemPrompt: async () => "x",
       tools: [],

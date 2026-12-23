@@ -16,8 +16,7 @@ export const PORT = 4758;
 
 /** The study files a discard must never touch, with the text they start from. */
 export const STUDY_FILES = {
-  "TRACKER.md": "# Tracker\n- [ ] URL Shortener\n",
-  "REVIEW.md": "# Review\n",
+  "mine.md": "# Mine\nkeep me\n",
   "notes/c2-url-shortener.md": "# Notes\nkeep me\n",
 } as const;
 

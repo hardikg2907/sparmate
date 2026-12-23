@@ -44,9 +44,6 @@ export function describeSession(ctl: SessionController): Record<string, unknown>
       : null,
     debrief: state.debrief,
     scorecard: session?.scorecard ? { verdict: session.scorecard.verdict.sde2, dimensions: session.scorecard.dimensions.length } : null,
-    proposal: state.notes.proposal ? { id: state.notes.proposal.id, status: state.notes.proposal.status, ops: state.notes.proposal.ops.length } : null,
-    drafting: state.notes.drafting,
-    applyResult: state.notes.result,
     error: state.error,
     notice: state.notice,
   };

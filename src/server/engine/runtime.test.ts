@@ -6,13 +6,11 @@ import { teachMessage } from "../../shared/gaps";
 import { phasePlan } from "../../shared/phases";
 import type { Problem } from "../../shared/problem";
 import type { ServerMsg } from "../../shared/protocol";
-import { DEFAULT_SETTINGS, type Proposal, type Session } from "../../shared/types";
+import { DEFAULT_SETTINGS, type Session } from "../../shared/types";
 import { APP_ROOT, type ServerConfig } from "./config";
 import { DriverError, type Conversation, type ConversationSetup, type Driver, type RoomTool, type UserTurn } from "./driver";
 import { createFakeDriver } from "./fake-driver";
 import { memoryLogger } from "./log";
-import { makeCustomRoot, type TempStudyDir } from "../study/__fixtures__/studyDir";
-import { planProposal } from "../study/bookkeeping";
 import { parseProblem } from "./problems";
 import type { PromptLoader } from "./prompts";
 import { AWAY_PAUSE_MS, SessionRuntime, type Peer, type RuntimeDeps } from "./runtime";
@@ -26,7 +24,6 @@ class MemoryStore {
   board: BoardFile = { version: 0, elements: [] };
   png: Buffer | null = null;
   code: string | null = null;
-  proposals = new Map<string, Proposal>();
   async save(s: Session) {
     this.saved = structuredClone(s);
   }
@@ -50,12 +47,6 @@ class MemoryStore {
   }
   async readFinalCode() {
     return this.code;
-  }
-  async saveProposal(_id: string, p: Proposal) {
-    this.proposals.set(p.id, p);
-  }
-  async loadProposal(_id: string, pid: string) {
-    return this.proposals.get(pid) ?? null;
   }
 }
 
@@ -96,11 +87,10 @@ function newSession(mode: Session["mode"]): Session {
     pins: [],
     focus: null,
     gapProgress: {},
-    studyNotes: null,
     code: null,
     sdk: { interviewerSessionId: null, coachSessionId: null },
     scorecard: null,
-    models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5" },
+    models: { interviewer: "claude-opus-5-6", judge: "claude-opus-5-6" },
   };
 }
 
@@ -148,11 +138,14 @@ function setup(driver: Driver, _mode: Session["mode"] = "interview", studyDir = 
 
 const interviewerTexts = (msgs: ServerMsg[]) => msgs.flatMap((m) => (m.type === "chat.message" && m.entry.role === "interviewer" ? [m.entry.text] : []));
 
+const CHECK_IN = "Talk me through where you are.";
+const NUDGE = "That's the time for this step. Finish your thought, then move on.";
+
 describe("a full interview round on the clock", () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] }));
   afterEach(() => vi.useRealTimers());
 
-  it("nudges silently, checks in once, delivers the extension, warns quietly, closes at time-up and debriefs", async () => {
+  it("nudges, checks in, delivers the extension, warns quietly, closes at time-up and debriefs", async () => {
     const t = setup(createFakeDriver({ chunkDelayMs: 0 }));
     const session = newSession("interview");
     const rt = await t.start(session);
@@ -160,17 +153,17 @@ describe("a full interview round on the clock", () => {
     expect(interviewerTexts(t.msgs)).toEqual(["Let's design a URL shortener, something like bit.ly. Where would you like to start?"]);
 
     await vi.advanceTimersByTimeAsync(5 * MIN);
-    // Four quiet minutes earned one check-in. The planned end of requirements fired after it, and the fake interviewer
-    // chose silence there: nothing shown, a hidden note kept.
-    expect(interviewerTexts(t.msgs)).toEqual(["Let's design a URL shortener, something like bit.ly. Where would you like to start?", "Talk me through where you are."]);
+    // Four quiet minutes earned one check-in, and the planned end of requirements earned one nudge after it.
+    expect(interviewerTexts(t.msgs)).toEqual(["Let's design a URL shortener, something like bit.ly. Where would you like to start?", CHECK_IN, NUDGE]);
     expect(session.transcript.find((e) => e.role === "interviewer" && e.text.startsWith("Talk me"))?.at).toBe(4 * MIN);
     expect(session.transcript.some((e) => e.kind === "clock" && e.hidden && e.text.includes("requirements"))).toBe(true);
     expect(t.msgs.some((m) => m.type === "chat.message" && m.entry.hidden)).toBe(false);
 
     await vi.advanceTimersByTimeAsync(30 * MIN);
     const texts = interviewerTexts(t.msgs);
-    // The whole stretch stays quiet, so it never gets a second check-in.
-    expect(texts.filter((x) => x === "Talk me through where you are.")).toHaveLength(1);
+    // The nudge is a shown line, so it starts one more quiet stretch with its own check-in.
+    expect(texts.filter((x) => x === CHECK_IN)).toHaveLength(2);
+    expect(texts.filter((x) => x === NUDGE)).toHaveLength(1);
     expect(texts.at(-1)).toMatch(/^Let's add something\. A celebrity posts one of our links/);
     expect(session.extension?.text).toBe(texts.at(-1));
     expect(session.extension?.at).toBeGreaterThanOrEqual(35 * MIN);
@@ -207,8 +200,10 @@ describe("a full interview round on the clock", () => {
   });
 });
 
-const CHECK_IN = "Talk me through where you are.";
 const checkIns = (msgs: ServerMsg[]) => interviewerTexts(msgs).filter((x) => x === CHECK_IN);
+
+/** An interview round with no step nudges, so a check-in is the only unprompted line. */
+const noNudgeSession = (): Session => ({ ...newSession("interview"), focus: { title: "Cache", goodLooksLike: "" } });
 
 describe("checking in on a quiet candidate", () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] }));
@@ -216,7 +211,7 @@ describe("checking in on a quiet candidate", () => {
 
   it("restarts the quiet window when he edits the board", async () => {
     const t = setup(createFakeDriver({ chunkDelayMs: 0 }));
-    const rt = await t.start(newSession("interview"));
+    const rt = await t.start(noNudgeSession());
     await vi.advanceTimersByTimeAsync(3 * MIN);
     await rt.handle({ type: "board.update", version: 1, elements: [] }, t.peer);
     await vi.advanceTimersByTimeAsync(4 * MIN - 1_000);
@@ -228,7 +223,7 @@ describe("checking in on a quiet candidate", () => {
 
   it("checks in once per quiet stretch, and again after he has spoken", async () => {
     const t = setup(createFakeDriver({ chunkDelayMs: 0 }));
-    const session = newSession("interview");
+    const session = noNudgeSession();
     const rt = await t.start(session);
     await vi.advanceTimersByTimeAsync(15 * MIN);
     expect(checkIns(t.msgs)).toHaveLength(1);
@@ -241,7 +236,7 @@ describe("checking in on a quiet candidate", () => {
 
   it("holds the window while paused and starts it again on resume", async () => {
     const t = setup(createFakeDriver({ chunkDelayMs: 0 }));
-    const session = newSession("interview");
+    const session = noNudgeSession();
     const rt = await t.start(session);
     await vi.advanceTimersByTimeAsync(2 * MIN);
     await rt.handle({ type: "session.pause" }, t.peer);
@@ -257,7 +252,7 @@ describe("checking in on a quiet candidate", () => {
 
   it("drops a check-in that fell due while the interviewer was mid-reply, and counts the quiet from that reply", async () => {
     const t = setup(slowWhen(saidBy("cache"), 5 * MIN));
-    const rt = await t.start(newSession("interview"));
+    const rt = await t.start(noNudgeSession());
     await vi.advanceTimersByTimeAsync(10_000);
     await rt.handle({ type: "chat.send", channel: "interview", clientMsgId: "c1", text: "Should I put a cache in front?" }, t.peer);
     await vi.advanceTimersByTimeAsync(9 * MIN - 10_000);
@@ -270,7 +265,7 @@ describe("checking in on a quiet candidate", () => {
 
   it("counts a written step answer and a message being typed as work", async () => {
     const t = setup(createFakeDriver({ chunkDelayMs: 0 }));
-    const session = newSession("interview");
+    const session = noNudgeSession();
     const rt = await t.start(session);
     await vi.advanceTimersByTimeAsync(3 * MIN);
     await rt.handle({ type: "chat.composing" }, t.peer);
@@ -286,7 +281,7 @@ describe("checking in on a quiet candidate", () => {
 
   it("opens a new stretch after an interviewer line that was not itself a check-in", async () => {
     const t = setup(createFakeDriver({ chunkDelayMs: 0 }));
-    const session = newSession("interview");
+    const session = noNudgeSession();
     const rt = await t.start(session);
     await vi.advanceTimersByTimeAsync(39 * MIN + 1_000);
     // One check-in at 4:00, then the extension at 35:00 is a question he has not answered for four minutes.
@@ -317,7 +312,7 @@ describe("checking in on a quiet candidate", () => {
       },
     };
     const t = setup(driver);
-    const session = newSession("interview");
+    const session = noNudgeSession();
     const rt = await t.start(session);
     // Past the first check-in and the requirements nudge, so the next check-in is the first turn after the resume.
     await vi.advanceTimersByTimeAsync(5.5 * MIN);
@@ -374,7 +369,7 @@ describe("checking in on a quiet candidate", () => {
 
   it("brings back a check-in that fell while the page was reconnecting", async () => {
     const t = setup(createFakeDriver({ chunkDelayMs: 0 }));
-    const session = newSession("interview");
+    const session = noNudgeSession();
     const rt = await t.start(session);
     // Work at 2:00 puts the check-in at 6:00, clear of the requirements nudge at 5:00.
     await vi.advanceTimersByTimeAsync(2 * MIN);
@@ -413,7 +408,7 @@ describe("checking in on a quiet candidate", () => {
       },
     };
     const t = setup(driver);
-    const session = newSession("interview");
+    const session = noNudgeSession();
     const rt = await t.start(session);
     await vi.advanceTimersByTimeAsync(4 * MIN + 5_000);
     await rt.handle({ type: "board.update", version: 1, elements: [] }, t.peer);
@@ -593,6 +588,81 @@ describe("failure handling", () => {
     await rt.handle({ type: "chat.send", channel: "interview", clientMsgId: "c1", text: "hello" }, t.peer);
     expect(t.msgs.at(-1)).toMatchObject({ type: "error", code: "paused", message: expect.stringContaining("Retry") });
     rt.dispose();
+  });
+});
+
+describe("the step nudge", () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] }));
+  afterEach(() => vi.useRealTimers());
+
+  const nudges = (msgs: ServerMsg[]) => interviewerTexts(msgs).filter((x) => x === NUDGE).length;
+  const type = (rt: SessionRuntime, peer: Peer) => rt.handle({ type: "chat.composing" }, peer);
+
+  async function atStepEnd(session = newSession("interview")) {
+    const t = setup(createFakeDriver({ chunkDelayMs: 0 }));
+    const rt = await t.start(session);
+    await vi.advanceTimersByTimeAsync(5 * MIN - 2_000);
+    await type(rt, t.peer);
+    return { t, rt, session };
+  }
+
+  it("waits for a pause, then nudges once and leaves him in the step", async () => {
+    const { t, rt, session } = await atStepEnd();
+    await vi.advanceTimersByTimeAsync(7_000);
+    expect(nudges(t.msgs)).toBe(0);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(nudges(t.msgs)).toBe(1);
+    expect(session.phase).toBe("requirements");
+    await rt.handle({ type: "phase.set", phase: "entities" }, t.peer);
+    await rt.handle({ type: "phase.set", phase: "requirements" }, t.peer);
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(nudges(t.msgs)).toBe(1);
+    rt.dispose();
+  });
+
+  it("sends it 45 seconds after the planned end to a candidate who keeps working", async () => {
+    const { t, rt, session } = await atStepEnd();
+    for (let i = 0; i < 10; i++) {
+      await vi.advanceTimersByTimeAsync(5_000);
+      await type(rt, t.peer);
+    }
+    expect(nudges(t.msgs)).toBe(1);
+    expect(session.transcript.find((e) => e.text === NUDGE)?.at).toBe(5 * MIN + 45_000);
+    rt.dispose();
+  });
+
+  it("drops it when he leaves the step during the wait, even if he comes back", async () => {
+    const { t, rt } = await atStepEnd();
+    await vi.advanceTimersByTimeAsync(3_000);
+    await rt.handle({ type: "phase.set", phase: "entities" }, t.peer);
+    await rt.handle({ type: "phase.set", phase: "requirements" }, t.peer);
+    await vi.advanceTimersByTimeAsync(MIN);
+    expect(nudges(t.msgs)).toBe(0);
+    rt.dispose();
+  });
+
+  it("holds the wait while the round is paused", async () => {
+    const { t, rt } = await atStepEnd();
+    await vi.advanceTimersByTimeAsync(3_000);
+    await rt.handle({ type: "session.pause" }, t.peer);
+    await vi.advanceTimersByTimeAsync(10 * MIN);
+    expect(nudges(t.msgs)).toBe(0);
+    await rt.handle({ type: "session.resume" }, t.peer);
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(nudges(t.msgs)).toBe(1);
+    rt.dispose();
+  });
+
+  it("says nothing in a guided or a gap-practice round", async () => {
+    // Each is built as its turn comes, so both start at round time zero.
+    for (const build of [() => newSession("guided"), noNudgeSession]) {
+      const session = build();
+      const { t, rt } = await atStepEnd(session);
+      await vi.advanceTimersByTimeAsync(MIN);
+      expect(nudges(t.msgs)).toBe(0);
+      expect(session.transcript.some((e) => e.kind === "clock" && e.text.includes("requirements"))).toBe(true);
+      rt.dispose();
+    }
   });
 });
 
@@ -1669,16 +1739,16 @@ describe("the interviewer queue", () => {
   afterEach(() => vi.useRealTimers());
 
   it("answers his next message when a waiting phase nudge no longer applies because he moved on", async () => {
-    const t = setup(slowWhen(saidBy("short links"), 2 * MIN));
+    const t = setup(slowWhen(saidBy("short links"), 2.5 * MIN));
     const session = newSession("interview");
     const rt = await t.start(session);
     await vi.advanceTimersByTimeAsync(3.5 * MIN);
     await rt.handle({ type: "chat.send", channel: "interview", clientMsgId: "c1", text: "We need short links and redirects." }, t.peer);
-    // The planned end of requirements passes while that reply streams, so its nudge waits in the queue.
-    await vi.advanceTimersByTimeAsync(1.5 * MIN);
+    // Its nudge stops waiting for a pause while that reply still streams, so it waits in the queue.
+    await vi.advanceTimersByTimeAsync(1.5 * MIN + 46_000);
     await rt.handle({ type: "phase.set", phase: "entities" }, t.peer);
     await rt.handle({ type: "chat.send", channel: "interview", clientMsgId: "c2", text: "About 100 million links a month." }, t.peer);
-    await vi.advanceTimersByTimeAsync(2 * MIN);
+    await vi.advanceTimersByTimeAsync(MIN);
     expect(interviewerTexts(t.msgs)).toHaveLength(3);
     expect(session.status).toBe("live");
     rt.dispose();
@@ -1967,74 +2037,6 @@ describe("an end the interviewer asked for in a failed turn", () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(session.status).toBe("live");
     expect(interviewerTexts(t.msgs).length).toBeGreaterThanOrEqual(3);
-    rt.dispose();
-  });
-});
-
-describe("saving study notes", () => {
-  const C2 = "### C2. Classic HLD Problems";
-  let study: TempStudyDir;
-  beforeEach(async () => {
-    study = await makeCustomRoot({ "TRACKER.md": `# Tracker\n\n${C2}\n- [ ] URL Shortener\n`, "REVIEW.md": "# Review\n" });
-  });
-  afterEach(async () => {
-    await study.cleanup();
-  });
-
-  it("saves a draft once when Save arrives twice", async () => {
-    const t = setup(createFakeDriver({ chunkDelayMs: 0 }), "interview", study.root);
-    const session = newSession("interview");
-    session.status = "debriefed";
-    session.transcript.push({ id: "c0", at: 0, wall: new Date().toISOString(), channel: "coach", role: "coach", text: "Let's start." });
-    const rt = new SessionRuntime(t.deps, session, await urlShortener());
-    await rt.init();
-    rt.attach(t.peer);
-    const proposal = await planProposal(
-      study.root,
-      session.id,
-      [{ kind: "tracker_update_bullet", section: C2, bullet: "URL Shortener", mark: "[~]", appendSuffix: "→ notes/c2-url-shortener.md · 2026-10-30" }],
-      t.deps.guard,
-    );
-    expect(proposal.ops.every((o) => o.blocked === null)).toBe(true);
-    await t.store.saveProposal(session.id, proposal);
-    const opIds = proposal.ops.map((o) => o.id);
-    await Promise.all([
-      rt.handle({ type: "bookkeeping.apply", proposalId: proposal.id, opIds }, t.peer),
-      rt.handle({ type: "bookkeeping.apply", proposalId: proposal.id, opIds }, t.peer),
-    ]);
-    expect(t.msgs.some((m) => m.type === "error")).toBe(false);
-    expect(t.msgs.filter((m) => m.type === "bookkeeping.applied")).toHaveLength(1);
-    // The second Save gets the saved draft back, so its page stops waiting.
-    expect(t.msgs.findLast((m) => m.type === "bookkeeping.proposal")).toMatchObject({ proposal: { id: proposal.id, status: "applied" } });
-    expect(t.store.proposals.get(proposal.id)?.status).toBe("applied");
-    expect(session.studyNotes).toMatchObject({ proposalId: proposal.id, status: "applied", appliedCount: 1 });
-    expect((await study.read("TRACKER.md")).match(/notes\/c2-url-shortener\.md/g)).toHaveLength(1);
-    rt.dispose();
-  });
-
-  it("keeps the time of the last save when a new draft starts", async () => {
-    const t = setup(createFakeDriver({ chunkDelayMs: 0 }), "interview", study.root);
-    const session = newSession("interview");
-    session.status = "debriefed";
-    session.scorecard = {
-      verdict: { sde2: "hire", senior: "lean_no_hire", confidence: "medium", summary: "s" },
-      dimensions: [],
-      steps: [],
-      strengths: [],
-      gaps: [],
-      timeline: [],
-      practiceTask: "p",
-      trackerMark: "[~]",
-      trackerMarkReason: "r",
-      lldScenarios: [],
-    };
-    session.studyNotes = { proposalId: "old", status: "applied", appliedCount: 2, savedAt: "2026-10-30T10:00:00.000Z" };
-    const rt = new SessionRuntime(t.deps, session, await urlShortener());
-    await rt.init();
-    rt.attach(t.peer);
-    await rt.handle({ type: "bookkeeping.draft" }, t.peer);
-    await vi.waitFor(() => expect(t.msgs.some((m) => m.type === "bookkeeping.proposal" || m.type === "error")).toBe(true));
-    expect(session.studyNotes).toMatchObject({ appliedCount: 0, savedAt: "2026-10-30T10:00:00.000Z" });
     rt.dispose();
   });
 });

@@ -2,7 +2,7 @@ import type { MutableRefObject } from "react";
 import type { BoardHandle } from "../board/Board";
 import type { BoardSnapshot, CodeSnapshot, SocketLike, SocketStatus } from "../backend";
 import type { ChatBlock } from "../../shared/blocks";
-import type { Channel, CompileDiagnostic, Proposal, PublicSession, Role, RunResult, TranscriptEntry } from "../../shared/types";
+import type { Channel, CompileDiagnostic, PublicSession, Role, RunResult, TranscriptEntry } from "../../shared/types";
 
 export type ProgressStage = "collecting" | "testing" | "judging" | "checking" | "done";
 
@@ -46,13 +46,6 @@ export interface DebriefState {
   detail: string | null;
 }
 
-export interface NotesState {
-  proposal: Proposal | null;
-  drafting: boolean;
-  applying: boolean;
-  result: { proposalId: string; applied: string[]; failed: { opId: string; reason: string }[] } | null;
-}
-
 export interface SessionState {
   session: PublicSession | null;
   loadError: string | null;
@@ -67,7 +60,6 @@ export interface SessionState {
   board: BoardSnapshot | null;
   code: CodeState | null;
   debrief: DebriefState;
-  notes: NotesState;
   notice: string | null;
   error: string | null;
   /** The server deleted this round; the page has nothing left to show. */
@@ -122,8 +114,6 @@ export interface SessionActions {
   retryDebrief(): void;
   /** Asks the coach for its opening; the server sends it once, and runs it again only after it failed. */
   openCoach(): void;
-  draftNotes(): void;
-  applyNotes(proposalId: string, opIds: string[]): void;
   reconnect(): void;
   dismissNotice(): void;
   dismissError(): void;

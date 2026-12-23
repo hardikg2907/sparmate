@@ -17,13 +17,13 @@ describe("claude driver role tool isolation", () => {
     clientApp: "test/1.0",
   };
 
-  const standardRoles: RoleName[] = ["interviewer", "guide", "tester", "judge", "coach", "scribe", "checker"];
+  const standardRoles: RoleName[] = ["interviewer", "guide", "tester", "judge", "coach", "checker"];
 
   it("assigns empty builtin tools and configures MCP server for standard roles", () => {
     for (const role of standardRoles) {
       const setup: RoleSetup = {
         role,
-        model: "claude-sonnet-5-5",
+        model: "claude-sonnet-5-6",
         effort: "low",
         fake: {},
         systemPrompt: async () => "You are an assistant.",
@@ -43,7 +43,7 @@ describe("claude driver role tool isolation", () => {
     for (const role of ["brief-writer", "brief-checker"] as RoleName[]) {
       const setup: RoleSetup = {
         role,
-        model: "claude-sonnet-5-5",
+        model: "claude-sonnet-5-6",
         effort: "low",
         fake: {},
         systemPrompt: async () => "You are a researcher.",

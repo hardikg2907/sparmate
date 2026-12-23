@@ -1,6 +1,6 @@
 import { proofKey, type DrillAttempt, type DrillItem } from "../../shared/drills";
 import type { Problem } from "../../shared/problem";
-import { deepDiveEntries, drillFits, matchDeepDive, variantEntries, variantsFor, type DeepDiveEntry, type VariantEntry } from "./drill-content";
+import { deepDiveEntries, drillFits, gapTravels, matchDeepDive, variantEntries, variantsFor, type DeepDiveEntry, type VariantEntry } from "./drill-content";
 
 /** Where the next attempt of a queued drill goes: a problem, and a changed constraint of it or null. */
 export interface DrillPick {
@@ -12,12 +12,21 @@ type Playable = ReadonlyMap<string, Problem>;
 type PickItem = Pick<DrillItem, "id" | "drill" | "gapTitle" | "gapHint" | "originProblemId" | "problemId" | "variant">;
 type PickAttempt = Pick<DrillAttempt, "drill" | "problemId" | "variant" | "drillId" | "status">;
 
+/** Whether the item's gap makes sense on this problem. With no origin to compare with, nothing speaks against it. */
+function makesSense(item: PickItem, problem: Problem, problems: Playable): boolean {
+  const origin = problems.get(item.originProblemId);
+  return !origin || gapTravels(item.gapTitle, origin, problem);
+}
+
 /**
- * The problems a drill may use for this item: playable problems of its track that have the material for the kind.
- * A deep dive also needs an entry whose title shares a word with the gap's title, so a repeat never lands on an unrelated topic.
+ * The problems a drill may use for this item: playable problems of its track that have the material for the kind and
+ * the things its gap names. A deep dive also needs an entry whose title shares a word with the gap's title, so a repeat
+ * never lands on an unrelated topic.
  */
 export function pickPool(item: PickItem, problems: Playable): Problem[] {
-  return [...problems.values()].filter((p) => drillFits(p, item.drill) && (item.drill !== "deep_dive" || matchDeepDive(deepDiveEntries(p), item.gapTitle, item.gapHint) !== null));
+  return [...problems.values()].filter(
+    (p) => drillFits(p, item.drill) && makesSense(item, p, problems) && (item.drill !== "deep_dive" || matchDeepDive(deepDiveEntries(p), item.gapTitle, item.gapHint) !== null),
+  );
 }
 
 function countedAttempts(item: Pick<DrillItem, "id">, attempts: readonly PickAttempt[]): PickAttempt[] {
@@ -34,10 +43,10 @@ function changesFor(item: PickItem, problem: Problem): VariantEntry[] {
   return variantsFor(problem, item.drill, topicOf(item, problem));
 }
 
-/** Whether the saved pick can still be played: the problem is playable, fits, and a variant is one the item may still ask. */
+/** Whether the saved pick can still be played: the problem is playable, fits the kind and the gap, and a variant is one the item may still ask. */
 export function isPickValid(item: PickItem, problems: Playable): boolean {
   const problem = problems.get(item.problemId);
-  if (!problem || !drillFits(problem, item.drill)) return false;
+  if (!problem || !drillFits(problem, item.drill) || !makesSense(item, problem, problems)) return false;
   if (item.variant === null) return true;
   return (item.drill === "deep_dive" ? changesFor(item, problem) : variantEntries(problem)).some((e) => e.id === item.variant);
 }
@@ -98,7 +107,8 @@ export function pickNext(item: PickItem, problems: Playable, attempts: readonly 
   const first = candidates[0];
   if (first) return { problemId: first.meta.id, variant: null };
 
-  const stay = (last ? problems.get(last.problemId) : undefined) ?? (originFits ? origin : undefined);
+  const lastProblem = last ? problems.get(last.problemId) : undefined;
+  const stay = lastProblem && makesSense(item, lastProblem, problems) ? lastProblem : originFits ? origin : undefined;
   if (stay && drillFits(stay, item.drill)) return stayOn(stay, item, counted);
   const any = [...problems.values()].filter((p) => drillFits(p, item.drill)).sort((a, b) => a.meta.id.localeCompare(b.meta.id))[0];
   return any ? { problemId: any.meta.id, variant: null } : null;

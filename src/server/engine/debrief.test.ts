@@ -90,6 +90,18 @@ describe("phaseTiming", () => {
 });
 
 describe("rules and checks", () => {
+  it("takes stray backslashes out of the prose and leaves an evidence quote as it was given", () => {
+    const quote = { quote: 'printf(\\"a\\")', source: "candidate" as const, at: "01:00", polarity: "plus" as const };
+    const base = card();
+    const out = enforceRules(card({ practiceTask: 'Mark the \\"post created\\" event.', dimensions: base.dimensions.map((d) => ({ ...d, evidence: [quote] })) }), {
+      mode: "interview",
+      track: "hld",
+      tester: null,
+    });
+    expect(out.practiceTask).toBe('Mark the "post created" event.');
+    expect(out.dimensions[0]?.evidence[0]?.quote).toBe(quote.quote);
+  });
+
   it("caps guided rounds at [~] and replaces LLD scenarios with the tester's", () => {
     const tester = { compiled: true, scenarios: [{ name: "real", pass: false, detail: "d" }], notes: "" };
     const out = enforceRules(card(), { mode: "guided", track: "lld", tester });
@@ -256,6 +268,27 @@ describe("judgeMessage", () => {
     expect(text).toContain("1 | int main() {}");
     expect(text).toContain("The scenario tester could not run.");
     expect(text).toContain("<note>\nfix quotes\n</note>");
+  });
+
+  it("tells the judge what a gap round was for and whether the gap was passed, and says nothing in any other round", () => {
+    const base = { track: "hld", mode: "guided", durationMs: 20 * MIN, phaseHistory: [], transcript: [], hints: [], stepNotes: {}, extension: null, endedAt: null };
+    const text = (extra: object) =>
+      judgeMessage({
+        session: { ...base, ...extra } as unknown as Session,
+        problem: { meta: { title: "News Feed" } } as unknown as Problem,
+        timing: [],
+        finalGraphText: "",
+        finalCode: null,
+        tester: null,
+        hasImage: false,
+      });
+    const focus = { title: "Write path", goodLooksLike: "Save first.\nThen fan out.", source: { sessionId: "s", gapTitle: "Write path", step: "design" } };
+    expect(text({ focus: null })).not.toContain("gap_round");
+    expect(text({ focus, stepVerdicts: { design: { verdict: "pass", at: 1 } }, assists: [] })).toContain(
+      "<gap_round>\ngap: Write path\nstep: High-level design\nresult: the gap was passed\nwhat good looks like: Save first. Then fan out.\n</gap_round>",
+    );
+    expect(text({ focus })).toContain("result: the gap was not passed yet");
+    expect(text({ focus: { title: "Write path", goodLooksLike: "Save first." } })).not.toContain("result:");
   });
 
   it("includes the step windows for visited steps including multiple visits", () => {

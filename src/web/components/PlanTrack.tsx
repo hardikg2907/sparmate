@@ -1,123 +1,115 @@
 import { phasesFor, type Track } from "../../shared/phases";
 import { formatClock, formatMinutes } from "../lib/format";
-import { railPosition, railWeights, type PlanPhase } from "../lib/plan";
+import { stepPace, type PlanPhase } from "../lib/plan";
 import { CheckIcon } from "./icons";
-import { Tooltip, cn } from "./ui";
+import { cn } from "./ui";
 
 const MIN = 60_000;
 
-/** m:ss without the leading zero, because the track has little room and minutes never need padding there. */
-function shortClock(ms: number): string {
+/** m:ss without the leading zero; minutes never need padding here. */
+export function shortClock(ms: number): string {
   return formatClock(ms).replace(/^0(\d)/, "$1");
 }
 
-function goalsOf(track: Track): Map<string, string> {
-  return new Map(phasesFor(track).map((p) => [p.id, p.goal]));
+interface StepsProps {
+  plan: readonly PlanPhase[];
+  currentPhase: string;
+  /** Milliseconds spent per phase id. */
+  spent: Record<string, number>;
+  roundMs: number;
+  /** False for a guided or gap-practice round, which has no plan to be over. */
+  timed: boolean;
 }
 
 /**
- * The round's plan drawn to scale in one row, with the time spent in each phase and a needle for "now". Widths follow
- * planned minutes (with a floor so a short phase still shows a name). Finished steps are solid, the current one is lit
- * and carries its label and clock above it, and the rest show a short label. A guided round marks each passed step.
- * On a narrow screen only the current step shows.
+ * The plan as one thin line, split in proportion to its minutes, with the used part of each step filled. It is
+ * decoration only: the step list says the same in words.
  */
-export function PlanTrack({
+export function StepLine({ plan, currentPhase, spent, roundMs, timed }: StepsProps) {
+  const over = timed && (stepPace(plan, currentPhase, roundMs)?.overMs ?? 0) > 0;
+  return (
+    <div aria-hidden="true" className="step-line">
+      {plan.map((phase) => {
+        const current = phase.id === currentPhase;
+        const fill = current && over ? 1 : Math.min(1, (spent[phase.id] ?? 0) / (phase.minutes * MIN));
+        return (
+          <span key={phase.id} style={{ flexGrow: phase.minutes }} data-current={current || undefined} data-over={(current && over) || undefined}>
+            <span style={{ transform: `scaleX(${fill})` }} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Every step with its time against the plan. Choosing one moves the round there. */
+export function StepList({
   plan,
   track,
   currentPhase,
   spent,
   roundMs,
+  timed,
   passed,
   onSelect,
   disabled,
-}: {
-  plan: readonly PlanPhase[];
+}: StepsProps & {
   track: Track;
-  currentPhase: string;
-  /** Milliseconds spent per phase id. */
-  spent: Record<string, number>;
-  roundMs: number;
-  /** Step ids the guide passed. Given in a live guided round. */
+  /** Step ids the guide passed. Given in a guided round. */
   passed?: ReadonlySet<string>;
   onSelect: (phaseId: string) => void;
   disabled?: boolean;
 }) {
-  const goals = goalsOf(track);
-  const weights = railWeights(plan);
-  const needle = railPosition(plan, roundMs);
+  const goals = new Map(phasesFor(track).map((p) => [p.id, p.goal]));
   const currentIndex = plan.findIndex((p) => p.id === currentPhase);
+  const pace = stepPace(plan, currentPhase, roundMs);
 
   return (
-    <nav aria-label="Interview phases" className="plan-track relative min-w-0 flex-1 pb-[7px] pt-[18px]">
-      <ol className="flex h-5 gap-0.5">
+    <nav aria-label="Interview phases">
+      <ol className="tabular-nums">
         {plan.map((phase, index) => {
-          const plannedMs = phase.minutes * MIN;
           const spentMs = spent[phase.id] ?? 0;
           const current = phase.id === currentPhase;
           const done = !current && (spentMs >= 1000 || index < currentIndex);
-          const over = spentMs > plannedMs + 1000;
-          const fill = Math.min(1, spentMs / plannedMs);
-          const time = `${shortClock(spentMs)} / ${formatMinutes(phase.minutes)}`;
           const isPassed = passed?.has(phase.id) ?? false;
+          const checked = passed ? isPassed : done;
+          const overrun = current && timed && (pace?.overMs ?? 0) > 0;
+          const planned = formatMinutes(phase.minutes);
+          const time =
+            current && timed && pace
+              ? overrun
+                ? `+${shortClock(pace.overMs)}`
+                : `${shortClock(pace.leftMs)} left`
+              : current || done
+                ? `${shortClock(spentMs)} of ${planned}`
+                : `${planned} min`;
           return (
-            <li key={phase.id} style={{ flexGrow: weights[index], flexBasis: 0 }} className={cn("relative min-w-0", !current && "max-md:hidden")}>
-              <Tooltip
-                content={
-                  <>
-                    <span className="font-semibold">{phase.label}.</span> {goals.get(phase.id)}.
-                  </>
-                }
-                side="bottom"
+            <li key={phase.id}>
+              <button
+                type="button"
+                onClick={() => onSelect(phase.id)}
+                disabled={disabled}
+                aria-current={current ? "step" : undefined}
+                title={goals.get(phase.id)}
+                className={cn(
+                  "grid w-full grid-cols-[1.375rem_1fr_auto] items-center rounded-md px-2.5 py-[7px] text-left text-ui transition-colors hover:bg-muted max-md:py-2.5 disabled:cursor-default",
+                  current ? "bg-muted font-medium text-foreground" : "text-muted-foreground",
+                )}
               >
-                <button
-                  type="button"
-                  onClick={() => onSelect(phase.id)}
-                  disabled={disabled}
-                  aria-current={current ? "step" : undefined}
-                  className="plan-seg flex h-full w-full items-center gap-1 px-1.5 text-left disabled:cursor-default"
-                  data-current={current || undefined}
-                  data-done={done || undefined}
-                >
-                  {current ? (
-                    <span className={cn("relative block h-full w-full", over && "plan-over")} aria-hidden="true">
-                      {over ? null : <span className="room-progress" data-current style={{ transform: `scaleX(${fill})` }} />}
-                    </span>
-                  ) : (
-                    <>
-                      {isPassed ? <CheckIcon size={10} className="shrink-0" /> : null}
-                      <span className="truncate text-meta font-semibold">{phase.label}</span>
-                    </>
-                  )}
+                <span className="flex">{checked ? <CheckIcon size={14} /> : null}</span>
+                <span className="truncate">{phase.label}</span>
+                <span className={cn("pl-3", overrun && "text-warning")}>
+                  {time}
                   <span className="sr-only">
-                    {phase.label}
-                    {current ? ", current phase" : ""}
-                    {isPassed ? ", passed" : ""}
-                    {spentMs >= 1000 ? `, ${formatClock(spentMs)} spent of ${formatMinutes(phase.minutes)} minutes planned` : `, ${formatMinutes(phase.minutes)} minutes planned`}
-                    {over ? ", over plan" : ""}
+                    {current || done ? `, ${shortClock(spentMs)} spent of ${planned} minutes planned` : " planned"}
+                    {isPassed ? ", passed" : done ? ", done" : ""}
                   </span>
-                </button>
-              </Tooltip>
-              {current ? (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "pointer-events-none absolute bottom-[calc(100%+1px)] flex items-baseline gap-1.5 whitespace-nowrap text-meta leading-none",
-                    index > plan.length / 2 ? "right-0" : "left-0",
-                  )}
-                >
-                  <span className="font-semibold text-primary-text">{phase.label}</span>
-                  <span className={cn("font-mono tabular-nums", over ? "font-semibold text-warning" : "text-muted-foreground")}>{time}</span>
                 </span>
-              ) : null}
+              </button>
             </li>
           );
         })}
       </ol>
-      <span
-        className="plan-needle pointer-events-none absolute top-[39px] h-[6px] w-[3px] -translate-x-1/2 rounded-full bg-primary max-md:hidden"
-        style={{ left: `${needle * 100}%` }}
-        aria-hidden="true"
-      />
     </nav>
   );
 }

@@ -25,7 +25,6 @@ import { fixtureDetail, fixtureHistorySource } from "./gymHistory";
 import { fixtureAllHistory, fixtureBootstrap, fixtureHistory, fixtureOpenRounds, fixtureProblems, fixtureSettings } from "./home";
 import { fixtureDsa } from "./dsa";
 import { useFixtureStudyData } from "./studyData";
-import { fixtureProposal } from "./proposal";
 import { fixtureUsage } from "./usage";
 import { LLD_CODE, LLD_FINAL_CODE, withLegacyNotes } from "./sessions";
 import { hldDebrief, hldRoom, lldDebrief, lldRoom } from "./rooms";
@@ -33,14 +32,14 @@ import { hldDebrief, hldRoom, lldDebrief, lldRoom } from "./rooms";
 export const PAGE_FIXTURES = ["home", "library", "library-new", "progress", "history", "settings", "gym", "drill-detail", "dsa"] as const;
 const FIXTURE_PATH: Record<string, string> = {
   home: "/",
-  library: "/practice",
+  library: "/practice/hld",
   "library-new": "/practice/new",
   progress: "/progress",
   history: "/progress#history",
   settings: "/settings",
   gym: "/practice/drills",
   "drill-detail": `/practice/drills/${fixtureDetail.item.id}`,
-  dsa: "/progress#dsa",
+  dsa: "/practice/dsa",
 };
 export const FIXTURES = ["home", "room-hld", "room-lld", "debrief-hld", "debrief-lld", "usage", "drill-dialogue"] as const;
 
@@ -127,7 +126,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
 
   const [{ SessionRoot }, board] = await Promise.all([import("../pages/SessionPage"), import("./board")]);
   const mode: Mode = params.get("mode") === "guided" ? "guided" : "interview";
-  const staleOnApply = params.get("stale") === "1";
   const status = statusParam(params);
   const roomStatus = params.get("status") === "paused" || params.get("error") === "1" ? "paused" : "live";
   const roomReason = pauseReasonParam(params);
@@ -155,8 +153,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
       code: null,
       boardImageUrl: hldImage,
       debrief: hldDebrief(),
-      proposal: fixtureProposal(),
-      staleOnApply,
       agentError,
       offline,
       timeUp,
@@ -168,8 +164,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
       code: { path: "lld/parking-lot/attempt-2026-10-30.cpp", content: LLD_CODE, version: 9 },
       boardImageUrl: lldImage,
       debrief: lldDebrief(),
-      proposal: fixtureProposal(),
-      staleOnApply,
       agentError,
       offline,
       timeUp,
@@ -180,8 +174,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
       board: board.hldBoard(),
       code: null,
       boardImageUrl: hldImage,
-      proposal: fixtureProposal(),
-      staleOnApply,
       offline,
     });
   } else {
@@ -190,8 +182,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
       board: board.lldBoard(),
       code: { path: "lld/parking-lot/attempt-2026-10-30.cpp", content: LLD_FINAL_CODE, version: 14 },
       boardImageUrl: lldImage,
-      proposal: fixtureProposal(),
-      staleOnApply,
       offline,
     });
   }
@@ -291,10 +281,11 @@ function FixtureBody({
   onSettings: (next: Settings) => void;
   firstRun: boolean;
 }) {
-  if (name === "library") return <PracticeView tab="rounds" study={data} gym={gym} ctx={ctx} />;
-  if (name === "library-new") return <LibraryNewView data={data} ctx={ctx} />;
-  if (name === "progress" || name === "history" || name === "dsa") return <ProgressView data={data} ctx={ctx} now={now} dsa={dsa} gym={fixtureGym} />;
-  if (name === "gym") return <PracticeView tab="drills" study={data} gym={gym} ctx={ctx} />;
+  if (name === "library") return <PracticeView section="hld" study={data} gym={gym} dsa={dsa} ctx={ctx} now={now} />;
+  if (name === "dsa") return <PracticeView section="dsa" study={data} gym={gym} dsa={dsa} ctx={ctx} now={now} />;
+  if (name === "library-new") return <LibraryNewView data={data} gym={gym} ctx={ctx} now={now} />;
+  if (name === "progress" || name === "history") return <ProgressView data={data} ctx={ctx} now={now} dsa={dsa} gym={fixtureGym} />;
+  if (name === "gym") return <PracticeView section="drills" study={data} gym={gym} dsa={dsa} ctx={ctx} now={now} />;
   if (name === "drill-detail") return <DrillDetailPage ctx={ctx} drillId={fixtureDetail.item.id} />;
   if (name === "settings") {
     return (
@@ -305,7 +296,6 @@ function FixtureBody({
         onSave={async (next) => {
           onSettings(next);
         }}
-        onApplyTheme={applyTheme}
       />
     );
   }

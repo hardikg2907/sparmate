@@ -4,10 +4,10 @@ track: hld
 title: Distributed Cache (design a Redis)
 difficulty: medium
 tags: [in-memory, consistent-hashing, replication, failover, eviction, hot-keys]
+order: 8
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Distributed Cache (design a Redis)"
-notesFile: notes/c2-distributed-cache.md
 sources:
   - title: "Scaling Memcache at Facebook (NSDI 2013)"
     url: "https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf"

@@ -4,6 +4,7 @@ import { parse as parseYaml } from "yaml";
 import { ProblemMetaSchema, requiredSections, type Problem } from "../../shared/problem";
 import type { Track } from "../../shared/phases";
 import type { Logger } from "./log";
+import { hasCode } from "../../shared/roundTypes";
 
 const MAX_PROBLEM_BYTES = 256 * 1024;
 
@@ -57,13 +58,15 @@ export function parseProblem(text: string, file: string, custom: boolean): Probl
   } catch (err) {
     throw new ProblemFileError(`Frontmatter is not valid YAML: ${(err as Error).message}`);
   }
+  // Question files saved by older versions carry this key, which nothing reads.
+  if (typeof raw === "object" && raw !== null) delete (raw as Record<string, unknown>).notesFile;
   const parsed = ProblemMetaSchema.safeParse(raw);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ");
     throw new ProblemFileError(`Frontmatter does not match the problem format: ${issues}`);
   }
   const meta = parsed.data;
-  if (meta.track === "lld" && !meta.lldFolder) throw new ProblemFileError("LLD problems need lldFolder");
+  if (hasCode(meta.track) && !meta.lldFolder) throw new ProblemFileError("LLD problems need lldFolder");
   const body = text.slice(fm[0].length).replace(/^\s*\n/, "");
   const sections = splitSections(body);
   const missing = requiredSections(meta.track).filter((s) => !sections[s]);

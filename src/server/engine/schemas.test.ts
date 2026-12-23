@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ScorecardSchema, ScribeOutputSchema } from "../../shared/types";
+import { z } from "zod";
+import { ScorecardSchema } from "../../shared/types";
 import { BriefCheckerOutputSchema, BriefWriterOutputSchema, TesterOutputSchema, toApiSchema, toCompatSchema } from "./schemas";
 import { ProblemSourceSchema } from "../../shared/problem";
 
@@ -16,7 +17,7 @@ function keys(node: unknown, out = new Set<string>()): Set<string> {
 
 describe("structured output schemas", () => {
   it("drops the $schema key and keeps strict objects", () => {
-    for (const s of [ScorecardSchema, ScribeOutputSchema, TesterOutputSchema, BriefWriterOutputSchema, BriefCheckerOutputSchema]) {
+    for (const s of [ScorecardSchema, TesterOutputSchema, BriefWriterOutputSchema, BriefCheckerOutputSchema]) {
       const json = toApiSchema(s);
       expect(json.$schema).toBeUndefined();
       expect(json.type).toBe("object");
@@ -24,13 +25,13 @@ describe("structured output schemas", () => {
     }
   });
 
-  it("keeps the scribe union as oneOf in the strict form", () => {
-    expect(keys(toApiSchema(ScribeOutputSchema)).has("oneOf")).toBe(true);
-  });
-
   it("removes oneOf, const and limits in the compat form", () => {
-    const k = keys(toCompatSchema(ScribeOutputSchema));
-    for (const gone of ["oneOf", "const", "minLength", "maxLength", "pattern"]) expect(k.has(gone), gone).toBe(false);
+    const union = z.strictObject({
+      op: z.discriminatedUnion("kind", [z.strictObject({ kind: z.literal("a"), text: z.string().min(1).max(5) }), z.strictObject({ kind: z.literal("b") })]),
+    });
+    expect(keys(toApiSchema(union)).has("oneOf")).toBe(true);
+    const k = keys(toCompatSchema(union));
+    for (const gone of ["oneOf", "const", "minLength", "maxLength"]) expect(k.has(gone), gone).toBe(false);
     expect(k.has("anyOf")).toBe(true);
     expect(keys(toCompatSchema(ScorecardSchema)).has("minimum")).toBe(false);
   });

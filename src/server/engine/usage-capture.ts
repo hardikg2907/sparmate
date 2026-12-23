@@ -134,16 +134,19 @@ interface ModelPrice {
   cacheWrite: number;
 }
 
-// USD per million tokens, Anthropic first-party list prices (claude-api skill model table, cached 2026-10-06).
+// USD per million tokens, Anthropic first-party list prices (claude-api skill model table, checked 2026-12-23).
 // Cache writes use the 1-hour rate (2x input), which Claude Code's own cost figures also lean on.
 const PRICES_PER_MTOK: Record<string, ModelPrice> = {
+  "claude-opus-5-6": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 8 },
+  "claude-sonnet-5-6": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 4 },
+  // Earlier models stay priced, because saved usage records name them.
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 8 },
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 4 },
+  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 4 },
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.2 },
 };
 
 /** The dearest known model: an upper bound for a row whose model label cannot be trusted. */
-export const DEAREST_MODEL = "claude-opus-5-5";
+export const DEAREST_MODEL = "claude-opus-5-6";
 
 /** Cost of a call from its token counts, or null for a model with no known price. */
 export function estimateCostUsd(model: string, t: { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheCreationTokens: number }): number | null {

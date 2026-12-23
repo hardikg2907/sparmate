@@ -8,7 +8,7 @@ export const Tabs = TabsPrimitive.Root;
 export function TabsList({ className, ...rest }: ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={cn("inline-flex h-9 items-center gap-0.5 rounded-md bg-muted p-0.5 text-muted-foreground ring-1 ring-inset ring-border-strong/50", className)}
+      className={cn("inline-flex h-9 items-center gap-0.5 rounded-[9px] bg-sunken p-[3px] text-muted-foreground ring-1 ring-inset ring-border", className)}
       {...rest}
     />
   );
@@ -18,7 +18,7 @@ export function TabsTrigger({ className, ...rest }: ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] px-3 text-ui font-semibold transition-[color,background-color,box-shadow] duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-55 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:ring-1 data-[state=active]:ring-input/70",
+        "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 text-ui font-medium transition-[color,background-color,box-shadow] duration-150 hover:text-foreground disabled:pointer-events-none disabled:opacity-55 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:ring-1 data-[state=active]:ring-border-strong",
         className,
       )}
       {...rest}
@@ -35,7 +35,7 @@ export function TabsUnderlineTrigger({ className, ...rest }: ComponentProps<type
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "relative flex h-10 items-center gap-2 rounded-t-md px-3 text-ui font-medium text-muted-foreground transition-colors duration-150 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:scale-x-0 after:rounded-full after:bg-primary after:transition-transform after:duration-200 hover:bg-accent hover:text-foreground data-[state=active]:text-foreground data-[state=active]:after:scale-x-100",
+        "relative flex h-10 items-center gap-2 rounded-t-md px-3 text-ui font-medium text-muted-foreground transition-colors duration-150 after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:scale-x-0 after:rounded-full after:bg-foreground after:transition-transform after:duration-200 hover:text-foreground data-[state=active]:text-foreground data-[state=active]:after:scale-x-100",
         className,
       )}
       {...rest}
@@ -45,6 +45,9 @@ export function TabsUnderlineTrigger({ className, ...rest }: ComponentProps<type
 
 export function TabsContent({ className, ...rest }: ComponentProps<typeof TabsPrimitive.Content>) {
   return (
-    <TabsPrimitive.Content className={cn("outline-none data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:duration-200", className)} {...rest} />
+    <TabsPrimitive.Content
+      className={cn("outline-none data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:animation-duration-200", className)}
+      {...rest}
+    />
   );
 }

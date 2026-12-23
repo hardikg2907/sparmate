@@ -1,5 +1,10 @@
-export type Track = "hld" | "lld";
+import { ROUND_TYPES, byTrack, type Track } from "./roundTypes";
+
+export type { Track };
 export type Mode = "interview" | "guided";
+
+/** How the hidden note after a step-end line starts. The server writes it, and the room finds that line by it. */
+export const STEP_END_NOTE = "clock: planned end of phase";
 
 export interface PhaseDef {
   id: string;
@@ -14,47 +19,23 @@ export interface PhaseDef {
    * items are all essential needs all.
    */
   passNeeds?: "one" | "all";
+  /**
+   * Which code the step's checklist reads; none when unset. A "step" scope is for steps that write notes in the file
+   * before any program exists, so their evidence is only what was written while the step was on the rail.
+   */
+  codeScope?: "step" | "file";
 }
 
-// The five-step HLD delivery order: requirements first, numbers only inside the deep dives where one decides something.
-export const HLD_PHASES: readonly PhaseDef[] = [
-  { id: "requirements", label: "Requirements", baseMinutes: 5, goal: "3 core functional requirements; non-functional ones each with a number or a rule; scale as numbers" },
-  { id: "entities", label: "Core entities", baseMinutes: 2, goal: "The few nouns the API and the storage revolve around" },
-  { id: "api", label: "API", baseMinutes: 5, goal: "The external endpoints with request, response and status codes" },
-  {
-    id: "design",
-    label: "High-level design",
-    baseMinutes: 13,
-    goal: "Boxes and arrows that meet the functional requirements; walk one request through every box, cache miss included",
-  },
-  {
-    id: "deep_dives",
-    label: "Deep dives",
-    baseMinutes: 20,
-    goal: "One per hard non-functional requirement; math only where a number decides something; then the curveball",
-    passNeeds: "one",
-  },
-];
+export const HLD_PHASES: readonly PhaseDef[] = ROUND_TYPES.hld.steps;
+export const LLD_PHASES: readonly PhaseDef[] = ROUND_TYPES.lld.steps;
 
-// The candidate's own seven-step machine-coding method.
-export const LLD_PHASES: readonly PhaseDef[] = [
-  { id: "clarify", label: "Clarify", baseMinutes: 5, goal: "Requirements, failure and ordering questions, what is out of scope" },
-  { id: "entities", label: "Entities", baseMinutes: 10, goal: "Nouns sorted into class, enum, field or not stored; find the hidden noun" },
-  { id: "behaviour", label: "Behaviour", baseMinutes: 10, goal: "Methods, states and the transition table" },
-  { id: "skeleton", label: "Skeleton", baseMinutes: 10, goal: "Classes and signatures that compile" },
-  { id: "thin_slice", label: "Thin slice", baseMinutes: 15, goal: "One happy path running end to end from main()" },
-  { id: "fill_out", label: "Fill out", baseMinutes: 25, goal: "Every requirement and edge case, with scenarios in main()" },
-  // The extension is done only when the demo runs after the change, not when the new requirement is restated.
-  { id: "extend", label: "Extension", baseMinutes: 15, goal: "The new requirement, then the demo", passNeeds: "all" },
-];
-
-export const BASE_MINUTES: Record<Track, number> = { hld: 45, lld: 90 };
+export const BASE_MINUTES: Record<Track, number> = byTrack((type) => type.baseMinutes);
 
 /** Minutes before the end at which the interviewer introduces the extension. */
-export const EXTENSION_LEAD_MINUTES: Record<Track, number> = { hld: 10, lld: 15 };
+export const EXTENSION_LEAD_MINUTES: Record<Track, number> = byTrack((type) => type.extensionLeadMinutes);
 
 export function phasesFor(track: Track): readonly PhaseDef[] {
-  return track === "hld" ? HLD_PHASES : LLD_PHASES;
+  return ROUND_TYPES[track].steps;
 }
 
 /**

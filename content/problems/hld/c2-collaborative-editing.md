@@ -4,10 +4,10 @@ track: hld
 title: Collaborative Document Editing (Google Docs)
 difficulty: hard
 tags: [real-time, operational-transform, crdt, websockets, ordering, snapshots]
+order: 15
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Collaborative Document Editing (Google Docs)"
-notesFile: notes/c2-collaborative-editing.md
 sources:
   - title: "Figma blog: How Figma's multiplayer technology works"
     url: "https://www.figma.com/blog/how-figmas-multiplayer-technology-works/"

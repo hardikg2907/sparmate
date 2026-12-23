@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MIN_RAIL_SHARE, behindPlanMs, isTimedRound, planDelta, planWindows, plannedPhaseAt, railPosition, railWeights } from "./plan";
+import { STEP_END_NOTE } from "../../shared/phases";
+import type { TranscriptEntry } from "../../shared/types";
+import { NO_CUE, isTimedRound, nudgeIds, observeStep, planWindows, stepPace } from "./plan";
 
 const MIN = 60_000;
 const PLAN = [
@@ -18,98 +20,143 @@ describe("planWindows", () => {
   });
 });
 
-describe("behindPlanMs", () => {
-  it("is zero inside the current phase's window", () => {
-    expect(behindPlanMs(PLAN, "entities", 7 * MIN)).toBe(0);
+describe("stepPace", () => {
+  it("counts down to the planned end of the current step", () => {
+    expect(stepPace(PLAN, "entities", 7 * MIN)).toEqual({ leftMs: MIN, overMs: 0, next: PLAN[2], nextLeftMs: 5 * MIN });
   });
 
-  it("counts the time past the current phase's planned end", () => {
-    expect(behindPlanMs(PLAN, "requirements", 9 * MIN + 30_000)).toBe(4 * MIN + 30_000);
-  });
-
-  it("does not call a candidate who moved ahead late", () => {
-    expect(behindPlanMs(PLAN, "api", 3 * MIN)).toBe(0);
-  });
-
-  it("is zero for a phase that is not in the plan", () => {
-    expect(behindPlanMs(PLAN, "unknown", 30 * MIN)).toBe(0);
-  });
-});
-
-describe("plannedPhaseAt", () => {
-  it("finds the phase whose window holds the time", () => {
-    expect(plannedPhaseAt(PLAN, 0)).toBe("requirements");
-    expect(plannedPhaseAt(PLAN, 5 * MIN)).toBe("entities");
-  });
-
-  it("stays on the last phase after the plan runs out", () => {
-    expect(plannedPhaseAt(PLAN, 50 * MIN)).toBe("api");
-  });
-
-  it("is null for an empty plan", () => {
-    expect(plannedPhaseAt([], 1000)).toBeNull();
-  });
-});
-
-describe("rail layout", () => {
-  const HLD = [
-    { id: "requirements", label: "Requirements", minutes: 5 },
-    { id: "entities", label: "Core entities", minutes: 2 },
-    { id: "api", label: "API", minutes: 5 },
-    { id: "design", label: "High-level design", minutes: 13 },
-    { id: "deep_dives", label: "Deep dives", minutes: 20 },
-  ];
-
-  it("gives a short step at least the floor share and leaves long steps to scale", () => {
-    const weights = railWeights(HLD);
-    expect(weights[1]).toBeCloseTo(45 * MIN_RAIL_SHARE);
-    expect(weights[3]).toBe(13);
-    expect(weights[4]).toBe(20);
-  });
-
-  it("keeps the needle inside the phase the plan expects", () => {
-    const weights = railWeights(HLD);
-    const sum = weights.reduce((a, b) => a + b, 0);
-    const startOf = (i: number) => weights.slice(0, i).reduce((a, b) => a + b, 0) / sum;
-    expect(railPosition(HLD, 0)).toBe(0);
-    // Halfway through core entities (minute 6) is halfway through its widened segment.
-    expect(railPosition(HLD, 6 * MIN)).toBeCloseTo((startOf(1) + startOf(2)) / 2);
-    expect(railPosition(HLD, 12 * MIN)).toBeCloseTo(startOf(3));
-    expect(railPosition(HLD, 45 * MIN)).toBe(1);
-    expect(railPosition(HLD, 60 * MIN)).toBe(1);
-  });
-
-  it("is plain to scale when every step is above the floor", () => {
-    const even = [
-      { id: "a", label: "A", minutes: 10 },
-      { id: "b", label: "B", minutes: 10 },
-    ];
-    expect(railWeights(even)).toEqual([10, 10]);
-    expect(railPosition(even, 5 * MIN)).toBeCloseTo(0.25);
-  });
-});
-
-describe("planDelta", () => {
-  it("is on plan inside the current phase's window", () => {
-    expect(planDelta(PLAN, "entities", 7 * MIN)).toEqual({ kind: "on" });
-  });
-
-  it("reports the time past the current phase's planned end", () => {
-    expect(planDelta(PLAN, "requirements", 7 * MIN + 13_000)).toEqual({ kind: "behind", ms: 2 * MIN + 13_000 });
+  it("reports the time past the planned end and what the next step still has", () => {
+    expect(stepPace(PLAN, "requirements", 5 * MIN + 12_000)).toMatchObject({ leftMs: 0, overMs: 12_000, nextLeftMs: 3 * MIN - 12_000 });
   });
 
   it("treats under a second past the end as on plan", () => {
-    expect(planDelta(PLAN, "requirements", 5 * MIN + 999)).toEqual({ kind: "on" });
+    expect(stepPace(PLAN, "requirements", 5 * MIN + 999)?.overMs).toBe(0);
   });
 
-  it("is on plan for a candidate who moved ahead", () => {
-    expect(planDelta(PLAN, "api", 7 * MIN)).toEqual({ kind: "on" });
+  it("rolls saved minutes forward to a step started early", () => {
+    expect(stepPace(PLAN, "api", 3 * MIN)).toMatchObject({ leftMs: 9 * MIN, overMs: 0, next: null });
   });
 
-  it("has nothing to say without a plan, an unknown phase or an untimed round", () => {
-    expect(planDelta([], "api", 99 * MIN)).toBeNull();
-    expect(planDelta(PLAN, "deep_dives", 99 * MIN)).toBeNull();
-    expect(planDelta(PLAN, "requirements", 99 * MIN, false)).toBeNull();
+  it("never gives the next step a negative time", () => {
+    expect(stepPace(PLAN, "requirements", 20 * MIN)?.nextLeftMs).toBe(0);
+  });
+
+  it("is null for a step the plan does not list", () => {
+    expect(stepPace(PLAN, "unknown", MIN)).toBeNull();
+  });
+});
+
+describe("observeStep", () => {
+  type Sight = [step: string, roundMs: number, running?: boolean];
+  const cues = (sights: Sight[]) => {
+    let state = NO_CUE;
+    return sights.map(([step, roundMs, running = true]) => {
+      const result = observeStep(state, { step, pace: stepPace(PLAN, step, roundMs), running });
+      state = result.state;
+      return result.cue;
+    });
+  };
+  const END = 5 * MIN;
+
+  it("cues once when the clock passes the end of the step", () => {
+    expect(
+      cues([
+        ["requirements", END - 1000],
+        ["requirements", END + 1000],
+        ["requirements", END + 2000],
+      ]),
+    ).toEqual([false, true, false]);
+  });
+
+  it("waits out a pause and cues after resume", () => {
+    expect(
+      cues([
+        ["requirements", END - 500],
+        ["requirements", END + 1500, false],
+        ["requirements", END + 1500],
+      ]),
+    ).toEqual([false, false, true]);
+  });
+
+  it("says nothing for a step that was over when the page opened", () => {
+    expect(
+      cues([
+        ["requirements", END + MIN],
+        ["requirements", END + MIN + 1000],
+      ]),
+    ).toEqual([false, false]);
+  });
+
+  it("says nothing for a step opened paused and already over", () => {
+    expect(
+      cues([
+        ["requirements", END + MIN, false],
+        ["requirements", END + MIN],
+      ]),
+    ).toEqual([false, false]);
+  });
+
+  it("does not cue on returning to a step that ran out while the person was elsewhere", () => {
+    expect(
+      cues([
+        ["requirements", MIN],
+        ["entities", 2 * MIN],
+        ["requirements", END + MIN],
+      ]),
+    ).toEqual([false, false, false]);
+  });
+
+  it("does not cue the same step twice", () => {
+    expect(
+      cues([
+        ["requirements", END - 1000],
+        ["requirements", END + 1000],
+        ["entities", END + 2000],
+        ["requirements", END - 1000],
+        ["requirements", END + 1000],
+      ]),
+    ).toEqual([false, true, false, false, false]);
+  });
+
+  it("cues each step on its own", () => {
+    expect(
+      cues([
+        ["requirements", END - 1000],
+        ["requirements", END + 1000],
+        ["entities", END + 2000],
+        ["entities", 8 * MIN + 1000],
+      ]),
+    ).toEqual([false, true, false, true]);
+  });
+
+  it("never cues the last step", () => {
+    expect(
+      cues([
+        ["api", 12 * MIN - 1000],
+        ["api", 12 * MIN + 1000],
+      ]),
+    ).toEqual([false, false]);
+  });
+});
+
+describe("nudgeIds", () => {
+  const entry = (id: string, role: TranscriptEntry["role"], text: string, extra: Partial<TranscriptEntry> = {}): TranscriptEntry => ({
+    id,
+    at: 0,
+    wall: "",
+    channel: "interview",
+    role,
+    text,
+    ...extra,
+  });
+  const note = entry("n1", "system", `${STEP_END_NOTE} "design"`, { kind: "clock", hidden: true });
+
+  it("finds the line the hidden note follows", () => {
+    expect([...nudgeIds([entry("t1", "interviewer", "Go on."), entry("t2", "interviewer", "Time for this step."), note])]).toEqual(["t2"]);
+  });
+
+  it("marks nothing when the person spoke last", () => {
+    expect(nudgeIds([entry("t1", "interviewer", "Go on."), entry("t2", "candidate", "Sure."), note]).size).toBe(0);
   });
 });
 
@@ -120,7 +167,6 @@ describe("isTimedRound", () => {
 
   it("does not hold a guided round to its plan", () => {
     expect(isTimedRound({ mode: "guided", focus: null })).toBe(false);
-    expect(planDelta(PLAN, "requirements", 99 * MIN, isTimedRound({ mode: "guided", focus: null }))).toBeNull();
   });
 
   it("does not hold a gap-practice round to its plan", () => {

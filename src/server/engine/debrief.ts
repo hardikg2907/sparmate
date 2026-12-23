@@ -3,10 +3,12 @@ import { levelConfig, type LevelId } from "../../shared/levels";
 import type { Problem } from "../../shared/problem";
 import { MAX_GAPS, type Scorecard, type Session } from "../../shared/types";
 import { formatStamp, roundTimeMs } from "./clock";
+import { practisesGap } from "./gap-practice";
 import { numberedCode, stepEntries, stepNotesText, transcriptLines } from "./envelope";
 import { codeScopeFor, stepCodeText, unnumberedCode } from "../../shared/stepCode";
 import { phasesFor } from "../../shared/phases";
 import type { TesterOutput } from "./schemas";
+import { hasCode } from "../../shared/roundTypes";
 
 export type JudgedCard = Omit<Scorecard, "quoteChecks" | "phaseTiming" | "lintIssues">;
 export type QuoteCheck = NonNullable<Scorecard["quoteChecks"]>[number];
@@ -149,6 +151,20 @@ export interface JudgeInput {
   pinTargets?: string;
 }
 
+/** What a gap round was for, so the judge does not hold the steps it left out against him. */
+function gapRoundLines(session: Session): string[] {
+  const { focus } = session;
+  if (!focus) return [];
+  const step = phasesFor(session.track).find((p) => p.id === focus.source?.step);
+  return [
+    "<gap_round>",
+    `gap: ${focus.title}`,
+    ...(step ? [`step: ${step.label}`, `result: ${practisesGap(session) ? "the gap was passed" : "the gap was not passed yet"}`] : []),
+    `what good looks like: ${focus.goodLooksLike.replace(/\s+/g, " ").trim()}`,
+    "</gap_round>",
+  ];
+}
+
 export function judgeMessage(input: JudgeInput, retryNote: string | null = null): string {
   const { session, problem } = input;
   const parts: string[] = [];
@@ -156,6 +172,7 @@ export function judgeMessage(input: JudgeInput, retryNote: string | null = null)
     "<round>",
     `problem: ${problem.meta.title} (${session.track.toUpperCase()}, ${session.mode} mode, ${Math.round(session.durationMs / 60_000)} minutes)`,
     "</round>",
+    ...gapRoundLines(session),
     "<transcript>",
     transcriptLines(session.transcript, "interview") || "(no messages)",
     "</transcript>",
@@ -179,7 +196,7 @@ export function judgeMessage(input: JudgeInput, retryNote: string | null = null)
     input.hasImage ? "(the final board is also attached as an image; trust this text for labels and connections)" : "(no image of the board was available)",
     "</board_final>",
   );
-  if (session.track === "lld") {
+  if (hasCode(session.track)) {
     parts.push("<code_final>", input.finalCode ? numberedCode(input.finalCode) : "(no code)", "</code_final>");
     parts.push("<tester_results>", testerText(input.tester), "</tester_results>");
   }
@@ -219,13 +236,14 @@ export function failedQuoteNote(card: JudgedCard, checks: readonly QuoteCheck[],
 
 const HLD_DIMENSIONS = ["navigation", "design", "depth", "scale_reliability", "communication", "drive_time"];
 const LLD_DIMENSIONS = ["requirements", "working_code", "design", "extensibility", "edge_cases", "concurrency", "code_quality", "communication_time"];
+const DIMENSIONS: Record<Session["track"], readonly string[]> = { hld: HLD_DIMENSIONS, lld: LLD_DIMENSIONS };
 type Verdict = JudgedCard["verdict"]["sde2"];
 
 /** The rubric's verdict table, or null when a dimension it needs was not scored. Concurrency may be left out of an LLD card. */
 const passes = (v: Verdict | undefined): boolean => v === "hire" || v === "strong_hire";
 
 function verdictsFor(track: Session["track"], dimensions: JudgedCard["dimensions"]): { sde2: Verdict; senior: Verdict; below: Verdict } | null {
-  const known = track === "lld" ? LLD_DIMENSIONS : HLD_DIMENSIONS;
+  const known = DIMENSIONS[track];
   const score = new Map<string, number>();
   for (const d of dimensions) if (known.includes(d.id) && !score.has(d.id)) score.set(d.id, d.score);
   if (known.some((id) => id !== "concurrency" && !score.has(id))) return null;
@@ -304,13 +322,28 @@ export function mostSevereGaps<G extends { severity: keyof typeof SEVERITY_RANK 
  * Rules the engine owns regardless of what the judge wrote. Hint caps are not applied: a hint carries free text and
  * no dimension, so which score it caps is a judgement the judge makes.
  */
+/** A model sometimes escapes a quote mark twice, which leaves a backslash on the page. */
+const plainQuotes = (text: string): string => text.replaceAll('\\"', '"');
+
+/** Only prose is cleaned. An evidence quote stays as it was given, because it must match its source exactly. */
+function cleanProse(card: JudgedCard): JudgedCard {
+  return {
+    ...card,
+    verdict: { ...card.verdict, summary: plainQuotes(card.verdict.summary) },
+    strengths: card.strengths.map(plainQuotes),
+    gaps: card.gaps.map((g) => ({ ...g, title: plainQuotes(g.title), whyItMatters: plainQuotes(g.whyItMatters), whatGoodLooksLike: plainQuotes(g.whatGoodLooksLike) })),
+    practiceTask: plainQuotes(card.practiceTask),
+  };
+}
+
 export function enforceRules(
-  card: JudgedCard,
+  judged: JudgedCard,
   ctx: { mode: Session["mode"]; track: Session["track"]; tester: TesterOutput | null; level?: LevelId; belowLevel?: string | null },
 ): JudgedCard {
+  const card = cleanProse(judged);
   const out: JudgedCard = { ...card };
   // Scenario results come from the tester alone; without one, a judge's own list would be unchecked model text.
-  if (ctx.track === "lld") out.lldScenarios = ctx.tester ? ctx.tester.scenarios.map((s) => ({ ...s })) : [];
+  if (hasCode(ctx.track)) out.lldScenarios = ctx.tester ? ctx.tester.scenarios.map((s) => ({ ...s })) : [];
   else out.lldScenarios = [];
 
   // A step tag is model output: one that names no step of this track is dropped rather than trusted.
@@ -343,7 +376,7 @@ export function enforceRules(
   if (out.trackerMark === "[x]") {
     const reasons: string[] = [];
     if (ctx.mode === "guided") reasons.push("A guided round is marked partly done at most.");
-    if (ctx.track === "lld") {
+    if (hasCode(ctx.track)) {
       if (!ctx.tester) reasons.push("The scenario tester did not run, so the mark stays partly done.");
       else if (!ctx.tester.compiled) reasons.push("The code did not compile, so the mark stays partly done.");
       else if (ctx.tester.scenarios.length === 0) reasons.push("No scenario ran, so the mark stays partly done.");

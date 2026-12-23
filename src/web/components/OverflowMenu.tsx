@@ -18,14 +18,15 @@ export function OverflowMenu({ label, items, disabled }: { label: string; items:
     <DropdownMenu modal={false}>
       <Tooltip content={label}>
         <DropdownMenuTrigger asChild disabled={disabled}>
-          <Button variant="outline" size="icon" aria-label={label}>
+          <Button variant="ghost" size="icon-sm" aria-label={label} className="max-md:size-10">
             <MoreIcon size={16} />
           </Button>
         </DropdownMenuTrigger>
       </Tooltip>
       <DropdownMenuContent aria-label={label}>
-        {items.map((item) => (
-          <DropdownMenuItem key={item.label} danger={item.danger} disabled={item.disabled} onSelect={item.onSelect}>
+        {/* Keyed by place: a label that flips with its state must not remount the item while the menu closes. */}
+        {items.map((item, index) => (
+          <DropdownMenuItem key={index} danger={item.danger} disabled={item.disabled} onSelect={item.onSelect}>
             {item.icon}
             {item.label}
           </DropdownMenuItem>

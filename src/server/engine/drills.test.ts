@@ -44,7 +44,6 @@ function round(over: Partial<SessionHistoryItem> = {}): SessionHistoryItem {
     status: "debriefed",
     verdict: "lean_no_hire",
     pause: null,
-    notesSaved: false,
     gaps: [
       { title: "Capacity math that changes the design", goodLooksLike: "Each number ends with a decision.", severity: "high", done: false },
       { title: "Pacing slipped during the deep dives", goodLooksLike: "Keep to the plan.", severity: "low", done: false },
@@ -267,7 +266,7 @@ describe("which problems a drill may use", () => {
     history = [];
     const example = stack.deps.problems.example("hld") as Problem;
     await mkdir(join(stack.data, "custom-problems"), { recursive: true });
-    const body = `---\nid: my-custom-hld\ntrack: hld\ntitle: My custom design\ndifficulty: medium\ntags: []\ntracker: null\nnotesFile: notes/my-custom-hld.md\n---\n\n${example.body}\n`;
+    const body = `---\nid: my-custom-hld\ntrack: hld\ntitle: My custom design\ndifficulty: medium\ntags: []\ntracker: null\n---\n\n${example.body}\n`;
     await writeFile(join(stack.data, "custom-problems", "my-custom-hld.md"), body);
     const summary = await service.summary();
     expect(summary.problems.map((p) => p.id)).toEqual(["my-custom-hld"]);
@@ -1589,11 +1588,11 @@ describe("dialogue drills", () => {
 
     it("is refused when the queued drill moved to another problem or changed constraint", async () => {
       const t = await queuedTradeoff();
-      history = [...history, round({ id: "20261031-0900-c2-rate-limiter-abcd", problemId: "c2-rate-limiter", title: "Rate Limiter", gaps: [] })];
+      history = [...history, round({ id: "20261031-0900-c2-news-feed-abcd", problemId: "c2-news-feed", title: "News Feed", gaps: [] })];
       const q1 = question(await service.submit(t, OPEN));
       await store.update((draft) => {
         const item = draft.items.find((i) => i.id === t.drillId) as DrillItem;
-        item.problemId = "c2-rate-limiter";
+        item.problemId = "c2-news-feed";
         return { save: true, value: null };
       });
       await expect(service.reply(q1.attemptId, 1, LONG_REPLY)).rejects.toMatchObject({ status: 409, message: "This drill moved to another problem. Open it again from Practice." });

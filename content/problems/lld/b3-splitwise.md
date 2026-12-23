@@ -4,10 +4,10 @@ track: lld
 title: Splitwise
 difficulty: medium
 tags: [strategy, money, validation, ledger, concurrency]
+order: 7
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Splitwise (expense sharing)"
-notesFile: notes/b3-splitwise.md
 lldFolder: splitwise
 sources:
   - title: "prepdeck, Design Splitwise"

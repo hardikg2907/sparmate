@@ -20,7 +20,6 @@ export const initialState: SessionState = {
   board: null,
   code: null,
   debrief: { stage: null, detail: null },
-  notes: { proposal: null, drafting: false, applying: false, result: null },
   notice: null,
   error: null,
   discarded: false,
@@ -40,9 +39,6 @@ export type Action =
   | { type: "board-synced"; board: BoardSnapshot }
   | { type: "run-start" }
   | { type: "run-stop" }
-  | { type: "notes-drafting" }
-  | { type: "notes-applying" }
-  | { type: "notes-reset" }
   | { type: "graph-refreshed"; board: PublicSession["board"] }
   | { type: "phase-local"; phase: string; now: number }
   | { type: "notice"; message: string | null }
@@ -195,30 +191,10 @@ function applyServer(state: SessionState, msg: ServerMsg, now: number, fresh: bo
       return { ...state, session: { ...state.session, scorecard: msg.scorecard }, debrief: { stage: "done", detail: null } };
     }
 
-    case "bookkeeping.proposal": {
-      // After a save the server sends the same proposal again with its new status; the result of the
-      // save belongs to it, so only a different proposal starts clean.
-      const same = state.notes.proposal?.id === msg.proposal.id;
-      return { ...state, notes: { proposal: msg.proposal, drafting: false, applying: false, result: same ? state.notes.result : null } };
-    }
-
-    case "bookkeeping.applied": {
-      const proposal = state.notes.proposal;
-      const result = { proposalId: msg.proposalId, applied: msg.applied, failed: msg.failed };
-      let next = proposal;
-      if (proposal && proposal.id === msg.proposalId) {
-        const stale = msg.applied.length === 0 && msg.failed.some((f) => /stale|changed since/i.test(f.reason));
-        if (stale) next = { ...proposal, status: "stale" };
-        else if (msg.failed.length === 0 && msg.applied.length > 0) next = { ...proposal, status: "applied" };
-      }
-      return { ...state, notes: { ...state.notes, proposal: next, applying: false, result } };
-    }
-
     case "error":
       return {
         ...state,
         error: msg.message || "Something went wrong.",
-        notes: { ...state.notes, drafting: false, applying: false },
         code: state.code ? { ...state.code, running: false } : state.code,
       };
 
@@ -293,15 +269,6 @@ export function reducer(state: SessionState, action: Action): SessionState {
 
     case "run-stop":
       return state.code ? { ...state, code: { ...state.code, running: false } } : state;
-
-    case "notes-drafting":
-      return { ...state, notes: { proposal: null, drafting: true, applying: false, result: null } };
-
-    case "notes-applying":
-      return { ...state, notes: { ...state.notes, applying: true } };
-
-    case "notes-reset":
-      return { ...state, notes: { ...state.notes, drafting: false, applying: false } };
 
     case "graph-refreshed":
       return state.graph.version !== null && action.board.version < state.graph.version ? state : { ...state, graph: graphFromBoard(action.board) };

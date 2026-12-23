@@ -1,11 +1,18 @@
 import { useMemo, useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from "react";
 import { withViewTransition } from "./lib/viewTransition";
 import { DrillTargetSchema, type DrillTarget } from "../shared/drills";
+import { ROUND_TYPE_IDS, isTrack, type Track } from "../shared/roundTypes";
 
-export type PageName = "home" | "practice" | "practice-drills" | "practice-new" | "progress" | "settings" | "usage";
+export type PageName = "home" | "practice" | "practice-dsa" | "practice-drills" | "practice-new" | "progress" | "settings" | "usage";
 
 export type Route =
-  { name: PageName } | { name: "session"; id: string } | { name: "drill"; target: DrillTarget } | { name: "drill-detail"; drillId: string } | { name: "not-found" };
+  /** `type` is absent on the bare Practice address, which shows the type planned today. */
+  { name: PageName; type?: Track } | { name: "session"; id: string } | { name: "drill"; target: DrillTarget } | { name: "drill-detail"; drillId: string } | { name: "not-found" };
+
+/** The address of one round type on Practice. */
+export function practicePath(type: Track): string {
+  return `/practice/${type}`;
+}
 
 const SESSION_PATH = /^\/session\/([A-Za-z0-9_-]{1,160})\/?$/;
 const DRILL_DETAIL_PATH = /^\/practice\/drills\/([a-f0-9]{16})\/?$/;
@@ -24,6 +31,7 @@ export function drillDetailPath(drillId: string): string {
 const PAGE_PATHS: Record<string, PageName> = {
   "/": "home",
   "/practice": "practice",
+  "/practice/dsa": "practice-dsa",
   "/practice/drills": "practice-drills",
   "/practice/new": "practice-new",
   "/progress": "progress",
@@ -36,7 +44,7 @@ const LEGACY_PATHS: Record<string, string> = {
   "/library": "/practice",
   "/library/new": "/practice/new",
   "/gym": "/practice/drills",
-  "/dsa": "/progress#dsa",
+  "/dsa": "/practice/dsa",
   "/history": "/progress#history",
 };
 
@@ -45,8 +53,10 @@ function trimmed(pathname: string): string {
 }
 
 /** The current address of an old one, with its section anchor, or null when the address is not an old one. */
-export function legacyTarget(pathname: string): string | null {
+export function legacyTarget(pathname: string, hash = ""): string | null {
   const path = trimmed(pathname);
+  // DSA was once a section of Progress, and a saved link still points at that section.
+  if (path === "/progress" && hash === "#dsa") return "/practice/dsa";
   return Object.hasOwn(LEGACY_PATHS, path) ? (LEGACY_PATHS[path] ?? null) : null;
 }
 
@@ -56,6 +66,8 @@ export function parseRoute(pathname: string): Route {
   const page = Object.hasOwn(PAGE_PATHS, path) ? PAGE_PATHS[path] : undefined;
   if (page) return { name: page };
   if (pathname === "") return { name: "home" };
+  const type = ROUND_TYPE_IDS.find((id) => path === practicePath(id));
+  if (isTrack(type)) return { name: "practice", type };
   const match = SESSION_PATH.exec(pathname);
   if (match?.[1]) return { name: "session", id: match[1] };
   const detail = DRILL_DETAIL_PATH.exec(pathname);
@@ -159,7 +171,7 @@ export function guardNavigation(next: NavigationGuard | null): void {
 
 /**
  * `instant` swaps the address with no cross-fade and no scroll to the top, for a switch inside one page
- * (the Rounds and Drills views), where the page stays mounted.
+ * (the views of Practice), where the page stays mounted.
  */
 export function navigate(to: string, options: { replace?: boolean; force?: boolean; instant?: boolean } = {}): void {
   if (locked) return;
@@ -193,12 +205,13 @@ export function useHash(): HashNav {
   return useSyncExternalStore(subscribeToRoute, hashSnapshot, () => NO_HASH);
 }
 
-export function Link({ href, onClick, target, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+/** `instant` moves inside one mounted page, as `navigate` describes it. */
+export function Link({ href, onClick, target, instant, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; instant?: boolean }) {
   const handle = (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || target) return;
     event.preventDefault();
-    navigate(href);
+    navigate(href, { instant });
   };
   return <a href={href} target={target} onClick={handle} {...rest} />;
 }

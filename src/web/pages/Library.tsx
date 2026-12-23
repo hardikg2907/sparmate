@@ -1,295 +1,420 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BASE_MINUTES, type Mode } from "../../shared/phases";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { GymSummary } from "../../shared/drills";
+import type { Mode } from "../../shared/phases";
+import { ROUND_TYPES, type Track } from "../../shared/roundTypes";
+import { modeFor } from "../../shared/today";
 import type { ProblemSummary, SessionHistoryItem } from "../../shared/types";
-import { ChevronRightIcon, PlayFilledIcon, RedoIcon, WarnIcon } from "../components/icons";
-import { GUIDED_HINT, INTERVIEW_HINT, InfoTip, ModeSwitch, TrackChip, TrackIcon } from "../components/study";
-import { Alert, Badge, Button, Card, EmptyState, Segmented, Skeleton, TONE_TEXT, cn } from "../components/ui";
+import { WarnIcon } from "../components/icons";
+import { SkillMeter } from "../components/SkillMeter";
+import { StandingPill } from "../components/StandingPill";
+import { GUIDED_HINT, INTERVIEW_HINT, TRACK_TITLE_SHORT } from "../components/study";
+import { Alert, Button, Card, Popover, PopoverContent, PopoverTrigger, Segmented, Skeleton, cn } from "../components/ui";
 import { MODE_LABEL } from "../lib/format";
 import {
   FILTER_LABEL,
-  STATUS_LABEL,
-  STATUS_TONE,
-  inTab,
+  doneCount,
+  drillWhen,
+  dueDrills,
+  lastResultText,
   libraryGroups,
-  openRoundFor,
-  problemStatus,
-  rowDetail,
-  tabCounts,
+  libraryRow,
+  nextUp,
+  typeSkills,
   type LibraryFilter,
-  type LibraryTab,
-  type ProblemStatus,
+  type LibraryGroup,
+  type LibraryRow,
+  type NextUp,
 } from "../lib/library";
-import { useNow } from "../lib/useNow";
+import { redoDueText } from "../lib/redoDue";
 import { scrollToInScroller } from "../lib/scrollInScroller";
+import { shortTitle } from "../lib/standing";
 import { startKey, type StudyData } from "../lib/useStudyData";
-import { modeFor } from "../../shared/today";
-import { Link, useHash } from "../router";
+import { Link, drillPath } from "../router";
 import type { PageContext } from "./context";
 
 const DEBRIEF_MINUTES = 15;
+/** How many rows a long group shows before the rest wait behind a button. */
+const GROUP_SHOWN = 5;
 
-function Mark({ status }: { status: ProblemStatus }) {
+export interface TypeView {
+  filter: LibraryFilter;
+  selected: string | null;
+  /** The groups shown in full. */
+  expanded: LibraryGroup["id"][];
+}
+
+const FIRST_VIEW: TypeView = { filter: "all", selected: null, expanded: [] };
+
+/** The heading of one Practice pane, with a quiet note or action at the end of its line. */
+export function PaneHeading({ title, aside }: { title: ReactNode; aside?: ReactNode }) {
   return (
-    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center">
-      {status === "redo" || status === "open" ? (
-        <RedoIcon size={16} className="text-warning" />
-      ) : status === "done" ? (
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-          <circle cx="9" cy="9" r="8" className="fill-success-fill" />
-          <path d="M5.5 9.2 8 11.6l4.6-5" fill="none" stroke="var(--card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : status === "partly" ? (
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-          <circle cx="9" cy="9" r="7.25" fill="none" className="stroke-warning-fill" strokeWidth="1.5" />
-          <path d="M9 1.75a7.25 7.25 0 0 1 0 14.5z" className="fill-warning-fill" />
-        </svg>
-      ) : (
-        <span className="size-3.5 rounded-full border-[1.5px] border-border-strong" />
-      )}
-    </span>
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 lg:min-h-11">
+      <h2 className="text-title font-semibold">{title}</h2>
+      {aside ? <div className="text-ui text-muted-foreground">{aside}</div> : null}
+    </div>
   );
 }
 
-/** The Rounds side of the Practice page: pick a problem, read its detail, start a round. */
-export function RoundsPanel({ data, ctx }: { data: StudyData; ctx: PageContext }) {
+/** One round type: the problem to do next, every problem of the type, its skills and its drills. */
+export function TypePane({
+  track,
+  data,
+  gym,
+  ctx,
+  now,
+  view = FIRST_VIEW,
+  onView,
+}: {
+  track: Track;
+  data: StudyData;
+  gym: GymSummary | null;
+  ctx: PageContext;
+  now: Date;
+  view?: TypeView;
+  onView: (view: TypeView) => void;
+}) {
   const { problems, history, error } = data;
-  const [tab, setTab] = useState<LibraryTab>("hld");
-  const [filter, setFilter] = useState<LibraryFilter>("fresh");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const panel = useRef<HTMLElement>(null);
-  const hashNav = useHash();
-  const applied = useRef<unknown>(null);
-  const now = useNow();
-
-  // A link such as /practice#<problem id> opens the list on that problem, in its own track. Each link applies once,
-  // so a later reload of the list does not undo what the user chose since.
-  useEffect(() => {
-    if (applied.current === hashNav || !problems) return;
-    const target = hashNav.hash.length > 1 ? problems.find((p) => p.id === hashNav.hash.slice(1)) : undefined;
-    applied.current = hashNav;
-    if (!target) return;
-    setTab(target.custom ? "custom" : ((["hld", "lld"] as const).find((t) => inTab(target, t)) ?? "hld"));
-    setFilter("all");
-    setSelectedId(target.id);
-  }, [hashNav, problems]);
-
-  const counts = useMemo(() => tabCounts(problems ?? []), [problems]);
-  const groups = useMemo(() => libraryGroups(problems ?? [], tab, filter), [problems, tab, filter]);
-  const visible = groups.flatMap((g) => g.problems);
-  const selected = visible.find((p) => p.id === selectedId) ?? visible[0] ?? null;
+  const { done, total } = doneCount(problems ?? [], track);
+  const groups = libraryGroups(problems ?? [], history ?? [], track, view.filter, now);
+  const next = nextUp(problems ?? [], history ?? [], track, ctx.settings.weeklyPlan, now);
+  const chosen = problems?.find((p) => p.id === view.selected) ?? next?.problem ?? null;
 
   const select = (id: string) => {
-    setSelectedId(id);
-    // On a narrow screen the detail sits below the list, so bring it into view.
+    onView({ ...view, selected: id });
+    // On a narrow screen the panel may be out of sight above the row, so bring it into view.
     if (typeof matchMedia === "function" && !matchMedia("(min-width: 1024px)").matches) scrollToInScroller(panel.current, { behavior: "smooth" });
   };
 
   return (
-    <div className="space-y-6">
+    <div>
+      <PaneHeading title={TRACK_TITLE_SHORT[track]} aside={problems ? `${done} of ${total} done` : null} />
       {data.startError ? (
-        <Alert tone="bad" role="alert" icon={<WarnIcon size={16} />}>
+        <Alert tone="bad" role="alert" icon={<WarnIcon size={16} />} className="mt-4">
           {data.startError}
         </Alert>
       ) : null}
       {error ? (
-        <Alert tone="bad" role="alert" icon={<WarnIcon size={16} />} title="The problem list could not be loaded" actions={<Button onClick={data.reload}>Try again</Button>}>
+        <Alert
+          tone="bad"
+          role="alert"
+          icon={<WarnIcon size={16} />}
+          className="mt-4"
+          title="The problem list could not be loaded"
+          actions={<Button onClick={data.reload}>Try again</Button>}
+        >
           {error}
         </Alert>
       ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmented
-          label="Track"
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "hld", label: "HLD", count: counts.hld, icon: <TrackIcon track="hld" /> },
-            { value: "lld", label: "LLD", count: counts.lld, icon: <TrackIcon track="lld" /> },
-            { value: "custom", label: "My questions", count: counts.custom },
-          ]}
-        />
-        <Segmented
-          label="Show"
-          size="sm"
-          value={filter}
-          onChange={setFilter}
-          options={(Object.keys(FILTER_LABEL) as LibraryFilter[]).map((value) => ({ value, label: FILTER_LABEL[value] }))}
-        />
-      </div>
-
-      {problems === null && !error ? (
-        <ListSkeleton />
+      {problems === null ? (
+        error ? null : (
+          <div role="status" className="mt-5 space-y-8">
+            <span className="sr-only">Loading problems…</span>
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-72 rounded-xl" />
+          </div>
+        )
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-          <Card variant="raised" className="p-2">
-            {groups.length === 0 ? (
-              <EmptyState
-                className="m-2"
-                title={tab === "custom" ? "No questions of your own yet." : filter === "redo" ? "No redo is due." : "No problems here."}
-                action={
-                  tab === "custom" ? (
-                    <Button asChild size="sm" variant="outline">
-                      <Link href="/practice/new">Practise any question</Link>
-                    </Button>
-                  ) : filter !== "all" ? (
-                    <Button size="sm" variant="outline" onClick={() => setFilter("all")}>
-                      Show all
-                    </Button>
-                  ) : undefined
-                }
-              />
-            ) : (
-              groups.map((group) => (
-                <section key={group.id} aria-label={group.label}>
-                  <div className="flex items-center justify-between px-3.5 pb-1.5 pt-3 text-ui font-semibold text-faint">
-                    <h2>{group.label}</h2>
-                    <span aria-label={`${group.problems.length} problems`}>{group.problems.length}</span>
-                  </div>
-                  <ul>
-                    {group.problems.map((problem) => (
-                      <ProblemRow
-                        key={problem.id}
-                        problem={problem}
-                        status={problemStatus(problem, history ?? [])}
-                        now={now}
-                        selected={selected?.id === problem.id}
-                        onSelect={() => select(problem.id)}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              ))
-            )}
-          </Card>
-          <aside ref={panel} aria-label="Problem details" className="scroll-mt-[calc(var(--header-h)+1rem)] lg:sticky lg:top-[calc(var(--header-h)+1rem)]">
-            {selected ? <Detail problem={selected} history={history ?? []} data={data} ctx={ctx} /> : null}
-          </aside>
-        </div>
+        <>
+          <section ref={panel} aria-label="Problem details" className="mb-7 mt-4 scroll-mt-[calc(var(--header-h)+1rem)]">
+            <ProblemPanel problem={chosen} next={next} history={history ?? []} data={data} ctx={ctx} now={now} />
+          </section>
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-11 gap-y-10 md:grid-cols-[minmax(0,1fr)_272px]">
+            <ProblemList track={track} groups={groups} data={data} view={view} onView={onView} onSelect={select} />
+            <div className="space-y-6">
+              <Skills track={track} history={history ?? []} gym={gym} now={now} />
+              {gym ? <DrillsDue track={track} gym={gym} problems={problems} /> : null}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
 }
 
-function ProblemRow({ problem, status, now, selected, onSelect }: { problem: ProblemSummary; status: ProblemStatus; now: Date; selected: boolean; onSelect: () => void }) {
-  const detail = rowDetail(problem, status, now);
-  return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={selected}
-        onClick={onSelect}
-        className={cn(
-          "group grid min-h-11 w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3.5 rounded-xl px-3.5 py-1.5 text-left transition-colors sm:grid-cols-[1.5rem_minmax(0,1fr)_4.5rem_9.5rem_1.25rem]",
-          selected ? "bg-primary-soft ring-1 ring-inset ring-primary/40" : "hover:bg-accent/50",
-        )}
-      >
-        <Mark status={status} />
-        <span className="min-w-0">
-          <span className="block truncate text-body font-semibold">{problem.title}</span>
-          <span className="block text-meta capitalize text-faint sm:hidden">{problem.difficulty}</span>
-        </span>
-        <span className="hidden text-ui capitalize text-faint sm:block">{problem.difficulty}</span>
-        <span className="text-right text-meta leading-4">
-          <span className={cn("block font-semibold", status === "fresh" ? "text-faint" : TONE_TEXT[STATUS_TONE[status]])}>{STATUS_LABEL[status]}</span>
-          {detail ? <span className="block text-faint">{detail}</span> : null}
-        </span>
-        <ChevronRightIcon size={16} className={cn("hidden text-faint transition-opacity sm:block", selected ? "opacity-100" : "opacity-0 group-hover:opacity-100")} />
-      </button>
-    </li>
-  );
-}
-
-function Detail({ problem, history, data, ctx }: { problem: ProblemSummary; history: readonly SessionHistoryItem[]; data: StudyData; ctx: PageContext }) {
-  const defaultMode = modeFor(problem);
+function ProblemPanel({
+  problem,
+  next,
+  history,
+  data,
+  ctx,
+  now,
+}: {
+  problem: ProblemSummary | null;
+  next: NextUp | null;
+  history: readonly SessionHistoryItem[];
+  data: StudyData;
+  ctx: PageContext;
+  now: Date;
+}) {
+  const defaultMode = problem ? modeFor(problem) : "interview";
   const [mode, setMode] = useState<Mode>(defaultMode);
-  useEffect(() => setMode(defaultMode), [problem.id, defaultMode]);
-  const status = problemStatus(problem, history);
-  const openRound = openRoundFor(problem.id, history);
-  const minutes = ctx.settings.durations[problem.track] ?? BASE_MINUTES[problem.track];
-  const key = startKey(problem.id, mode);
+  useEffect(() => setMode(defaultMode), [problem?.id, defaultMode]);
+
+  if (!problem) {
+    return (
+      <Card variant="wash" className="flex flex-wrap items-center justify-between gap-4 px-[22px] py-5">
+        <p className="text-ui text-muted-foreground">No new problem is left here. Choose one from the list to do it again.</p>
+        <Button asChild variant="default" size="lg">
+          <Link href="/practice/new">Practise any question</Link>
+        </Button>
+      </Card>
+    );
+  }
+
+  const { standing, openId } = libraryRow(problem, history, now);
+  const label = problem.id === next?.problem.id ? next.label : openId ? "Unfinished round" : standing?.kind === "redo" ? "Redo due" : "Selected";
+  const minutes = ctx.settings.durations[problem.track] ?? ROUND_TYPES[problem.track].baseMinutes;
   const lastDebrief = problem.lastAttempt && history.find((h) => h.id === problem.lastAttempt?.sessionId && (h.status === "debriefed" || h.status === "failed"));
+  const result = lastResultText(problem);
+  const key = startKey(problem.id, mode);
+
   return (
-    <Card variant="raised" className="p-6 sm:p-7">
-      <div className="flex flex-wrap items-center gap-2">
-        <TrackChip track={problem.track} />
-        <Badge className="px-2.5 py-1 capitalize">{problem.difficulty}</Badge>
-        {problem.custom ? <Badge className="px-2.5 py-1">Your question</Badge> : null}
-      </div>
-      <h2 className="mt-4 font-display text-display font-extrabold sm:text-[36px] sm:leading-[42px]">{problem.title}</h2>
-      {problem.summary ? (
-        <figure className="mt-5 rounded-xl bg-sunken p-4 ring-1 ring-inset ring-border">
-          <figcaption className="text-meta text-muted-foreground">The interviewer opens with</figcaption>
-          <blockquote className="mt-1.5 text-body text-foreground">&ldquo;{problem.summary}&rdquo;</blockquote>
-        </figure>
-      ) : null}
-      <dl className="mt-5 grid grid-cols-3 divide-x divide-border rounded-xl bg-sunken ring-1 ring-inset ring-border">
-        {[
-          ["Status", STATUS_LABEL[status]],
-          ["Round", mode === "guided" ? "No limit" : `${minutes} min`],
-          ["Debrief", `${DEBRIEF_MINUTES} min`],
-        ].map(([label, value]) => (
-          <div key={label} className="min-w-0 px-4 py-3">
-            <dt className="text-meta text-muted-foreground">{label}</dt>
-            <dd className={cn("mt-0.5 truncate text-body font-semibold", label === "Status" && status === "redo" && "text-warning")}>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {openRound ? (
-        <p className="mt-5 text-ui text-muted-foreground">This problem has a round you did not finish. Finish it before you start another.</p>
-      ) : (
-        <div className="mt-5">
-          <div className="mb-2 flex items-center gap-1.5 text-ui text-muted-foreground">
-            Mode
-            <InfoTip label="About the modes">
-              <span className="block">
-                <b>Interview:</b> {INTERVIEW_HINT}
-                <br />
-                <b>Guided:</b> {GUIDED_HINT}
-              </span>
-            </InfoTip>
-          </div>
-          <ModeSwitch value={mode} onChange={setMode} />
-        </div>
-      )}
-      <div className="mt-5">
-        {openRound ? (
-          <Button asChild size="lg" variant="default" className="w-full">
-            <Link href={`/session/${openRound.id}`}>
-              <PlayFilledIcon size={14} />
-              Finish the open round
-            </Link>
-          </Button>
-        ) : (
-          <Button size="lg" variant="default" className="w-full" busy={data.starting === key} disabled={data.starting !== null} onClick={() => data.start(problem.id, mode)}>
-            <PlayFilledIcon size={14} />
-            Start {MODE_LABEL[mode].toLowerCase()} round
-          </Button>
-        )}
-        <p className="mt-3 text-center text-meta text-muted-foreground">
-          {mode === "guided" ? "Guided has no clock. You can stop at any step." : "The clock starts as soon as the round opens. You can pause it."}
-        </p>
-        {lastDebrief ? (
-          <p className="mt-2 text-center text-meta">
-            <Link href={`/session/${lastDebrief.id}`} className="text-primary-text underline underline-offset-4">
+    <Card variant="wash" className="flex flex-wrap items-center gap-x-4 gap-y-4 px-[22px] py-5">
+      <div className="min-w-[15rem] flex-1">
+        <p className="text-meta text-muted-foreground">{label}</p>
+        <h3 className="text-[22px] font-semibold leading-7 tracking-[-0.03em]">{problem.title}</h3>
+        {problem.summary ? <p className="text-ui text-muted-foreground">&ldquo;{problem.summary}&rdquo;</p> : null}
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-muted-foreground">
+          <span>
+            <span className="capitalize">{problem.difficulty}</span>, {mode === "guided" ? "no time limit" : `${minutes} min`}, then a {DEBRIEF_MINUTES} min debrief
+          </span>
+          {problem.custom ? <span>Your question</span> : null}
+          <StandingPill standing={standing} />
+          {standing?.kind === "redo" ? <span>{redoDueText(problem.redoDueOn ?? null, now)}</span> : null}
+          {result && standing?.kind !== "passed" ? <span>Last try: {result}</span> : null}
+          {lastDebrief ? (
+            <Link href={`/session/${lastDebrief.id}`} className="rounded text-primary-text underline underline-offset-4 max-sm:py-3">
               Open the last debrief
             </Link>
-          </p>
-        ) : null}
+          ) : null}
+          {openId ? null : <ModeHelp />}
+        </div>
+        {openId ? <p className="mt-2 text-meta text-muted-foreground">You did not finish this round. Finish it before you start another.</p> : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
+        {openId ? (
+          <Button asChild size="lg" variant="default">
+            <Link href={`/session/${openId}`}>Resume</Link>
+          </Button>
+        ) : (
+          <>
+            <Segmented
+              label="Mode"
+              value={mode}
+              onChange={setMode}
+              className="bg-transparent p-0 ring-0 max-sm:[&>button]:h-10 [&>[data-state=checked]]:bg-accent [&>[data-state=checked]]:ring-0"
+              options={[
+                { value: "interview", label: MODE_LABEL.interview, title: INTERVIEW_HINT },
+                { value: "guided", label: MODE_LABEL.guided, title: GUIDED_HINT },
+              ]}
+            />
+            <Button size="lg" variant="default" busy={data.starting === key} disabled={data.starting !== null} onClick={() => data.start(problem.id, mode)}>
+              Start round
+            </Button>
+          </>
+        )}
       </div>
     </Card>
   );
 }
 
-function ListSkeleton() {
+function ModeHelp() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]" role="status">
-      <span className="sr-only">Loading problems…</span>
-      <Card className="space-y-3 p-4">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} className="h-9 w-full" />
+    <Popover>
+      <PopoverTrigger className="rounded underline decoration-border-strong underline-offset-4 hover:text-foreground max-sm:py-3">About the modes</PopoverTrigger>
+      <PopoverContent className="space-y-2 text-ui">
+        <p>
+          <b>Interview:</b> {INTERVIEW_HINT} The clock starts as soon as the round opens. You can pause it.
+        </p>
+        <p>
+          <b>Guided:</b> {GUIDED_HINT} It has no clock, and you can stop at any step.
+        </p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function ProblemList({
+  track,
+  groups,
+  data,
+  view,
+  onView,
+  onSelect,
+}: {
+  track: Track;
+  groups: LibraryGroup[];
+  data: StudyData;
+  view: TypeView;
+  onView: (view: TypeView) => void;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <section aria-labelledby="problems-title" className="min-w-0">
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h3 id="problems-title" className="text-body font-semibold">
+          Problems
+        </h3>
+        <Segmented
+          label="Show"
+          size="sm"
+          value={view.filter}
+          onChange={(filter) => onView({ ...view, filter })}
+          className="-mr-2 flex-wrap bg-transparent p-0 ring-0 max-sm:-ml-2.5 max-sm:[&>button]:h-10 [&>button]:px-2.5 [&>[data-state=checked]]:bg-accent [&>[data-state=checked]]:ring-0"
+          options={(Object.keys(FILTER_LABEL) as LibraryFilter[]).map((value) => ({ value, label: FILTER_LABEL[value] }))}
+        />
+      </div>
+      {groups.length === 0 ? (
+        <div className="flex flex-wrap items-center gap-3 py-5 text-ui text-muted-foreground">
+          <p>
+            {view.filter === "mine"
+              ? "No questions of your own yet."
+              : view.filter === "redo"
+                ? "No redo is due."
+                : view.filter === "fresh"
+                  ? "You have tried every problem here."
+                  : "No problems here."}
+          </p>
+          {view.filter === "mine" ? (
+            <Button asChild size="sm" variant="outline" className="max-sm:h-10">
+              <Link href="/practice/new">Add one</Link>
+            </Button>
+          ) : view.filter === "all" ? null : (
+            <Button size="sm" variant="outline" className="max-sm:h-10" onClick={() => onView({ ...view, filter: "all" })}>
+              Show all
+            </Button>
+          )}
+        </div>
+      ) : (
+        groups.map((group) => {
+          const long = group.rows.length > GROUP_SHOWN;
+          const open = view.expanded.includes(group.id);
+          const rows = long && !open ? group.rows.slice(0, GROUP_SHOWN) : group.rows;
+          const id = `${track}-${group.id}`;
+          return (
+            <div key={group.id} className="mt-1 first-of-type:mt-0 [&+div]:mt-4">
+              <h4 id={id} className="py-1.5 text-meta font-normal text-muted-foreground">
+                {group.label}
+                {long ? `, ${group.rows.length}` : ""}
+              </h4>
+              <ul aria-labelledby={id}>
+                {rows.map((row) => (
+                  <ProblemRow key={row.problem.id} row={row} data={data} selected={view.selected === row.problem.id} onSelect={() => onSelect(row.problem.id)} />
+                ))}
+              </ul>
+              {long ? (
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => onView({ ...view, expanded: open ? view.expanded.filter((g) => g !== group.id) : [...view.expanded, group.id] })}
+                  className="h-9 rounded text-meta font-medium text-muted-foreground hover:text-foreground max-sm:h-11"
+                >
+                  {open ? "Show fewer" : `Show ${group.rows.length - GROUP_SHOWN} more`}
+                </button>
+              ) : null}
+            </div>
+          );
+        })
+      )}
+    </section>
+  );
+}
+
+// Beside a mouse the action takes the pill's place on hover or keyboard focus. A touch screen or a phone shows both.
+const ROW_ACTION =
+  "relative z-10 inline-flex h-8 items-center rounded-md px-1 text-ui font-medium text-foreground transition-opacity max-sm:h-10 sm:[@media(hover:hover)]:opacity-0 sm:[@media(hover:hover)]:group-hover:opacity-100 sm:[@media(hover:hover)]:group-has-focus-visible:opacity-100";
+const ROW_PILL = "transition-opacity sm:[@media(hover:hover)]:group-hover:opacity-0 sm:[@media(hover:hover)]:group-has-focus-visible:opacity-0";
+
+function ProblemRow({ row, data, selected, onSelect }: { row: LibraryRow; data: StudyData; selected: boolean; onSelect: () => void }) {
+  const { problem, standing, openId } = row;
+  const title = shortTitle(problem.title);
+  const mode = modeFor(problem);
+  const verb = openId ? "Resume" : standing ? "Redo" : "Start";
+  return (
+    <li
+      className={cn(
+        "group relative isolate grid min-h-[38px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t border-border before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 before:rounded-lg before:transition-colors hover:before:bg-muted max-sm:min-h-[52px] sm:grid-cols-[minmax(0,1fr)_4.5rem_7.375rem]",
+        selected && "before:bg-muted",
+      )}
+    >
+      {/* The button's overlay makes the whole row choose the problem, under the action that sits above it. */}
+      <button
+        type="button"
+        aria-pressed={selected}
+        title={problem.title}
+        onClick={onSelect}
+        className="min-w-0 text-left text-ui after:absolute after:-inset-x-3 after:inset-y-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ring"
+      >
+        <span className="block truncate">{title}</span>
+        <span className="block text-meta capitalize text-muted-foreground sm:hidden">{problem.difficulty}</span>
+      </button>
+      <span className="text-ui capitalize text-muted-foreground max-sm:hidden">{problem.difficulty}</span>
+      <span className="flex items-center justify-end gap-3 sm:grid sm:justify-items-end sm:gap-0 sm:[&>*]:[grid-area:1/1] sm:[@media(hover:none)]:flex">
+        <StandingPill standing={standing} className={ROW_PILL} />
+        {openId ? (
+          <Link href={`/session/${openId}`} aria-label={`Resume ${title}`} className={ROW_ACTION}>
+            Resume
+          </Link>
+        ) : (
+          <button type="button" aria-label={`${verb} ${title}`} disabled={data.starting !== null} onClick={() => data.start(problem.id, mode)} className={ROW_ACTION}>
+            {data.starting === startKey(problem.id, mode) ? "Starting…" : verb}
+          </button>
+        )}
+      </span>
+    </li>
+  );
+}
+
+function Skills({ track, history, gym, now }: { track: Track; history: readonly SessionHistoryItem[]; gym: GymSummary | null; now: Date }) {
+  const { rows, weakId } = typeSkills(history, track, gym?.points ?? [], now);
+  if (rows.length === 0) return <p className="text-ui text-muted-foreground">Skills appear after your first debrief.</p>;
+  return (
+    <section aria-labelledby="skills-title">
+      <h3 id="skills-title" className="mb-1.5 text-body font-semibold">
+        Skills
+      </h3>
+      <ul>
+        {rows.map((row) => (
+          <li key={row.id} className={cn("flex min-h-[30px] items-center justify-between gap-3 text-meta", row.id === weakId && "font-semibold")}>
+            <span>{row.name}</span>
+            <SkillMeter score={row.level} weak={row.id === weakId} label={`${row.name}: ${row.level.toFixed(1)} of 4${row.id === weakId ? ", your lowest" : ""}`} />
+          </li>
         ))}
-      </Card>
-      <Skeleton className="h-96 rounded-xl" />
-    </div>
+      </ul>
+    </section>
+  );
+}
+
+function DrillsDue({ track, gym, problems }: { track: Track; gym: GymSummary; problems: readonly ProblemSummary[] }) {
+  const due = dueDrills(gym, track, problems);
+  return (
+    <section aria-labelledby="drills-due-title">
+      <h3 id="drills-due-title" className="mb-1.5 text-body font-semibold">
+        Drills due
+      </h3>
+      {due.length === 0 ? <p className="text-meta text-muted-foreground">No drill is due.</p> : null}
+      <ul>
+        {due.map((row) => {
+          const when = drillWhen(row.dueOn, gym.today);
+          return (
+            <li key={row.id}>
+              <Link
+                href={drillPath({ drill: row.drill, problemId: row.problemId, drillId: row.id })}
+                aria-label={`${row.title} on ${row.problemTitle}, ${when.label}`}
+                title={`${row.problemTitle}: ${row.gapTitle}`}
+                className="-mx-2 flex min-h-[30px] items-center justify-between gap-3 rounded-md px-2 text-meta transition-colors hover:bg-muted max-sm:min-h-10"
+              >
+                <span className="truncate">{row.title}</span>
+                <span className={cn("shrink-0", when.overdue ? "text-warning" : "text-muted-foreground")}>{when.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <Link href="/practice/drills" className="inline-flex min-h-8 items-center rounded text-meta font-medium text-muted-foreground hover:text-foreground max-sm:min-h-10">
+        All drills
+      </Link>
+    </section>
   );
 }

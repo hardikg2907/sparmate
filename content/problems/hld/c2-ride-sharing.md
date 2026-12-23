@@ -4,10 +4,10 @@ track: hld
 title: Ride-Sharing (Uber)
 difficulty: hard
 tags: [geospatial, geo-index, matching, concurrency, state-machine, write-heavy]
+order: 6
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Ride-Sharing (Uber)"
-notesFile: notes/c2-ride-sharing.md
 sources:
   - title: "Hello Interview: Design Uber"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/uber"

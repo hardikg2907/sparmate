@@ -16,7 +16,7 @@ export async function isDirectoryEmpty(dir: string): Promise<boolean> {
   }
 }
 
-/** Populates an empty study folder with the starter tracker, review log and compiler flags. */
+/** Populates an empty study folder with the starter compiler flags. */
 export async function initStudyKit(options: StudyKitOptions): Promise<{ created: string[] }> {
   const { studyDir, templateDir } = options;
   await mkdir(studyDir, { recursive: true });
@@ -25,7 +25,7 @@ export async function initStudyKit(options: StudyKitOptions): Promise<{ created:
     return { created: [] };
   }
 
-  const files = ["TRACKER.md", "REVIEW.md", "lld/compile_flags.txt"];
+  const files = ["lld/compile_flags.txt"];
 
   const created: string[] = [];
   for (const rel of files) {

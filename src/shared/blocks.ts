@@ -266,7 +266,7 @@ export function sanitizeChatBlock(block: ChatBlock): ChatBlock {
   }
 }
 
-/** Deterministic plain-text rendering for transcripts read by the checker, judge, coach and scribe. */
+/** Deterministic plain-text rendering for transcripts read by the checker, judge and coach. */
 export function blockToPlainText(block: ChatBlock): string {
   switch (block.kind) {
     case "options": {

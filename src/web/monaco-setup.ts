@@ -12,19 +12,19 @@ type Mode = "light" | "dark";
 
 // Values of the app tokens in styles.css, for when the page cannot supply them for the mode asked for.
 const TOKEN_FALLBACK = {
-  "--card": ["#ffffff", "#1b1e25"],
-  "--foreground": ["#181b22", "#e8eaf0"],
-  "--faint": ["#5d6575", "#959eae"],
-  "--muted": ["#eceef2", "#242832"],
-  "--accent": ["#e3e6ec", "#2b303b"],
-  "--border": ["#dcdfe5", "#2e333e"],
-  "--primary": ["#3443c0", "#8e9cff"],
-  "--primary-soft": ["#e8eafb", "#262c52"],
-  "--popover": ["#ffffff", "#20232b"],
-  "--popover-foreground": ["#181b22", "#e8eaf0"],
-  "--input": ["#838b9a", "#6f7889"],
-  "--destructive-fill": ["#c0392b", "#e5655a"],
-  "--warning-fill": ["#b06f06", "#d99a2b"],
+  "--card": ["#ffffff", "#000000"],
+  "--foreground": ["#171717", "#ededed"],
+  "--faint": ["#6b6b6b", "#8f8f8f"],
+  "--muted": ["#f4f4f4", "#161616"],
+  "--accent": ["#eeeeee", "#1f1f1f"],
+  "--border": ["#e8e8e8", "#242424"],
+  "--primary": ["#0057d1", "#6db1ff"],
+  "--primary-soft": ["#e6effc", "#0c2342"],
+  "--popover": ["#ffffff", "#0f0f0f"],
+  "--popover-foreground": ["#171717", "#ededed"],
+  "--input": ["#858585", "#6e6e6e"],
+  "--destructive-fill": ["#cf2a30", "#e5484d"],
+  "--warning-fill": ["#f7ad1b", "#f7ad1b"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 type TokenName = keyof typeof TOKEN_FALLBACK;
@@ -93,14 +93,14 @@ export function monacoTheme(theme: "light" | "dark"): string {
   return name;
 }
 
-export const MONO_FONT = '"Atkinson Hyperlegible Mono Variable", "SF Mono", Menlo, Monaco, monospace';
+export const MONO_FONT = '"Geist Mono Variable", "SF Mono", Menlo, Monaco, monospace';
 
 /**
  * Monaco measures glyph widths when it starts. If the web font arrives later the cursor drifts from the text,
  * so the measurement is redone once the font is ready.
  */
 export function remeasureWhenFontLoads(): void {
-  void document.fonts.load('14px "Atkinson Hyperlegible Mono Variable"').then(
+  void document.fonts.load('14px "Geist Mono Variable"').then(
     () => monaco.editor.remeasureFonts(),
     () => {},
   );

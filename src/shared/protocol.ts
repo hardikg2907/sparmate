@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { CompileDiagnostic, Proposal, PublicSession, RunResult, Scorecard, TranscriptEntry } from "./types";
+import { ROUND_TYPE_IDS, type Track } from "./roundTypes";
+import type { CompileDiagnostic, PublicSession, RunResult, Scorecard, TranscriptEntry } from "./types";
 
 // One WebSocket per open session page: ws://<host>/ws/session/<sessionId>
 // The first client message must be "hello" with the CSRF token from GET /api/bootstrap.
@@ -13,7 +14,6 @@ export const LIMITS = {
   pngBase64Bytes: 6_000_000,
   messagesPerSecond: 25,
   pinNoteChars: 200,
-  proposalOps: 50,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -64,12 +64,6 @@ export const ClientMsgSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("session.end") }),
   z.strictObject({ type: z.literal("debrief.retry") }),
   z.strictObject({ type: z.literal("coach.open") }),
-  z.strictObject({ type: z.literal("bookkeeping.draft") }),
-  z.strictObject({
-    type: z.literal("bookkeeping.apply"),
-    proposalId: z.string().min(1).max(64),
-    opIds: z.array(z.string().min(1).max(64)).max(LIMITS.proposalOps),
-  }),
 ]);
 export type ClientMsg = z.infer<typeof ClientMsgSchema>;
 
@@ -93,8 +87,6 @@ export type ServerMsg =
   | { type: "code.run.result"; result: RunResult }
   | { type: "debrief.progress"; stage: "collecting" | "testing" | "judging" | "checking" | "done"; detail?: string }
   | { type: "debrief.ready"; scorecard: Scorecard }
-  | { type: "bookkeeping.proposal"; proposal: Proposal }
-  | { type: "bookkeeping.applied"; proposalId: string; applied: string[]; failed: { opId: string; reason: string }[] }
   | { type: "session.discarded" }
   | { type: "error"; code: string; message: string };
 
@@ -116,7 +108,7 @@ export interface SetupCheck {
 export interface BootstrapResponse {
   csrfToken: string;
   version: string;
-  studyDir: string; // the app-owned folder bookkeeping writes to, shown in settings
+  studyDir: string; // the app-owned folder that holds the code files, shown in settings
   fakeAgent: boolean; // true when SPARMATE_FAKE_AGENT=1 (UI testing without model calls)
   setup: SetupCheck[]; // prerequisites, so the home page can say what is still missing
 }
@@ -127,7 +119,7 @@ export const CreateSessionSchema = z.strictObject({
     .regex(/^[a-z0-9][a-z0-9-]{1,80}$/)
     .optional(),
   customPrompt: z.string().min(10).max(4000).optional(),
-  customTrack: z.enum(["hld", "lld"]).optional(),
+  customTrack: z.enum(ROUND_TYPE_IDS).optional(),
   mode: z.enum(["interview", "guided"]),
   /** A short guided round on one debrief gap. Needs problemId and mode "guided". */
   focus: z
@@ -143,7 +135,7 @@ export type CreateSessionRequest = z.infer<typeof CreateSessionSchema>;
 
 export const PrepareCustomProblemSchema = z.strictObject({
   prompt: z.string().min(10).max(4000),
-  track: z.enum(["hld", "lld"]),
+  track: z.enum(ROUND_TYPE_IDS),
 });
 export type PrepareCustomProblemRequest = z.infer<typeof PrepareCustomProblemSchema>;
 
@@ -157,7 +149,7 @@ export interface CustomProblemJobStatus {
   error?: string;
   problemId?: string;
   title?: string;
-  track?: "hld" | "lld";
+  track?: Track;
   sourcesCount?: number;
   corrections?: { section: string; claim: string; fix: string; source: string }[];
   confidence?: string;

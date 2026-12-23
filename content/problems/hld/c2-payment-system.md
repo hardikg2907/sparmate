@@ -4,10 +4,10 @@ track: hld
 title: Payment/Transaction System
 difficulty: hard
 tags: [idempotency, ledger, outbox, state-machine, reconciliation, webhooks]
+order: 10
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Payment/Transaction System"
-notesFile: notes/c2-payment-system.md
 sources:
   - title: "Stripe API reference: Idempotent requests"
     url: "https://docs.stripe.com/api/idempotent_requests"

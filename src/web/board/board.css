@@ -28,7 +28,9 @@
  * Excalidraw's own dark rules. The canvas background and its theme filter stay untouched: they paint the board.
  */
 .ir-board .excalidraw,
-.ir-board .excalidraw.theme--dark {
+.ir-board .excalidraw.theme--dark,
+.excalidraw.excalidraw-modal-container,
+.excalidraw.excalidraw-modal-container.theme--dark {
   --ui-font: var(--font-sans);
 
   --island-bg-color: var(--card);
@@ -96,11 +98,106 @@
   border: 1px solid var(--border);
 }
 
-/* Excalidraw draws its dark canvas through this filter; the swatches need it to match the board. */
-.ir-palette[data-theme="dark"] .ir-swatch--shape {
-  filter: invert(93%) hue-rotate(180deg);
+/* Dotted paper behind the see-through canvas. The variables follow the drawing's scroll and zoom. */
+.ir-board__canvas {
+  background-color: var(--background);
+  background-image: radial-gradient(var(--border) 1px, transparent 1.5px);
+  background-size: var(--dot-gap, 22px) var(--dot-gap, 22px);
+  background-position: var(--dot-x, 0) var(--dot-y, 0);
 }
 
-.ir-palette .ir-swatch {
-  flex: none;
+.ir-board .excalidraw .HintViewer {
+  display: none;
+}
+
+/* The component dock: a narrow column of icons over the left edge. */
+.ir-palette {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-height: calc(100% - 72px);
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  box-shadow: var(--elev-sm);
+}
+
+.ir-palette__list,
+.ir-palette__group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ir-palette__list[hidden] {
+  display: none;
+}
+
+.ir-palette__group + .ir-palette__group {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--border);
+}
+
+.ir-palette__item,
+.ir-palette__toggle {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.ir-palette__toggle {
+  height: 20px;
+}
+
+.ir-palette__item:enabled:hover,
+.ir-palette__toggle:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.ir-palette__item:disabled {
+  opacity: 0.5;
+}
+
+/* Excalidraw's menu button and style panel start to the right of the dock. */
+.ir-board__canvas-inner:has(.ir-palette) .excalidraw:not(.excalidraw--mobile) .App-menu_top > :first-child {
+  margin-left: 46px;
+}
+
+/* In its narrow layout Excalidraw puts the tool bar across the top. */
+.ir-board__canvas-inner:has(.excalidraw--mobile) .ir-palette {
+  top: 68px;
+  max-height: calc(100% - 136px);
+}
+
+/* On a short or narrow screen the dock takes two columns, so it needs no scrolling of its own. */
+@media (max-width: 767px), (max-height: 640px) {
+  .ir-palette__group {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+}
+
+@media (max-width: 767px) {
+  .ir-palette__group {
+    grid-template-columns: repeat(3, auto);
+  }
+
+  .ir-palette__item {
+    width: 40px;
+    height: 40px;
+  }
 }

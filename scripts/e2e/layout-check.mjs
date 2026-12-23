@@ -258,6 +258,8 @@ try {
     { name: "room-lld", url: (theme) => `/?fixture=room-lld&theme=${theme}` },
     { name: "debrief-hld", url: (theme) => `/?fixture=debrief-hld&theme=${theme}` },
     { name: "debrief-hld (coach full screen)", url: (theme) => `/?fixture=debrief-hld&focus=coach&theme=${theme}` },
+    { name: "debrief-hld (coach tab)", url: (theme) => `/?fixture=debrief-hld&side=coach&theme=${theme}` },
+    { name: "debrief-lld", url: (theme) => `/?fixture=debrief-lld&theme=${theme}` },
     // The session is live state on the server, so its loads run one after another on one page.
     { name: "real fake-model round", url: (theme) => `/session/${realSessionRes}?theme=${theme}`, serial: true },
     { name: "usage", url: (theme) => `/usage?theme=${theme}` },
@@ -361,7 +363,7 @@ try {
       const at = `@ ${vp.width}x${vp.height}`;
       await open(`${BASE}/?fixture=progress&theme=dark`);
       await sleep(350);
-      for (const label of ["This week", "Skills", "DSA", "History"]) {
+      for (const label of ["This week", "Skills", "History"]) {
         await page.evaluate((l) => [...document.querySelectorAll(".progress-subnav a")].find((a) => a.textContent === l)?.click(), label);
         await sleep(1200);
         await checkFrame(`progress sub-nav "${label}" ${at}`);
@@ -473,6 +475,69 @@ try {
       );
       if (cut.length > 0) fail(`debrief @ ${width}px: skill names are cut: ${cut.join(", ")}`);
       else out.log(`PASS: debrief @ ${width}px: skill names are whole`);
+    }
+
+    // The result, the card, the gaps and every step row of an interview debrief fit one laptop screen.
+    await page.setViewport({ width: 1280, height: 930 });
+    await open(`${BASE}/?fixture=debrief-hld&theme=dark`);
+    await sleep(800);
+    const below = await page.evaluate(() => {
+      const bottom = document.querySelector("main").getBoundingClientRect().bottom;
+      const parts = [...document.querySelectorAll("#verdict, #gaps li, #steps li, main .wash")];
+      return { count: parts.length, cut: parts.filter((el) => el.getBoundingClientRect().bottom > bottom + 1).map((el) => el.id || el.textContent?.slice(0, 40)) };
+    });
+    if (below.count < 9 || below.cut.length > 0) fail(`debrief @ 1280x930: ${below.count} parts, below the fold: ${below.cut.join(", ")}`);
+    else out.log("PASS: debrief @ 1280x930: result, card, gaps and steps show without scrolling");
+
+    // The chat stays mounted behind the scores, so a switch there and back keeps the draft and the place in the chat.
+    const press = (id) => page.evaluate((i) => document.getElementById(i).click(), id);
+    const chatState = () =>
+      page.evaluate(() => ({ draft: document.querySelector('section[aria-label="Coach"] textarea').value, top: document.querySelector('[role="log"]').scrollTop }));
+    await press("side-coach-tab");
+    await sleep(350);
+    await page.type('section[aria-label="Coach"] textarea', "half a thought");
+    await page.evaluate(() => {
+      const log = document.querySelector('[role="log"]');
+      log.dispatchEvent(new WheelEvent("wheel", { deltaY: -200, bubbles: true }));
+      log.scrollTop = 40;
+    });
+    await sleep(200);
+    const before = await chatState();
+    await press("side-scores-tab");
+    await sleep(350);
+    await press("side-coach-tab");
+    await sleep(350);
+    const after = await chatState();
+    if (before.top === 0 || after.draft !== before.draft || after.top !== before.top)
+      fail(`debrief: Scores and back changed the chat from ${JSON.stringify(before)} to ${JSON.stringify(after)}`);
+    else out.log("PASS: debrief: the chat keeps its draft and place across the tabs");
+
+    // Every row, opened, stays inside its column. A wide table scrolls inside its own box.
+    for (const fixture of ["debrief-hld", "debrief-lld"]) {
+      for (const width of [390, 768, 1024, 1280]) {
+        await page.setViewport({ width, height: 900 });
+        await open(`${BASE}/?fixture=${fixture}&theme=dark`);
+        await sleep(500);
+        const outside = await page.evaluate(async () => {
+          const rows = [...document.querySelectorAll('main button[aria-expanded="false"], [aria-label="Scores by dimension"] button[aria-expanded="false"]')].filter(
+            (el) => !el.hasAttribute("aria-haspopup"),
+          );
+          for (const row of rows) row.click();
+          await new Promise((r) => setTimeout(r, 400));
+          const bad = [];
+          for (const column of [document.querySelector("main"), document.querySelector('[aria-label="Scores by dimension"]')]) {
+            const edge = column.getBoundingClientRect().right;
+            for (const el of column.querySelectorAll("*")) {
+              if (el.closest(".overflow-x-auto, .sr-only, .step-thumb")) continue;
+              const r = el.getBoundingClientRect();
+              if (r.width > 0 && r.right > edge + 1) bad.push(`<${el.tagName} class="${el.getAttribute("class")}">`);
+            }
+          }
+          return { rows: rows.length, bad: bad.slice(0, 3) };
+        });
+        if (outside.rows < 5 || outside.bad.length > 0) fail(`${fixture} @ ${width}px: ${outside.rows} rows opened, outside the column: ${outside.bad.join(", ")}`);
+        else out.log(`PASS: ${fixture} @ ${width}px: ${outside.rows} opened rows stay inside the column`);
+      }
     }
     return out;
   };

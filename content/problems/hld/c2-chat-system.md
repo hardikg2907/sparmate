@@ -4,10 +4,10 @@ track: hld
 title: Chat/Messaging System (WhatsApp)
 difficulty: medium
 tags: [real-time, websockets, ordering, at-least-once, fan-out, partitioning]
+order: 4
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Chat/Messaging System (WhatsApp)"
-notesFile: notes/c2-chat-system.md
 sources:
   - title: "Hello Interview: Design WhatsApp"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/whatsapp"

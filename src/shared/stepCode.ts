@@ -1,19 +1,11 @@
-import type { Track } from "./phases";
+import { phasesFor, type Track } from "./phases";
 
 /** Enough for any real step; typing that leaves thousands of lines behind must not grow session.json without end. */
 export const MAX_STEP_LINES = 5_000;
 
-// These steps write requirements, nouns and states as notes in the file before any program exists, so a step's
-// evidence is only what he wrote while it was on the rail; the build steps after them read the whole program.
-const LLD_DESIGN_STEPS: ReadonlySet<string> = new Set(["clarify", "entities", "behaviour"]);
-const LLD_BUILD_STEPS: ReadonlySet<string> = new Set(["skeleton", "thin_slice", "fill_out", "extend"]);
-
 /** Which code a step's checklist reads: the lines written during the step, the whole file, or none. */
 export function codeScopeFor(track: Track, phase: string): "step" | "file" | null {
-  if (track !== "lld") return null;
-  if (LLD_DESIGN_STEPS.has(phase)) return "step";
-  if (LLD_BUILD_STEPS.has(phase)) return "file";
-  return null;
+  return phasesFor(track).find((p) => p.id === phase)?.codeScope ?? null;
 }
 
 export function fileLines(content: string): string[] {

@@ -87,7 +87,8 @@ function clip(text: string, max: number): string {
  * that is really in the step's chat, the frame text, the step's code or his written answer; a claim that cannot be found counts as not
  * covered, and the time shown next to a chat claim comes from the matched line, never from the model. Given the
  * previous check, coverage only rises: what he said cannot be unsaid, and a routine check that misses a point it saw
- * before must not take it away. Given none, the result stands alone, which is how a re-read clears a wrong tick.
+ * before must not take it away. A point that is still partial takes the newer reading, because what it lacks shrinks as
+ * he says more. Given none, the result stands alone, which is how a re-read clears a wrong tick.
  */
 export function mergeCheck(previous: StepCheck | undefined, output: CheckerOutput, evidence: CheckerEvidence, at: number): StepCheck {
   const known = new Set(evidence.items.map((i) => i.id));
@@ -97,7 +98,7 @@ export function mergeCheck(previous: StepCheck | undefined, output: CheckerOutpu
     const verified = verify(claim, evidence);
     if (!verified) continue;
     const before = items[claim.id];
-    if (before && RANK[before.state] >= RANK[claim.state]) continue;
+    if (before && (before.state === "covered" || RANK[before.state] > RANK[claim.state])) continue;
     items[claim.id] = {
       state: claim.state,
       source: verified.source,
@@ -130,29 +131,6 @@ function verify(claim: CheckerOutput["items"][number], e: CheckerEvidence): { so
     default:
       return null;
   }
-}
-
-/** The checklist with what he covered and where, in step order, for the scribe. A step with no finished check reads "not checked", never "missing". */
-export function stepChecklistText(
-  phases: readonly { id: string; label: string }[],
-  checklist: Readonly<Record<string, readonly ChecklistItem[]>>,
-  checks: Readonly<Record<string, StepCheck>>,
-): string {
-  return phases
-    .flatMap((p) => {
-      const check = checks[p.id];
-      const items = checklist[p.id] ?? [];
-      if (!check || items.length === 0) return [];
-      if (check.status !== "done" || check.checkedAt === null) return [`[${p.label}]\n- not checked`];
-      const rows = items.map((i) => {
-        const got = check.items[i.id];
-        if (!got) return `- missing: ${i.label}`;
-        const where = got.source === "chat" ? `said "${got.quote}"` : whereText(got);
-        return `- ${got.state}: ${i.label} (${where}${got.detail ? `; lacks ${got.detail}` : ""})`;
-      });
-      return [[`[${p.label}]`, ...rows].join("\n")];
-    })
-    .join("\n\n");
 }
 
 function whereText(item: StepCheckItem): string {

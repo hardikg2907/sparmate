@@ -3,25 +3,25 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
 const KEY = "sparmate-chat-width";
 const MIN = 300;
 const MAX = 640;
-const DEFAULT = 380;
+const DEFAULT = 360;
 const STEP = 24;
 
 function clamp(value: number): number {
   return Math.min(MAX, Math.max(MIN, Math.round(value)));
 }
 
-function readStored(): number {
+function readStored(fallback: number): number {
   try {
     const value = Number(localStorage.getItem(KEY));
-    return Number.isFinite(value) && value > 0 ? clamp(value) : DEFAULT;
+    return Number.isFinite(value) && value > 0 ? clamp(value) : fallback;
   } catch {
-    return DEFAULT;
+    return fallback;
   }
 }
 
 /** Width of the right-hand chat column, kept per browser so the choice survives a reload. */
-export function useChatWidth(): [number, (value: number) => void] {
-  const [width, setWidth] = useState(readStored);
+export function useChatWidth(fallback = DEFAULT): [number, (value: number) => void] {
+  const [width, setWidth] = useState(() => readStored(fallback));
   const set = useCallback((value: number) => {
     const next = clamp(value);
     setWidth(next);

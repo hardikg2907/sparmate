@@ -7,7 +7,7 @@ function subscribe(listener: () => void): () => void {
   return () => observer.disconnect();
 }
 
-/** The theme on <html>, which the settings change live, so portaled layers follow without a prop. */
+/** The theme on <html>, which the menu changes live, so portaled layers follow without a prop. */
 export function useDocumentTheme(): Theme {
   return useSyncExternalStore(
     subscribe,

@@ -1,5 +1,6 @@
 import { appendFile, readFile } from "node:fs/promises";
 import type { Mode, Track } from "../../shared/phases";
+import { isTrack } from "../../shared/roundTypes";
 import type { Logger } from "./log";
 import type { ProblemCatalog } from "./problems";
 import { DEAREST_MODEL, estimateCostUsd } from "./usage-capture";
@@ -237,7 +238,7 @@ export function parseUsageRecord(line: string): UsageRecord | null {
 
   const sessionId = typeof raw.sessionId === "string" && raw.sessionId ? raw.sessionId : null;
   const problemId = typeof raw.problemId === "string" && raw.problemId ? raw.problemId : null;
-  const track = raw.track === "hld" || raw.track === "lld" ? raw.track : null;
+  const track = isTrack(raw.track) ? raw.track : null;
   const mode = raw.mode === "interview" || raw.mode === "guided" ? raw.mode : null;
 
   const drillAttemptId = typeof raw.drillAttemptId === "string" && DRILL_ATTEMPT_ID.test(raw.drillAttemptId) ? raw.drillAttemptId : null;

@@ -46,11 +46,10 @@ function session(overrides: Partial<Session> = {}): Session {
     pins: [],
     focus: null,
     gapProgress: {},
-    studyNotes: null,
     code: null,
     sdk: { interviewerSessionId: null, coachSessionId: null },
     scorecard: null,
-    models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5" },
+    models: { interviewer: "claude-opus-5-6", judge: "claude-opus-5-6" },
     ...overrides,
   };
 }
@@ -94,6 +93,35 @@ describe("pause reason on load", () => {
     expect((await loadSaved({ status: "paused", pauseReason: "away" }))?.pauseReason).toBe("away");
     expect((await loadSaved({ status: "paused", pauseReason: "nonsense" }))?.pauseReason).toBe("restart");
     expect((await loadSaved({ status: "debriefed", pauseReason: "user" }))?.pauseReason).toBeNull();
+  });
+
+  it("loads a session saved with replaced models under their successors", async () => {
+    const loaded = await loadSaved({ models: { interviewer: "claude-sonnet-5-5", judge: "claude-opus-5-5" } });
+    expect(loaded?.models).toEqual({ interviewer: "claude-sonnet-5-6", judge: "claude-opus-5-6" });
+  });
+
+  it("puts where the problem stands in the history row of a scored round", async () => {
+    const rawCard = {
+      verdict: { sde2: "hire", senior: "hire", confidence: "high", summary: "Good." },
+      dimensions: [],
+      steps: [],
+      strengths: [],
+      gaps: [],
+      timeline: [],
+      trackerMark: "[~]",
+      trackerMarkReason: "r",
+    };
+    await loadSaved({ status: "debriefed", scorecard: rawCard as never });
+    expect(store.history()[0]?.progress).toBe("partly");
+    await loadSaved({ status: "debriefed", scorecard: { ...rawCard, trackerMark: "[x]" } as never });
+    expect(store.history()[0]?.progress).toBe("done");
+  });
+
+  it("loads a round saved with study notes", async () => {
+    const studyNotes = { proposalId: "p1", status: "applied", appliedCount: 2, savedAt: "2026-10-30T10:00:00.000Z" };
+    const loaded = await loadSaved({ status: "debriefed", studyNotes } as never);
+    expect(loaded?.id).toBe(ID);
+    expect(store.history()[0]).toMatchObject({ id: ID, status: "debriefed" });
   });
 
   it("loads an old scorecard without steps with an empty steps array", async () => {
@@ -161,7 +189,6 @@ describe("remove", () => {
   it("deletes the whole folder and the history entry", async () => {
     await store.create(session());
     await store.writeBoard(ID, { version: 1, elements: [] });
-    await store.saveProposal(ID, { id: "p1" } as never);
     expect(store.history().map((h) => h.id)).toEqual([ID]);
 
     expect(await store.remove(ID)).toBe(true);
@@ -178,12 +205,11 @@ describe("remove", () => {
     expect(JSON.parse(await readFile(join(dir, OTHER, "session.json"), "utf8")).id).toBe(OTHER);
   });
 
-  it("ignores a save, a board write or a proposal that arrives after the removal", async () => {
+  it("ignores a save or a board write that arrives after the removal", async () => {
     await store.create(session());
     await store.remove(ID);
     await store.save(session());
     await store.writeBoard(ID, { version: 2, elements: [] });
-    await store.saveProposal(ID, { id: "p2" } as never);
     expect(await exists(join(dir, ID))).toBe(false);
     expect(store.history()).toEqual([]);
   });
@@ -217,15 +243,14 @@ describe("remove", () => {
 });
 
 describe("fields added later", () => {
-  it("loads a session saved without step answers, a focus or a notes record", async () => {
-    const { stepNotes: _a, stepNotesVersion: _b, stepSummaries: _e, focus: _c, studyNotes: _d, ...old } = session();
+  it("loads a session saved without step answers or a focus", async () => {
+    const { stepNotes: _a, stepNotesVersion: _b, stepSummaries: _e, focus: _c, ...old } = session();
     await mkdir(join(dir, ID), { recursive: true });
     await writeFile(join(dir, ID, "session.json"), JSON.stringify(old));
     const loaded = await store.load(ID);
     expect(loaded?.stepNotes).toEqual({});
     expect(loaded?.stepNotesVersion).toBe(0);
     expect(loaded?.focus).toBeNull();
-    expect(loaded?.studyNotes).toBeNull();
     expect(loaded?.stepSummaries).toEqual({});
   });
 
@@ -243,6 +268,26 @@ describe("fields added later", () => {
   it("puts a guided round's readiness call in its history summary", () => {
     const card = { verdict: { sde2: "no_hire" }, readiness: { call: "not_yet", reasons: ["API was assisted."] } } as unknown as Session["scorecard"];
     expect(summarize(session({ mode: "guided", status: "debriefed", scorecard: card })).readiness).toBe("not_yet");
+  });
+
+  it("corrects a gap round that an older version held to every step", async () => {
+    const focus = { title: "Scale first", goodLooksLike: "x", source: { sessionId: ID, gapTitle: "Scale first", step: "requirements" } };
+    const card = { verdict: { sde2: "no_hire" }, readiness: { call: "not_yet", reasons: ["These steps did not pass: API."] } } as unknown as Session["scorecard"];
+    const old = session({ mode: "guided", status: "debriefed", scorecard: card, focus, stepVerdicts: { requirements: { verdict: "pass", at: 1 } } });
+    await mkdir(join(dir, ID), { recursive: true });
+    await writeFile(join(dir, ID, "session.json"), JSON.stringify(old));
+    expect((await store.load(ID))?.scorecard?.readiness).toEqual({ call: "ready", reasons: [] });
+  });
+
+  it("says which step an open round is on, and nothing once it is over", () => {
+    const history = [
+      { phase: "requirements", at: 0, by: "candidate" as const },
+      { phase: "api", at: 1, by: "candidate" as const },
+      { phase: "requirements", at: 2, by: "candidate" as const },
+    ];
+    const open = session({ status: "paused", phase: "requirements", phaseHistory: history });
+    expect(summarize(open).at).toEqual({ step: "requirements", visited: ["requirements", "api"] });
+    expect(summarize({ ...open, status: "debriefed" }).at).toBeUndefined();
   });
 
   it("leaves the scores out of an unscored round and carries its clock", () => {
@@ -291,7 +336,7 @@ describe("fields added later", () => {
     expect(item.phaseTiming?.map((r) => r.actualMinutes)).toEqual([8, 6, 5, 20, 0]);
   });
 
-  it("hands the coach, the scribe and the debrief one scorecard, with the saved timing set against today's plan", () => {
+  it("hands the coach and the debrief one scorecard, with the saved timing set against today's plan", () => {
     const card = {
       verdict: { sde2: "hire" },
       summary: "kept as saved",
@@ -386,11 +431,9 @@ describe("fields added later", () => {
         startedAt: start.toISOString(),
         pausedMs: 60_000,
         pauseStartedAt: new Date(start.getTime() + 11 * 60_000).toISOString(),
-        studyNotes: { proposalId: "p1", status: "applied", appliedCount: 2, savedAt: start.toISOString() },
       }),
     );
     const [item] = store.history();
     expect(item?.pause).toEqual({ reason: "away", pausedAt: new Date(start.getTime() + 11 * 60_000).toISOString(), timeLeftMs: 35 * 60_000 });
-    expect(item?.notesSaved).toBe(true);
   });
 });

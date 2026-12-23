@@ -6,7 +6,6 @@ import {
   type AttemptView,
   type DrillAttemptRow,
   type DrillDetail,
-  type DrillOutcome,
   type DrillScoreView,
   type RecentAttemptRow,
 } from "../../shared/drills";
@@ -15,20 +14,17 @@ import { Markdown } from "../components/Markdown";
 import { PageHeader, PageShell } from "../components/PageShell";
 import { ArrowLeftIcon, ChevronRightIcon, WarnIcon } from "../components/icons";
 import { InfoTip } from "../components/study";
-import { Alert, Badge, Button, Card, Skeleton, cn } from "../components/ui";
+import { Alert, Button, SectionTitle, Skeleton, cn } from "../components/ui";
 import { earlyNote } from "../lib/drillStart";
 import { formatDateTime } from "../lib/format";
-import { scoreFill } from "../lib/scoreTone";
 import { useHistorySource, useLoaded } from "../lib/useDrillHistory";
 import { Link, drillDetailPath, drillPath } from "../router";
 import type { PageContext } from "./context";
-import { CriteriaList, Lines, Thread } from "./DrillPage";
+import { CriteriaList, Lines, OutcomeWord, Thread } from "./DrillPage";
 import { ChangedTag, HOW_A_GAP_CLOSES, Pips, dueText, overdueSince } from "./Gym";
 
 const NO_DETAIL = "No detail was saved for this attempt.";
 const RECENT_ATTEMPTS = 20;
-
-const OUTCOME_TONE: Record<DrillOutcome, "good" | "warn" | "bad"> = { ready: "good", getting_there: "warn", needs_work: "bad" };
 
 /** "45 s" or "2 min 05 s". */
 export function formatSeconds(seconds: number): string {
@@ -41,75 +37,53 @@ export function formatCost(value: number): string {
   return `$${value < 0.01 ? value.toFixed(4) : value.toFixed(3)}`;
 }
 
-function ScoreStrip({ scores }: { scores: readonly DrillScoreView[] }) {
-  if (scores.length === 0) return <span className="text-meta text-faint">No scores</span>;
-  return (
-    <span role="img" aria-label={`Scores: ${scores.map((s) => `${s.label} ${s.score} of 4`).join(", ")}`} className="inline-flex h-4 items-end gap-0.5">
-      {scores.map((s) => (
-        <b key={s.id} className={cn("w-1.5 rounded-sm", scoreFill(s.score))} style={{ height: `${s.score * 4}px` }} />
-      ))}
-    </span>
-  );
-}
+const meanScore = (scores: readonly DrillScoreView[]) => (scores.reduce((sum, k) => sum + k.score, 0) / scores.length).toFixed(1);
+const scoreList = (scores: readonly DrillScoreView[]) => scores.map((k) => `${k.label} ${k.score} of 4`).join(", ");
 
-function OutcomeMark({ row }: { row: DrillAttemptRow }) {
+function Section({ title, as: Heading = "h3", children }: { title: string; as?: "h3" | "h4"; children: ReactNode }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      <Badge tone={OUTCOME_TONE[row.outcome]}>{OUTCOME_LABEL[row.outcome]}</Badge>
-      {row.revised ? <span className="text-meta text-muted-foreground">after a revision</span> : null}
-    </span>
+    <section>
+      <Heading className="text-ui font-semibold text-muted-foreground">{title}</Heading>
+      {children}
+    </section>
   );
 }
 
 function GradeBlock({ grade, heading }: { grade: AttemptView["grades"][number]; heading: string | null }) {
+  const level = heading ? "h4" : "h3";
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {heading ? (
-        <h4 className="flex flex-wrap items-center gap-2 text-ui font-semibold">
+        <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-lead font-bold">
           {heading}
-          <Badge tone={OUTCOME_TONE[grade.outcome]}>{OUTCOME_LABEL[grade.outcome]}</Badge>
-        </h4>
+          <OutcomeWord outcome={grade.outcome} className="text-ui font-semibold" />
+        </h3>
       ) : null}
-      <Section title="How each part scored">
+      <Section title="What to improve" as={level}>
+        <Lines lines={grade.improve} />
+      </Section>
+      <Section title="What went well" as={level}>
+        {grade.wentWell.length > 0 ? <Lines lines={grade.wentWell} /> : <p className="mt-2 text-body text-muted-foreground">Nothing stood out.</p>}
+      </Section>
+      <Section title="How each part scored" as={level}>
         <CriteriaList scores={grade.scores} />
       </Section>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Section title="What went well">
-          {grade.wentWell.length > 0 ? <Lines lines={grade.wentWell} /> : <p className="mt-3 text-body text-muted-foreground">Nothing stood out.</p>}
-        </Section>
-        <Section title="What to improve">
-          <Lines lines={grade.improve} />
-        </Section>
-      </div>
-      <Section title="Your line">
-        <blockquote className="mt-3 rounded-lg border border-border bg-sunken px-4 py-3 text-body">{grade.yourLine || "You left the answer empty."}</blockquote>
+      <Section title="Your line" as={level}>
+        <blockquote className="mt-2 rounded-lg bg-muted px-3.5 py-2.5 text-body">{grade.yourLine || "You left the answer empty."}</blockquote>
       </Section>
-      {grade.strong ? (
-        <Section title="What a strong answer says">
-          <p className="mt-3 text-body">{grade.strong}</p>
-        </Section>
-      ) : grade.noStrong ? (
-        <Section title="What a strong answer says">
-          <p className="mt-3 text-body text-muted-foreground">No line was saved for this attempt.</p>
+      {grade.strong || grade.noStrong ? (
+        <Section title="What a strong answer says" as={level}>
+          <p className={cn("mt-2 text-body", !grade.strong && "text-muted-foreground")}>{grade.strong || "No line was saved for this attempt."}</p>
         </Section>
       ) : null}
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h3 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
 function AttemptBodyView({ view }: { view: AttemptView }) {
   const conversation = view.turns.length > 0;
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Section title="Your task">
         <p className="mt-2 text-body font-semibold">{view.task}</p>
       </Section>
@@ -118,6 +92,9 @@ function AttemptBodyView({ view }: { view: AttemptView }) {
           <Markdown text={view.changed} className="mt-2 text-body" />
         </Section>
       ) : null}
+      {view.grades.map((grade, i) => (
+        <GradeBlock key={i} grade={grade} heading={view.grades.length > 1 ? (i === 0 ? "First try" : "After the revision") : null} />
+      ))}
       {conversation ? (
         <Section title="The conversation">
           <div className="mt-3">
@@ -127,15 +104,10 @@ function AttemptBodyView({ view }: { view: AttemptView }) {
       ) : (
         view.answers.map((text, i) => (
           <Section key={i} title={view.answers.length > 1 ? (i === 0 ? "Your first try" : "Your revision") : "Your answer"}>
-            <p className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-sunken px-4 py-3 font-mono text-ui leading-relaxed">
-              {text}
-            </p>
+            <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-muted px-3.5 py-2.5 font-mono text-ui leading-relaxed">{text}</p>
           </Section>
         ))
       )}
-      {view.grades.map((grade, i) => (
-        <GradeBlock key={i} grade={grade} heading={view.grades.length > 1 ? (i === 0 ? "First try" : "After the revision") : null} />
-      ))}
     </div>
   );
 }
@@ -172,6 +144,7 @@ function isRecent(row: DrillAttemptRow | RecentAttemptRow): row is RecentAttempt
 function AttemptItem({ row, showKind }: { row: DrillAttemptRow | RecentAttemptRow; showKind: boolean }) {
   const [open, setOpen] = useState(false);
   const panel = `attempt-${row.id}`;
+  const drill = showKind && isRecent(row) ? row.title : null;
   return (
     <li>
       <button
@@ -179,46 +152,38 @@ function AttemptItem({ row, showKind }: { row: DrillAttemptRow | RecentAttemptRo
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => setOpen((v) => !v)}
-        className="-mx-3 flex w-[calc(100%+1.5rem)] items-start gap-3 rounded-lg px-3 py-3.5 text-left transition-colors hover:bg-accent/50"
+        className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-start gap-3 rounded-md px-2 py-2.5 text-left text-ui transition-colors hover:bg-muted"
       >
-        <ChevronRightIcon size={16} className={cn("mt-1 shrink-0 text-faint transition-transform", open && "rotate-90")} />
-        <span className="min-w-0 flex-1 space-y-1.5">
-          <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <span className="text-ui text-muted-foreground">
-              {formatDateTime(row.at)}
-              {showKind && isRecent(row) ? (
-                <span className="ml-2 inline-flex items-center gap-1.5 font-semibold text-foreground">
-                  <DrillIcon drill={row.drill} size={14} className="text-primary-text" />
-                  {row.title}
-                </span>
-              ) : null}
-            </span>
-            <OutcomeMark row={row} />
-          </span>
-          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-body font-semibold">
-            <span className="min-w-0 break-words">{row.problemTitle}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+          <span className="whitespace-nowrap text-muted-foreground max-sm:order-2 sm:w-[7.5rem] sm:shrink-0">{formatDateTime(row.at)}</span>
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1 max-sm:order-1">
+            <span className="min-w-0 break-words font-medium">{drill ?? row.problemTitle}</span>
+            {drill ? <span className="min-w-0 break-words text-muted-foreground">{row.problemTitle}</span> : null}
             <ChangedTag row={row} />
           </span>
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-muted-foreground">
-            {row.scores.length === 0 && row.seconds === null && row.costUsd === null ? (
-              <span className="text-faint">No scores, time or cost recorded</span>
-            ) : (
-              <>
-                <ScoreStrip scores={row.scores} />
-                {row.seconds === null ? null : <span>{formatSeconds(row.seconds)}</span>}
-                {row.costUsd === null ? null : <span>{formatCost(row.costUsd)}</span>}
-              </>
-            )}
+          <span className="flex flex-wrap items-baseline gap-x-3 max-sm:order-3 sm:justify-end">
+            {row.revised ? <span className="text-meta text-muted-foreground max-sm:order-2">after a revision</span> : null}
+            <OutcomeWord outcome={row.outcome} className="font-medium" />
+            <span className="tabular-nums text-muted-foreground sm:w-8 sm:text-right">
+              {row.scores.length > 0 ? (
+                <>
+                  <span aria-hidden="true">{meanScore(row.scores)}</span>
+                  <span className="sr-only">Scores: {scoreList(row.scores)}</span>
+                </>
+              ) : null}
+            </span>
           </span>
         </span>
+        <ChevronRightIcon size={16} className={cn("mt-0.5 shrink-0 text-faint transition-transform", open && "rotate-90")} />
       </button>
-      <div id={panel} hidden={!open} className="pb-5 pl-7 pr-1">
+      <div id={panel} hidden={!open} className="pb-8 pt-3">
         {open ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
+            <p className="text-ui text-muted-foreground">{spent(row)}</p>
             {row.legacy ? <p className="text-ui text-muted-foreground">{NO_DETAIL}</p> : <AttemptBody attemptId={row.id} />}
             {isRecent(row) && row.drillId ? (
               <p>
-                <Link href={drillDetailPath(row.drillId)} className="text-ui font-semibold text-primary-text underline-offset-4 hover:underline">
+                <Link href={drillDetailPath(row.drillId)} className="inline-block py-2.5 text-ui font-semibold text-primary-text underline-offset-4 hover:underline">
                   See the history of this drill
                 </Link>
               </p>
@@ -228,6 +193,11 @@ function AttemptItem({ row, showKind }: { row: DrillAttemptRow | RecentAttemptRo
       </div>
     </li>
   );
+}
+
+function spent(row: DrillAttemptRow): string {
+  const parts = [row.seconds === null ? null : `Time ${formatSeconds(row.seconds)}`, row.costUsd === null ? null : `cost ${formatCost(row.costUsd)}`].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : "No time or cost recorded";
 }
 
 /** Attempts as rows that open in place. A recent list passes `showKind`, because its rows mix drill kinds. */
@@ -246,30 +216,24 @@ export function RecentAttempts() {
   const source = useHistorySource();
   const loaded = useLoaded(() => source.attempts(RECENT_ATTEMPTS), "recent", "The recent attempts could not be loaded.");
   return (
-    <Card variant="raised" className="p-5 sm:p-6" aria-labelledby="recent-attempts">
-      <h2 id="recent-attempts" className="text-lead font-bold">
-        Recent attempts
-      </h2>
+    <section aria-labelledby="recent-attempts">
+      <SectionTitle id="recent-attempts">Recent attempts</SectionTitle>
       {loaded.error !== null ? (
-        <div className="mt-3">
-          <Alert tone="bad" role="alert" icon={<WarnIcon size={16} />} title="The recent attempts could not be loaded" actions={<Button onClick={loaded.reload}>Try again</Button>}>
-            {loaded.error}
-          </Alert>
-        </div>
+        <Alert tone="bad" role="alert" icon={<WarnIcon size={16} />} title="The recent attempts could not be loaded" actions={<Button onClick={loaded.reload}>Try again</Button>}>
+          {loaded.error}
+        </Alert>
       ) : !loaded.data ? (
-        <div role="status" className="mt-4 space-y-3">
+        <div role="status" className="space-y-2">
           <span className="sr-only">Loading recent attempts…</span>
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
         </div>
       ) : loaded.data.length === 0 ? (
-        <p className="mt-3 text-ui text-muted-foreground">No drill has been graded yet. Each attempt you finish is listed here.</p>
+        <p className="text-ui text-muted-foreground">No drill has been graded yet. Each attempt you finish is listed here.</p>
       ) : (
-        <div className="mt-2">
-          <AttemptList rows={loaded.data} showKind label="Recent drill attempts" />
-        </div>
+        <AttemptList rows={loaded.data} showKind label="Recent drill attempts" />
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -283,12 +247,12 @@ export function DrillDetailPage({ ctx, drillId }: { ctx: PageContext; drillId: s
   const detail = loaded.data;
   return (
     <PageShell testMode={ctx.testMode}>
-      <div className="reveal-children space-y-6">
+      <div className="reveal-children mx-auto max-w-[800px] space-y-10">
         <div>
-          <Button asChild variant="ghost" size="sm" className="-ml-2.5">
+          <Button asChild variant="ghost" size="sm" className="-mb-6 -ml-3 max-sm:h-10">
             <Link href="/practice/drills">
               <ArrowLeftIcon size={14} />
-              Practice › Drills
+              Drills
             </Link>
           </Button>
         </div>
@@ -305,8 +269,8 @@ export function DrillDetailPage({ ctx, drillId }: { ctx: PageContext; drillId: s
         ) : !detail ? (
           <div role="status" className="space-y-6">
             <span className="sr-only">Loading the drill…</span>
-            <Skeleton className="h-40 rounded-xl" />
-            <Skeleton className="h-64 rounded-xl" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-40" />
           </div>
         ) : (
           <DrillDetailBody detail={detail} />
@@ -320,16 +284,16 @@ function DrillDetailBody({ detail }: { detail: DrillDetail }) {
   const { item, attempts, today } = detail;
   const open = item.status === "open";
   const used = [...new Set(attempts.map((a) => a.problemTitle))];
+  const elsewhere = open && item.originProblemTitle !== item.problemTitle;
   return (
     <>
       <PageHeader
         kicker={
-          <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="inline-flex items-center gap-1.5">
-              <DrillIcon drill={item.drill} size={16} className="text-primary-text" />
-              {DRILL_INFO[item.drill].title}
+          <span className="inline-flex items-center gap-1.5">
+            <DrillIcon drill={item.drill} size={16} />
+            <span>
+              {DRILL_INFO[item.drill].title}, <span className={cn(!open && "font-semibold text-success")}>{open ? "open" : "closed"}</span>
             </span>
-            <Badge tone={open ? "accent" : "good"}>{open ? "Open" : "Closed"}</Badge>
           </span>
         }
         title={item.gapTitle}
@@ -344,14 +308,14 @@ function DrillDetailBody({ detail }: { detail: DrillDetail }) {
           ) : null
         }
       />
-      <Card variant="raised" className="p-5 sm:p-6">
-        <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Where this drill stands" className="space-y-5">
+        <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           <div>
             <dt className="flex items-center gap-1 text-meta text-muted-foreground">
               Interview-ready results
               <InfoTip label="How a gap closes">{HOW_A_GAP_CLOSES}</InfoTip>
             </dt>
-            <dd className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-lead font-semibold">
+            <dd className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-body font-semibold">
               <span className="whitespace-nowrap">
                 {item.passes} of {READY_TO_CLOSE}
               </span>
@@ -360,7 +324,7 @@ function DrillDetailBody({ detail }: { detail: DrillDetail }) {
           </div>
           <div>
             <dt className="text-meta text-muted-foreground">{open ? "Comes back" : "Status"}</dt>
-            <dd className="mt-1 text-lead font-semibold">
+            <dd className="mt-1 text-body font-semibold">
               {open ? (
                 <>
                   {dueText(item, today)}
@@ -383,23 +347,45 @@ function DrillDetailBody({ detail }: { detail: DrillDetail }) {
             <dd className="mt-1 text-body">{used.length > 0 ? used.join(", ") : "None yet"}</dd>
           </div>
         </dl>
-        {item.proofs.length > 0 ? <p className="mt-5 border-t border-border pt-4 text-ui text-muted-foreground">Interview-ready on: {item.proofs.join(", ")}.</p> : null}
-        {item.originProblemTitle !== item.problemTitle && open ? (
-          <p className="mt-2 text-ui text-muted-foreground">The gap came from your round on {item.originProblemTitle}.</p>
-        ) : null}
-      </Card>
-      <Card variant="raised" className="p-5 sm:p-6" aria-labelledby="attempts-title">
-        <h2 id="attempts-title" className="text-lead font-bold">
-          Attempts
-        </h2>
-        {attempts.length === 0 ? (
-          <p className="mt-3 text-ui text-muted-foreground">No attempt has counted for this drill yet. The first one appears here after you grade it.</p>
-        ) : (
-          <div className="mt-2">
-            <AttemptList rows={attempts} label="Attempts for this drill" />
+        {item.proofs.length > 0 || elsewhere ? (
+          <div className="space-y-1 text-ui text-muted-foreground">
+            {item.proofs.length > 0 ? <p>Interview-ready on: {item.proofs.join(", ")}.</p> : null}
+            {elsewhere ? <p>The gap came from your round on {item.originProblemTitle}.</p> : null}
           </div>
+        ) : null}
+      </section>
+      <section aria-labelledby="attempts-title">
+        <SectionTitle id="attempts-title" aside={attempts.length > 1 ? <Trend attempts={attempts} /> : null}>
+          Attempts
+        </SectionTitle>
+        {attempts.length === 0 ? (
+          <p className="text-ui text-muted-foreground">No attempt has counted for this drill yet. The first one appears here after you grade it.</p>
+        ) : (
+          <AttemptList rows={attempts} label="Attempts for this drill" />
         )}
-      </Card>
+      </section>
     </>
+  );
+}
+
+const TREND_TONE = { ready: "text-success", getting_there: "text-warning", needs_work: "text-destructive" } as const;
+
+/** The scores in a row, oldest first, each in the colour of its outcome. */
+function Trend({ attempts }: { attempts: readonly DrillAttemptRow[] }) {
+  return (
+    <ol aria-label="Trend, oldest first" className="flex flex-wrap items-center gap-x-1.5 tabular-nums">
+      {attempts.toReversed().map((a, i) => (
+        <li key={a.id} className="flex items-center gap-1.5">
+          {i > 0 ? <span aria-hidden="true">→</span> : null}
+          <span aria-hidden="true" className={cn("font-medium", TREND_TONE[a.outcome])}>
+            {a.scores.length > 0 ? meanScore(a.scores) : "–"}
+          </span>
+          <span className="sr-only">
+            {OUTCOME_LABEL[a.outcome]}
+            {a.scores.length > 0 ? `, ${meanScore(a.scores)} of 4` : ""}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

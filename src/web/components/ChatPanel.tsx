@@ -4,7 +4,7 @@ import { useVoiceInput } from "../hooks/useVoiceInput";
 import { useVoiceOutput } from "../hooks/useVoiceOutput";
 import { CHAT_MAX_CHARS } from "../lib/contract";
 import { followAfterScroll, scrollsBack, showJumpToLatest, wheelReadsBack } from "../lib/chatScroll";
-import { formatClock } from "../lib/format";
+import { shortClock } from "./PlanTrack";
 import { isPanelActiveAndVisible } from "../lib/panelVisibility";
 import { useVoices, useVoiceSettings, type VoiceSettings } from "../lib/voiceSettings";
 import type { AgentState, ChatItem } from "../session/types";
@@ -12,10 +12,16 @@ import { ChatBlocks } from "./blocks/ChatBlocks";
 import { applyOptionChoice, applyPrefillToComposer, focusComposerInput, resolveOptionsState } from "./blocks/optionsState";
 import { ChevronDownIcon, ExpandIcon, MicIcon, MicOffIcon, SendIcon, ShrinkIcon, VolumeXIcon } from "./icons";
 import { Markdown } from "./Markdown";
-import { Button, Badge, Tooltip, cn } from "./ui";
+import { Button, Tooltip, cn } from "./ui";
 
 // Runs once when a message mounts. Streaming updates keep the same element, so they do not replay it.
-const ENTER = "animate-in fade-in-0 slide-in-from-bottom-1 duration-200";
+// `duration-*` would also start a transition of every property, and a hidden chat would stay painted until it ended.
+const ENTER = "animate-in fade-in-0 slide-in-from-bottom-1 animation-duration-200";
+
+// A question this short is set large; a long reply with lists or code would be hard to read at that size.
+const LARGE_MAX_CHARS = 280;
+
+const NO_NUDGES: ReadonlySet<string> = new Set();
 
 const SPEECH_NOTE_KEY = "sparmate-speech-note-dismissed";
 
@@ -66,6 +72,10 @@ interface ChatPanelProps {
   onAnchor?: (target: AnchorTarget) => void;
   /** Shows a button in the header that fills the screen with this chat. The parent owns the layout change. */
   focus?: { on: boolean; onToggle: () => void };
+  /** Keeps the heading for screen readers only, where each message already names the speaker. */
+  hideHeading?: boolean;
+  /** Messages that say a step's time is used. They are ringed, and never take the place of the latest question. */
+  nudges?: ReadonlySet<string>;
 }
 
 export function ChatPanel({
@@ -86,6 +96,8 @@ export function ChatPanel({
   onDraft,
   onAnchor,
   focus,
+  hideHeading,
+  nudges = NO_NUDGES,
 }: ChatPanelProps) {
   const panelRef = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -245,13 +257,16 @@ export function ChatPanel({
       onFocusComposer: () => setFocusSignal((n) => n + 1),
     });
 
+  // Everything before the latest question is history and steps back.
+  const latest = items.findLastIndex((item) => item.role !== "candidate" && item.role !== "system" && !nudges.has(item.id));
+
   return (
     <section ref={panelRef} aria-label={heading} className="flex h-full min-h-0 flex-col bg-card">
-      <header className="chat-head header-hairline flex h-11 shrink-0 items-center justify-between gap-2 px-4">
-        <h2 className="text-ui font-bold">{heading}</h2>
-        <div className="flex items-center gap-3">
+      <header className="flex h-9 shrink-0 items-center justify-between gap-2 px-5">
+        <h2 className={hideHeading ? "sr-only" : "text-ui font-bold"}>{heading}</h2>
+        <div className="ml-auto flex items-center gap-3">
           {isSpeaking ? (
-            <Button type="button" variant="ghost" size="sm" onClick={stopSpeaking} className="text-primary-text" aria-label="Stop speaking">
+            <Button type="button" variant="ghost" size="sm" onClick={stopSpeaking} className="h-7 text-primary-text" aria-label="Stop speaking">
               <VolumeXIcon size={14} />
               <span>Stop speaking</span>
             </Button>
@@ -271,15 +286,8 @@ export function ChatPanel({
               </Button>
             </Tooltip>
           ) : null}
-          <span className="flex items-center gap-1.5 text-meta text-muted-foreground">
-            <span
-              className={cn(
-                "status-dot size-2 rounded-full",
-                agent.state === "error" ? "bg-destructive-fill text-destructive-fill" : busy ? "animate-pulse bg-primary text-primary" : "bg-success-fill text-success-fill",
-              )}
-              aria-hidden="true"
-            />
-            {agent.state === "error" ? "Not answering" : busy ? "Thinking" : "Listening"}
+          <span className={cn("text-meta", agent.state === "error" ? "text-destructive" : busy ? "text-primary-text" : "text-muted-foreground")}>
+            {agent.state === "error" ? "Not answering" : busy ? "Thinking" : "Ready"}
           </span>
         </div>
         {headerExtra}
@@ -297,33 +305,39 @@ export function ChatPanel({
           role="log"
           aria-label={`${heading} conversation`}
           aria-live="off"
-          className="relative h-full overflow-y-auto px-4 py-4"
+          className="relative h-full overflow-y-auto px-5 pb-4 pt-1"
         >
-          {items.length === 0 && !busy ? (
-            <div className="px-2 py-8 text-center text-ui text-muted-foreground">{empty}</div>
-          ) : (
-            <ul className="space-y-5">
-              {items.map((item, index) => {
-                const isAssistant = item.role !== "candidate" && item.role !== "system";
-                const optionsState = isAssistant && item.blocks?.length ? resolveOptionsState(items, index) : { settled: false, answeredText: null };
-                return (
-                  <Message
-                    key={item.id}
-                    item={item}
-                    speaker={speaker}
-                    showTime={showTimes === true}
-                    settled={optionsState.settled}
-                    answeredText={optionsState.answeredText}
-                    blocksDisabled={effectiveDisabled || agent.state === "thinking"}
-                    onChoose={handleChoose}
-                    onAnchor={onAnchor}
-                  />
-                );
-              })}
-            </ul>
-          )}
-          {busy ? <Typing speaker={speaker} early={streaming} /> : null}
-          {afterOpening && items.length === 1 && items[0]?.role === "interviewer" ? <div className="mt-4">{afterOpening}</div> : null}
+          {/* A short conversation sits at the bottom, next to the box the person types in. */}
+          <div className="flex min-h-full flex-col justify-end">
+            {items.length === 0 && !busy ? (
+              <div className="my-auto px-2 py-8 text-center text-ui text-muted-foreground">{empty}</div>
+            ) : (
+              <ul className="space-y-4">
+                {items.map((item, index) => {
+                  const isAssistant = item.role !== "candidate" && item.role !== "system";
+                  const optionsState = isAssistant && item.blocks?.length ? resolveOptionsState(items, index) : { settled: false, answeredText: null };
+                  return (
+                    <Message
+                      key={item.id}
+                      item={item}
+                      speaker={speaker}
+                      showTime={showTimes === true}
+                      old={index < latest}
+                      large={index === latest && item.state === "done" && item.text.length <= LARGE_MAX_CHARS}
+                      nudge={nudges.has(item.id)}
+                      settled={optionsState.settled}
+                      answeredText={optionsState.answeredText}
+                      blocksDisabled={effectiveDisabled || agent.state === "thinking"}
+                      onChoose={handleChoose}
+                      onAnchor={onAnchor}
+                    />
+                  );
+                })}
+              </ul>
+            )}
+            {busy ? <Typing speaker={speaker} early={streaming} /> : null}
+            {afterOpening && items.length === 1 && items[0]?.role === "interviewer" ? <div className="mt-4">{afterOpening}</div> : null}
+          </div>
         </div>
         <div className="sr-only" role="status" aria-live="polite">
           {announcement}
@@ -360,6 +374,9 @@ function Message({
   item,
   speaker,
   showTime,
+  old,
+  large,
+  nudge,
   settled,
   answeredText,
   blocksDisabled,
@@ -369,6 +386,9 @@ function Message({
   item: ChatItem;
   speaker: string;
   showTime: boolean;
+  old: boolean;
+  large: boolean;
+  nudge: boolean;
   settled: boolean;
   answeredText: string | null;
   blocksDisabled: boolean;
@@ -377,55 +397,61 @@ function Message({
 }) {
   if (item.role === "system") {
     return (
-      <li className={cn("flex items-center gap-3 px-1 text-meta text-faint", ENTER)} data-gap-divider={item.kind === "gap" ? item.text : undefined}>
-        <span className="chat-rule-l h-px flex-1" aria-hidden="true" />
+      <li className={cn("flex items-center gap-3 text-meta text-muted-foreground", ENTER)} data-gap-divider={item.kind === "gap" ? item.text : undefined}>
+        <span className="h-px flex-1 bg-border" aria-hidden="true" />
         <span className="max-w-[80%] text-center">{item.text}</span>
-        <span className="chat-rule-r h-px flex-1" aria-hidden="true" />
+        <span className="h-px flex-1 bg-border" aria-hidden="true" />
       </li>
     );
   }
   const mine = item.role === "candidate";
-  const time = showTime && item.at !== null ? <span className="font-mono tabular-nums text-faint">{formatClock(item.at)}</span> : null;
+  const time = showTime && item.at !== null ? <span className="tabular-nums">{shortClock(item.at)}</span> : null;
   if (mine) {
     return (
       // A sent message is replaced by the server's copy under a new key, so only the pending one slides in.
-      <li className={cn("flex flex-col items-end pl-8", item.state === "pending" && ENTER)} aria-busy={item.state === "streaming" ? true : undefined}>
-        <div className="mb-1 flex items-center gap-2 px-1 text-meta text-muted-foreground">
-          <span className="font-semibold">You</span>
+      <li
+        className={cn("rounded-[10px] bg-muted px-3.5 py-2.5 text-ui leading-relaxed", old && "text-muted-foreground", item.state === "pending" && ENTER)}
+        aria-busy={item.state === "streaming" ? true : undefined}
+      >
+        <div className="mb-0.5 flex items-center justify-between gap-2 text-meta text-muted-foreground">
+          <span>You</span>
           {time}
         </div>
-        <div
-          className={cn(
-            "chat-bubble max-w-full rounded-lg rounded-br-sm bg-primary-soft px-3.5 py-2.5 text-body text-primary-soft-foreground",
-            item.state === "pending" && "opacity-70",
-          )}
-        >
-          <p className="whitespace-pre-wrap break-words">{item.text}</p>
-        </div>
-        {item.state === "pending" ? <span className="mt-0.5 px-1 text-meta text-faint">Sending…</span> : null}
+        <p className={cn("whitespace-pre-wrap break-words", item.state === "pending" && "opacity-70")}>{item.text}</p>
+        {item.state === "pending" ? <span className="text-meta text-muted-foreground">Sending…</span> : null}
       </li>
     );
   }
   // The other side reads like a transcript rather than a bubble, so long replies with lists and code stay easy to scan.
-  // The card sits on an inner element because `attention` and the enter animation both set `animation`.
+  // The ring sits on an inner element because `attention` and the enter animation both set `animation`.
   const extension = item.kind === "extension";
   const blocks = item.blocks ?? [];
   const { segments, trailing } = segmentReply(item.text, blocks, item.state === "streaming");
   const hasProse = segments.length > 0;
   const blockProps = { settled, disabled: blocksDisabled, answeredText, onChoose, onAnchor };
   return (
-    <li className={cn("flex flex-col", ENTER, !extension && "pr-2")} aria-busy={item.state === "streaming" ? true : undefined}>
-      <div className={cn("flex flex-col", extension && "chat-extension surface-raised rounded-lg bg-raised p-3 attention")}>
-        <div className="mb-1 flex items-center gap-2 text-meta text-muted-foreground">
-          <span aria-hidden="true" className="chat-avatar size-2 rounded-full" />
-          <span className="font-semibold text-foreground">{speaker}</span>
-          {time}
-          {extension ? <Badge tone="accent">New requirement</Badge> : null}
-          {item.kind === "hint" ? <Badge tone="warn">Hint</Badge> : null}
+    <li className={cn("flex flex-col", ENTER)} aria-busy={item.state === "streaming" ? true : undefined}>
+      <div
+        className={cn(
+          "flex flex-col",
+          (extension || nudge) && "rounded-[10px] border px-3.5 py-2.5",
+          extension && "attention border-border-strong",
+          nudge && "border-warning-fill/60",
+        )}
+      >
+        <div className="mb-0.5 flex items-center gap-2 text-meta text-muted-foreground">
+          <span>{speaker}</span>
+          {extension ? <span className="font-medium text-primary-text">New requirement</span> : null}
+          {item.kind === "hint" ? <span className="font-medium text-warning">Hint</span> : null}
+          <span className="ml-auto">{time}</span>
         </div>
         {segments.map((segment, i) =>
           segment.kind === "text" ? (
-            <Markdown key={i} text={segment.text} className={cn("text-body text-foreground", i > 0 && "mt-2.5")} />
+            <Markdown
+              key={i}
+              text={segment.text}
+              className={cn(large ? "text-[20px] leading-7! font-medium tracking-tight" : "text-ui", old ? "text-muted-foreground" : "text-foreground", i > 0 && "mt-2.5")}
+            />
           ) : (
             <ChatBlocks key={i} blocks={[blocks[segment.index]!]} hasProse={i > 0} {...blockProps} />
           ),
@@ -574,14 +600,14 @@ function Composer({
   const showSpeechNote = voiceInput.availability.status === "downloadable" && (!noteDismissed || voiceInput.isInstalling);
 
   return (
-    <footer className="composer-foot shrink-0 border-t border-border px-3 pb-2 pt-3">
+    <footer className="shrink-0 bg-background px-3.5 pb-3.5 pt-1">
       {showSpeechNote ? (
-        <div className="speech-note mb-2 flex max-md:hidden items-center justify-between gap-2 rounded-md px-3 py-1.5 text-meta" role="note">
-          <span className="min-w-0 font-semibold text-primary-soft-foreground">Voice input needs the speech pack.</span>
+        <div className="mb-2 flex max-md:hidden items-center justify-between gap-2 px-1 text-meta" role="note">
+          <span className="min-w-0 text-muted-foreground">Voice input needs the speech pack.</span>
           <span className="flex shrink-0 items-center gap-3">
             <button
               type="button"
-              className="rounded-sm font-semibold text-primary-text hover:underline disabled:opacity-60"
+              className="rounded-sm font-medium text-primary-text hover:underline disabled:opacity-60"
               onClick={() => void voiceInput.installModel()}
               disabled={voiceInput.isInstalling || disabled}
             >
@@ -601,7 +627,7 @@ function Composer({
           event.preventDefault();
           submit();
         }}
-        className="composer flex flex-col rounded-lg border border-input/70"
+        className="composer flex flex-col rounded-xl border border-border-strong"
       >
         <label className="sr-only" htmlFor={inputId}>
           {label}
@@ -609,7 +635,7 @@ function Composer({
         <textarea
           id={inputId}
           ref={input}
-          rows={2}
+          rows={1}
           value={draft}
           maxLength={CHAT_MAX_CHARS}
           disabled={disabled}
@@ -620,48 +646,44 @@ function Composer({
             voiceInput.noteTypedDraft(event.target.value);
           }}
           onKeyDown={onKeyDown}
-          className="min-h-[2.75rem] w-full resize-none bg-transparent px-3 pb-1 pt-2.5 text-body text-foreground placeholder:text-faint focus:outline-none disabled:cursor-not-allowed"
+          className="w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-ui text-foreground placeholder:text-muted-foreground focus:outline-none disabled:cursor-not-allowed"
         />
         <div className="flex items-center gap-1.5 px-1.5 pb-1.5">
           <Tooltip content={voiceInput.isListening ? "Turn the microphone off" : "Turn the microphone on"} shortcut={["Ctrl", "M"]} side="top">
             <Button
               type="button"
-              variant={voiceInput.isListening ? "destructive" : "secondary"}
+              variant="ghost"
               size="sm"
               onClick={voiceInput.toggleListening}
               disabled={disabled || voiceInput.disabledReason !== null}
-              aria-label={voiceInput.disabledReason ?? (voiceInput.isListening ? "Stop listening (Ctrl+M)" : "Voice input (Ctrl+M)")}
+              aria-label={voiceInput.disabledReason ?? (voiceInput.isListening ? "Listening. Stop listening (Ctrl+M)" : "Mic is off. Voice input (Ctrl+M)")}
               // A disabled button never opens the tooltip, so the reason it is off needs the native title.
               title={voiceInput.disabledReason ?? undefined}
-              className={cn("px-2.5", voiceInput.isListening && "animate-pulse")}
+              className={cn("px-2 text-meta font-normal max-md:h-10", voiceInput.isListening && "text-primary-text hover:text-primary-text")}
             >
-              {voiceInput.disabledReason ? <MicOffIcon size={15} /> : <MicIcon size={15} />}
-              {voiceInput.isListening ? <span className="ml-1 text-meta">Listening</span> : null}
+              {voiceInput.isListening ? <MicIcon size={16} className="animate-pulse" /> : <MicOffIcon size={16} />}
+              {voiceInput.isListening ? "Listening" : "Mic is off"}
             </Button>
           </Tooltip>
-          <Tooltip content="Send" shortcut={["Enter"]} side="top">
-            <Button type="submit" variant="default" size="sm" disabled={disabled || draft.trim() === ""} className="ml-auto px-2.5" aria-label="Send message">
-              <SendIcon size={15} />
-              Send
+          {nearLimit ? (
+            <span className="ml-auto text-meta tabular-nums text-warning">
+              {draft.length} / {CHAT_MAX_CHARS}
+            </span>
+          ) : null}
+          <Tooltip content="Send. Shift+Enter for a new line" shortcut={["Enter"]} side="top">
+            <Button
+              type="submit"
+              variant="ghost"
+              size="icon-sm"
+              disabled={disabled || draft.trim() === ""}
+              className={cn("max-md:size-10", !nearLimit && "ml-auto")}
+              aria-label="Send message"
+            >
+              <SendIcon size={16} />
             </Button>
           </Tooltip>
         </div>
       </form>
-      <p className="mt-1.5 flex justify-between px-1 text-meta text-faint max-md:hidden">
-        {voiceInput.isListening ? (
-          <span className="flex items-center gap-1.5 font-medium text-primary">
-            <span className="size-2 rounded-full bg-primary animate-pulse" aria-hidden="true" />
-            Listening… (Ctrl+M to pause)
-          </span>
-        ) : (
-          <span>Enter to send. Shift+Enter for a new line.</span>
-        )}
-        {nearLimit ? (
-          <span className="tabular-nums text-warning">
-            {draft.length} / {CHAT_MAX_CHARS}
-          </span>
-        ) : null}
-      </p>
     </footer>
   );
 }

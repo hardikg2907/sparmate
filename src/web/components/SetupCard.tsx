@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { SetupCheck } from "../../shared/protocol";
 import { CheckIcon, CopyIcon, WarnIcon } from "./icons";
-import { Button, Card, cn, toast } from "./ui";
+import { Button, cn, toast } from "./ui";
 
 function FixCommand({ command }: { command: string }) {
   const [copied, setCopied] = useState(false);
@@ -31,32 +31,30 @@ export function SetupCard({ checks }: { checks: SetupCheck[] }) {
   const missing = checks.filter((check) => !check.ok);
   if (!missing.some((check) => !check.optional)) return null;
   return (
-    <section aria-labelledby="setup-heading" className="reveal">
-      <Card variant="raised" className="space-y-4 p-5">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 shrink-0 text-warning">
-            <WarnIcon size={16} />
-          </span>
-          <div className="min-w-0">
-            <h2 id="setup-heading" className="text-lead font-semibold text-foreground">
-              Finish setting up
-            </h2>
-            <p className="text-ui text-muted-foreground">Run these in a terminal in the sparmate folder, then reload this page.</p>
-          </div>
+    <section aria-labelledby="setup-heading" className="reveal mt-8">
+      <div className="flex items-start gap-2.5">
+        <span className="mt-1 shrink-0 text-warning">
+          <WarnIcon size={16} />
+        </span>
+        <div className="min-w-0">
+          <h2 id="setup-heading" className="text-lead font-bold text-foreground">
+            Finish setting up
+          </h2>
+          <p className="text-ui text-muted-foreground">Run these in a terminal in the sparmate folder, then reload this page.</p>
         </div>
-        <ul className="space-y-3">
-          {missing.map((check) => (
-            <li key={check.id} className={cn("text-ui", check.optional && "text-muted-foreground")}>
-              <p>
-                <span className={cn("font-semibold", check.optional ? "text-muted-foreground" : "text-foreground")}>{check.title}</span>
-                {check.optional ? <span className="ml-2 text-meta">Optional</span> : null}
-              </p>
-              <p className={check.optional ? undefined : "text-foreground/90"}>{check.detail}</p>
-              {check.fix ? <FixCommand command={check.fix} /> : null}
-            </li>
-          ))}
-        </ul>
-      </Card>
+      </div>
+      <ul className="mt-2 divide-y divide-border">
+        {missing.map((check) => (
+          <li key={check.id} className={cn("py-3 text-ui", check.optional && "text-muted-foreground")}>
+            <p>
+              <span className={cn("font-semibold", check.optional ? "text-muted-foreground" : "text-foreground")}>{check.title}</span>
+              {check.optional ? <span className="ml-2 text-meta">Optional</span> : null}
+            </p>
+            <p className={check.optional ? undefined : "text-foreground/90"}>{check.detail}</p>
+            {check.fix ? <FixCommand command={check.fix} /> : null}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -55,7 +55,7 @@ export function OptionsBlock({ block, settled, disabled, answeredText, focusGrou
               key={index}
               className={cn(
                 "flex w-full items-start justify-between gap-2.5 rounded-md border px-3 py-2 text-left",
-                chosen ? "border-primary/60 bg-primary-soft/35" : "border-border/80 bg-raised/30 opacity-60",
+                chosen ? "border-border-strong bg-muted" : "border-border opacity-60",
               )}
             >
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -97,7 +97,7 @@ export function OptionsBlock({ block, settled, disabled, answeredText, focusGrou
             }}
             className={cn(
               "group flex w-full items-start justify-between gap-2.5 rounded-md border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-55",
-              activePrefill ? "border-primary/60 bg-primary-soft/40" : "border-border bg-raised/60 hover:border-primary/40 hover:bg-accent/60",
+              activePrefill ? "border-border-strong bg-muted" : "border-border hover:border-border-strong hover:bg-muted",
             )}
           >
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">

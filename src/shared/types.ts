@@ -3,13 +3,19 @@ import type { ChatBlock } from "./blocks";
 import { DEFAULT_LEVEL, LEVEL_IDS, type LevelId } from "./levels";
 import type { Mode, Track } from "./phases";
 import { DrillTypeSchema, type DrillType } from "./drills";
-import { LIMITS } from "./protocol";
 import { DAY_KINDS, DEFAULT_DSA_GOAL, DEFAULT_WEEKLY_PLAN, DSA_GOAL_MAX, DSA_GOAL_MIN, LEETCODE_USERNAME_PATTERN, isPastOrToday } from "./week";
 
-export const MODEL_IDS = ["claude-opus-5-5", "claude-sonnet-5-5"] as const;
+export const MODEL_IDS = ["claude-opus-5-6", "claude-sonnet-5-6"] as const;
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 export type ModelId = (typeof MODEL_IDS)[number];
 export type Effort = (typeof EFFORTS)[number];
+
+/** Saved files can still name a replaced model, and calls made for them must use its successor. */
+const SUCCESSORS: ReadonlyMap<unknown, ModelId> = new Map([
+  ["claude-opus-5-5", "claude-opus-5-6"],
+  ["claude-sonnet-5-5", "claude-sonnet-5-6"],
+]);
+export const currentModelId = <T>(id: T): T | ModelId => SUCCESSORS.get(id) ?? id;
 
 // ---------------------------------------------------------------------------
 // Settings (data/settings.json)
@@ -21,7 +27,7 @@ export const SettingsSchema = z.strictObject({
     coach: z.enum(MODEL_IDS),
     scribe: z.enum(MODEL_IDS),
     // Drills arrived after the first settings files, so a file without a grader loads with the default.
-    grader: z.enum(MODEL_IDS).default("claude-sonnet-5-5"),
+    grader: z.enum(MODEL_IDS).default("claude-sonnet-5-6"),
   }),
   effort: z.strictObject({
     interviewer: z.enum(EFFORTS),
@@ -33,7 +39,7 @@ export const SettingsSchema = z.strictObject({
   durations: z.strictObject({
     hld: z.union([z.literal(45), z.literal(60)]),
     lld: z.union([z.literal(90), z.literal(120)]),
-  }),
+  } satisfies Record<Track, z.ZodType>),
   /** The career bar the interviewer, guide, judge, coach and drills calibrate against. */
   level: z.enum(LEVEL_IDS).default(DEFAULT_LEVEL),
   theme: z.enum(["light", "dark"]),
@@ -53,7 +59,7 @@ export const SettingsSchema = z.strictObject({
 export type Settings = z.infer<typeof SettingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
-  models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5", coach: "claude-opus-5-5", scribe: "claude-opus-5-5", grader: "claude-sonnet-5-5" },
+  models: { interviewer: "claude-opus-5-6", judge: "claude-opus-5-6", coach: "claude-opus-5-6", scribe: "claude-opus-5-6", grader: "claude-sonnet-5-6" },
   effort: { interviewer: "low", judge: "high", coach: "medium", scribe: "medium", grader: "medium" },
   durations: { hld: 45, lld: 120 },
   level: DEFAULT_LEVEL,
@@ -67,23 +73,26 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export type TrackerMark = "[ ]" | "[~]" | "[x]";
 
+/** Where a problem stands. "partly" brings it back as a redo. */
+export type ProblemProgress = "partly" | "done";
+
 export interface ProblemSummary {
   id: string;
   track: Track;
   title: string;
   difficulty: "easy" | "medium" | "hard";
   tags: string[];
-  /** Mark of the matching TRACKER.md bullet, or null when the problem is not in the tracker (custom problems). */
-  trackerMark: TrackerMark | null;
+  /** From the newest scored round, else from a mark imported at start-up. Null when neither exists. */
+  progress: ProblemProgress | null;
   lastAttempt: { sessionId: string; date: string; mode: Mode; verdict: Verdict | null; readiness?: Readiness["call"] | null } | null;
   /** First sentence of the problem's opening prompt, which the candidate would hear anyway. */
   summary: string;
   /**
-   * The day a redo falls due: seven days after the date the redo rule used, which is the last attempt, else the newest
-   * date on the tracker bullet. Null when the problem is not partly done or no date is known.
+   * The day a redo falls due: seven days after the date the redo rule used, which is the last attempt, else the date of
+   * the imported mark. Null when the problem is not partly done or no date is known.
    */
   redoDueOn?: string | null;
-  /** "next" = recommended new problem; "redo" = a [~] problem whose last attempt is 7 or more days old. */
+  /** "next" = recommended new problem; "redo" = a partly done problem whose last attempt is 7 or more days old. */
   badge: "next" | "redo" | null;
   custom: boolean;
 }
@@ -96,7 +105,7 @@ export type SessionStatus =
   | "paused" // backend error or guided-mode pause; clock stopped
   | "ended" // candidate or interviewer ended it; debrief not started
   | "debriefing" // tester and judge running
-  | "debriefed" // scorecard ready; coach chat and bookkeeping available
+  | "debriefed" // scorecard ready; coach chat available
   | "failed"; // debrief failed after retries; transcript is still saved
 
 export type Channel = "interview" | "coach";
@@ -278,8 +287,6 @@ export interface Session {
    * `gapProgress`, so the coach's records and the reading of older rounds stay as they were. Absent when none.
    */
   gapPractice?: Record<string, GapPractice>;
-  /** The study-notes draft for this round and whether it was saved to the study files. Null before a draft. */
-  studyNotes: { proposalId: string; status: Proposal["status"]; appliedCount: number; savedAt: string | null } | null;
   /** LLD only. Path is relative to the study folder, for example "lld/parking-lot/attempt-2026-10-30.cpp". */
   code: { path: string; version: number; lastRun: RunResult | null } | null;
   sdk: { interviewerSessionId: string | null; coachSessionId: string | null };
@@ -326,12 +333,14 @@ export interface SessionHistoryItem {
   readiness?: Readiness["call"] | null;
   /** Set while the round is paused: why, when, and how much of the round is left (null in a guided round, which has no limit). */
   pause: { reason: NonNullable<Session["pauseReason"]>; pausedAt?: string; timeLeftMs: number | null } | null;
-  /** The study-notes draft was saved to the study files. */
-  notesSaved: boolean;
   /** The raw clock, so the page can work out the time used at any moment. Absent from a server that predates it. */
   clock?: { startedAt: string; pausedMs: number; pauseStartedAt: string | null; durationMs: number };
   /** A short round practising one gap. It is not an attempt at the problem, so no clock or score counts it. */
   focus?: boolean;
+  /** Open rounds only: the step the round is on, and every step it has been on. */
+  at?: { step: string; visited: string[] };
+  /** Scored rounds only. */
+  progress?: ProblemProgress;
   /** Scored rounds only. */
   scores?: HistoryScore[];
   phaseTiming?: { phase: string; label: string; plannedMinutes: number; actualMinutes: number }[];
@@ -474,76 +483,6 @@ export type Scorecard = z.infer<typeof ScorecardSchema> & {
   phaseTiming?: { phase: string; label: string; plannedMinutes: number; actualMinutes: number }[];
   lintIssues?: { field: string; issue: string }[];
 };
-
-// ---------------------------------------------------------------------------
-// Bookkeeping: deterministic edits the scribe proposes and the user approves.
-
-const MARK = z.enum(["[ ]", "[~]", "[x]"]);
-const NOTES_PATH = z.string().regex(/^notes\/[a-z0-9][a-z0-9-]{0,80}\.md$/);
-
-export const BookkeepingOpSchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal("tracker_update_bullet"),
-    section: z.string().min(3).max(200).describe("The exact heading line, for example '### C2. Classic HLD Problems'."),
-    bullet: z.string().min(2).max(300).describe("The bullet text after the mark and before any ' → ' suffix."),
-    mark: MARK.optional(),
-    appendSuffix: z
-      .string()
-      .max(300)
-      .optional()
-      .describe(
-        "Text appended to the bullet line without a leading arrow, for example 'notes/c2-url-shortener.md · 2026-10-30', or just '2026-11-06' on a redo of the same notes file. The app adds ' → ' or ' · ' in front.",
-      ),
-  }),
-  z.strictObject({
-    kind: z.literal("tracker_add_subbullet"),
-    section: z.string().min(3).max(200),
-    parentBullet: z.string().min(2).max(300),
-    text: z.string().min(3).max(400).describe("Written as '  - [ ] <text> (added)' under the parent bullet."),
-  }),
-  z.strictObject({
-    kind: z.literal("tracker_append_session_log_row"),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    topics: z.string().min(3).max(1500),
-    outcome: z.string().min(3).max(3000),
-    notesFile: z.string().max(200),
-  }),
-  z.strictObject({
-    kind: z.literal("tracker_append_gap_row"),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    gap: z.string().min(3).max(600),
-    cameUpWhile: z.string().min(3).max(300),
-    filled: z.string().min(2).max(100),
-  }),
-  z.strictObject({ kind: z.literal("review_append_entry"), markdown: z.string().min(10).max(12000) }),
-  z.strictObject({ kind: z.literal("notes_create"), path: NOTES_PATH, content: z.string().min(50).max(60000) }),
-  z.strictObject({ kind: z.literal("notes_append"), path: NOTES_PATH, content: z.string().min(10).max(30000) }),
-]);
-export type BookkeepingOp = z.infer<typeof BookkeepingOpSchema>;
-
-// One apply message carries at most this many op ids, so a draft must never offer more.
-export const ScribeOutputSchema = z.strictObject({ ops: z.array(BookkeepingOpSchema).max(LIMITS.proposalOps) });
-
-export interface ProposalOp {
-  id: string;
-  op: BookkeepingOp;
-  file: string; // "TRACKER.md", "REVIEW.md" or "notes/<file>.md"
-  summary: string;
-  /** Set when the op cannot be applied: bullet not found, deny-listed term present, invalid path, and so on. */
-  blocked: string | null;
-}
-
-export interface Proposal {
-  id: string;
-  sessionId: string;
-  createdAt: string;
-  ops: ProposalOp[];
-  /** Unified diff per file, computed with every unblocked op applied. */
-  diffs: { file: string; diff: string }[];
-  /** sha256 of each target file when the draft was made; apply refuses if a file changed since. */
-  baseHashes: Record<string, string | null>;
-  status: "draft" | "applied" | "stale";
-}
 
 // ---------------------------------------------------------------------------
 // Board graph (text form of the whiteboard that the models read).

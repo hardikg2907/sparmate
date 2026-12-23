@@ -31,11 +31,11 @@ describe("redoDueText", () => {
 
 describe("untriedText", () => {
   it("says where a redo with no saved round comes from", () => {
-    expect(untriedText({ trackerMark: "[~]", redoDueOn: "2026-11-07" })).toBe("No round of it is saved here. Your tracker marks it partly done, dated 31 Oct.");
-    expect(untriedText({ trackerMark: "[~]", redoDueOn: null })).toBe("No round of it is saved here. Your tracker marks it partly done.");
+    expect(untriedText({ progress: "partly", redoDueOn: "2026-11-07" })).toBe("No round of it is saved here. An earlier mark says partly done, on 31 Oct.");
+    expect(untriedText({ progress: "partly", redoDueOn: null })).toBe("No round of it is saved here. An earlier mark says partly done.");
   });
 
-  it("keeps the plain line for a problem the tracker does not mark partly done", () => {
-    expect(untriedText({ trackerMark: "[ ]", redoDueOn: null })).toBe("No earlier try of this problem.");
+  it("keeps the plain line for a problem with no partly done mark", () => {
+    expect(untriedText({ progress: null, redoDueOn: null })).toBe("No earlier try of this problem.");
   });
 });

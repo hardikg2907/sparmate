@@ -4,10 +4,10 @@ track: hld
 title: URL Shortener
 difficulty: easy
 tags: [read-heavy, caching, id-generation, key-value]
+order: 1
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "URL Shortener"
-notesFile: notes/c2-url-shortener.md
 sources:
   - title: "Hello Interview: Design a URL Shortener Like Bit.ly"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/bitly"

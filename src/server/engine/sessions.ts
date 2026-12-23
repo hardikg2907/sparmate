@@ -5,14 +5,13 @@ import type { CreateSessionRequest } from "../../shared/protocol";
 import { gapStep } from "../../shared/gaps";
 import type { GapPractice, GapRoundSource, ProblemSummary, PublicSession, Session } from "../../shared/types";
 import { createAttemptFile, removeAttemptIfUntouched } from "../study/attempts";
-import { findBullet, tableTail } from "../study/tracker";
+import type { EarlierMarks } from "../study/earlierMarks";
 import { localDate } from "./fsutil";
 import type { ProblemCatalog } from "./problems";
 import { applyGapPractice, practisesGap } from "./gap-practice";
 import { toPublicSession } from "./public";
-import { buildProblemSummaries, lastTableRow, trackFromLogRow, type TrackerBullet } from "./recommend";
+import { buildProblemSummaries } from "./recommend";
 import { ATTEMPT_PATH, SessionRuntime, type RuntimeDeps } from "./runtime";
-import { readStudyFile } from "./scribe";
 import { newSessionId, SESSION_ID, type SessionSummary } from "./store";
 
 /** An HTTP-facing failure with a message that is safe to show. */
@@ -32,9 +31,11 @@ const FOCUS_ROUND_MINUTES = 20;
 
 import { CustomProblemJobManager } from "./custom-job";
 import type { CustomProblemJobStatus } from "../../shared/protocol";
+import { hasCode } from "../../shared/roundTypes";
 
 export interface ManagerDeps extends RuntimeDeps {
   problems: ProblemCatalog;
+  earlierMarks?: EarlierMarks;
 }
 
 export class SessionManager {
@@ -196,28 +197,7 @@ export class SessionManager {
 
   async problemSummaries(): Promise<ProblemSummary[]> {
     const problems = await this.deps.problems.reload();
-    let tracker = "";
-    try {
-      tracker = (await readStudyFile(this.deps.config.studyDir, "TRACKER.md")) ?? "";
-    } catch (err) {
-      this.deps.log.warn("Could not read TRACKER.md", err);
-    }
-    const bullets = new Map<string, TrackerBullet | null>();
-    let lastLogTrack: Track | null = null;
-    if (tracker) {
-      try {
-        for (const p of problems) {
-          if (!p.meta.tracker) continue;
-          const m = findBullet(tracker, p.meta.tracker.section, p.meta.tracker.bullet);
-          bullets.set(p.meta.id, m ? { lineIndex: m.lineIndex, mark: m.mark, suffix: m.suffix } : null);
-        }
-        const row = lastTableRow(tableTail(tracker, "# Session Log", 1));
-        lastLogTrack = row ? trackFromLogRow(row) : null;
-      } catch (err) {
-        this.deps.log.warn("Could not read marks from TRACKER.md", err);
-      }
-    }
-    return buildProblemSummaries(problems, { bullets, lastLogTrack }, this.history(), localDate());
+    return buildProblemSummaries(problems, this.deps.earlierMarks ?? new Map(), this.history(), localDate());
   }
 
   async create(req: CreateSessionRequest): Promise<string> {
@@ -276,13 +256,12 @@ export class SessionManager {
       pins: [],
       focus: req.focus ? { title: this.deps.guard.redact(req.focus.title), goodLooksLike: this.deps.guard.redact(req.focus.goodLooksLike), ...(source ? { source } : {}) } : null,
       gapProgress: {},
-      studyNotes: null,
       code: null,
       sdk: { interviewerSessionId: null, coachSessionId: null },
       scorecard: null,
       models: { interviewer: settings.models.interviewer, judge: settings.models.judge },
     };
-    if (problem.meta.track === "lld") {
+    if (hasCode(problem.meta.track)) {
       const folder = problem.meta.lldFolder ?? problem.meta.id;
       let path: string;
       try {
@@ -356,7 +335,7 @@ export class SessionManager {
     // A discarded gap round no longer shows that its gap was practised.
     const source = session.focus?.source;
     if (source) await this.recordPractice(source, null, id);
-    if (session.track === "lld" && session.code) {
+    if (hasCode(session.track) && session.code) {
       try {
         const outcome = await removeAttemptIfUntouched(this.deps.config.studyDir, session.code.path, session.title);
         this.deps.log.info(`Session ${id} discarded; attempt file ${outcome}`);

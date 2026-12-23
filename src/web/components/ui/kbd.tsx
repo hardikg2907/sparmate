@@ -6,7 +6,7 @@ export function Kbd({ className, ...rest }: HTMLAttributes<HTMLElement>) {
   return (
     <kbd
       className={cn(
-        "inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-border border-b-input/60 bg-muted px-1.5 font-mono text-meta font-medium text-muted-foreground",
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-border bg-background px-1.5 text-[12px] leading-none font-medium text-muted-foreground",
         className,
       )}
       {...rest}

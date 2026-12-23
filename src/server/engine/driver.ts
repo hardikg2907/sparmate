@@ -8,7 +8,7 @@ import type { ChecklistItem, Effort, ModelId, Scorecard, Session } from "../../s
 import type { CheckpointKind } from "./clock";
 import type { TesterOutput } from "./schemas";
 
-export type RoleName = "interviewer" | "guide" | "tester" | "judge" | "coach" | "scribe" | "brief-writer" | "brief-checker" | "checker" | "grader";
+export type RoleName = "interviewer" | "guide" | "tester" | "judge" | "coach" | "brief-writer" | "brief-checker" | "checker" | "grader";
 
 export type ToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: "image/png" };
 
@@ -106,7 +106,6 @@ export interface FakeFacts {
   dimensionIds?: string[];
   tester?: TesterOutput | null;
   scorecard?: Scorecard | null;
-  notesFileExists?: boolean;
   date?: string;
   exampleProblem?: Problem;
   checkItems?: readonly ChecklistItem[];

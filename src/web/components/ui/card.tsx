@@ -3,19 +3,16 @@ import type { HTMLAttributes } from "react";
 import { cn } from "../../lib/utils";
 
 /**
- * Four surfaces, so a page reads in layers instead of as a grid of identical boxes. `flat` is the hairline card;
- * `raised` floats above the page for the one thing a section is about; `sunken` is a fill with no edge, for groups
- * inside another surface; `hero` is the deep panel of the usage page; `mesh` is the bolder panel of the verdict and the next round.
+ * Three surfaces, and most blocks need none: a section sits on the page under its heading. `flat` is a hairline box
+ * for a group that must read as one object, `sunken` is a fill for a group inside another surface, and `wash` is the
+ * tinted panel for the one thing to do next.
  */
 export const cardVariants = cva("text-card-foreground", {
   variants: {
     variant: {
-      flat: "surface-flat rounded-lg border border-border bg-card",
-      raised: "surface-raised rounded-xl bg-raised",
+      flat: "rounded-xl border border-border bg-card",
       sunken: "rounded-lg bg-sunken",
-      hero: "surface-hero rounded-xl text-hero-foreground",
-      // The mesh panel: a near-black corner, a bright middle and a pale glow rising from the bottom.
-      mesh: "mesh on-mesh rounded-3xl",
+      wash: "wash rounded-xl border border-border",
     },
   },
   defaultVariants: { variant: "flat" },

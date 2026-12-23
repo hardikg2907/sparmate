@@ -10,7 +10,7 @@ import { frameEvidence, pinTargets, pinTargetsText, stepFrames, withFrameMembers
 import { graphToText, sceneToGraph } from "../../shared/graph/sceneToGraph";
 import { levelConfig } from "../../shared/levels";
 import { lintProse } from "../../shared/lint";
-import { isPhaseOf, phasePlan, phasesFor, type PhaseDef } from "../../shared/phases";
+import { STEP_END_NOTE, isPhaseOf, phasePlan, phasesFor, type PhaseDef } from "../../shared/phases";
 import type { Problem } from "../../shared/problem";
 import { LIMITS, type ClientMsg, type ServerMsg } from "../../shared/protocol";
 import { checkQuotes, checkStepQuotes } from "../../shared/quotes";
@@ -18,7 +18,6 @@ import { MAX_STEP_LINES, codeScopeFor, newLines, stepCodeText, unnumberedCode, w
 import { evidenceStepFor } from "../../shared/stepFrames";
 import {
   ScorecardSchema,
-  ScribeOutputSchema,
   type BoardPin,
   type Channel,
   type CompileDiagnostic,
@@ -36,13 +35,13 @@ import { applyGapPractice, practisesGap } from "./gap-practice";
 import { plainHintTopic } from "./hint-topic";
 import type { PrivacyGuard } from "../guard/privacy";
 import type { CppRunner } from "../runner/cpp";
-import { applyProposal, planProposal } from "../study/bookkeeping";
 import { atomicWrite, resolveInside } from "../study/files";
 import { createEmitBlockTool, isSilentReply, stripDisallowedHintBlocks } from "./chat-blocks";
 import { CheckerOutputSchema, checkerMessage, evidenceKey, mergeCheck, stepReadingText, type CheckerEvidence } from "./checker";
 import {
   CheckpointScheduler,
   formatClock,
+  nudgeDecision,
   phaseOverCheckpoint,
   phaseWindows,
   planCheckpoints,
@@ -52,6 +51,7 @@ import {
   SILENCE_WINDOW_MS,
   silenceCheckpoint,
   type Checkpoint,
+  type NudgeDecision,
 } from "./clock";
 import type { ServerConfig } from "./config";
 import {
@@ -127,9 +127,9 @@ import {
 import { PromptError, commonVars, extensionMinute, focusText, formatPhasePlan, type PromptLoader, type PromptName } from "./prompts";
 import { toPublicSession } from "./public";
 import { TesterOutputSchema, toApiSchema, toCompatSchema, type TesterOutput } from "./schemas";
-import { buildScribeInput } from "./scribe";
 import type { SettingsStore } from "./settings";
 import { scorecardWithCurrentPlan, type SessionStore } from "./store";
+import { hasCode } from "../../shared/roundTypes";
 
 export const ATTEMPT_PATH = /^lld\/[a-z0-9][a-z0-9-]*\/attempt-\d{4}-\d{2}-\d{2}(?:-\d+)?\.cpp$/;
 
@@ -175,7 +175,7 @@ function phaseOverLabel(phase: string): string {
 function clockLabel(cp: Checkpoint): string {
   switch (cp.kind) {
     case "phase_end":
-      return `clock: planned end of phase "${cp.phase}"`;
+      return `${STEP_END_NOTE} "${cp.phase}"`;
     case "phase_over":
       return phaseOverLabel(cp.phase ?? "");
     case "extension":
@@ -370,8 +370,6 @@ export class SessionRuntime {
   private lateEditsUntil: number | null = null;
   private debriefRunning = false;
   private lastProgress: Extract<ServerMsg, { type: "debrief.progress" }> | null = null;
-  private drafting = false;
-  private applying: Promise<void> = Promise.resolve();
   private disposed = false;
   private discarded = false;
   private awayTimer: ReturnType<typeof setTimeout> | null = null;
@@ -421,7 +419,7 @@ export class SessionRuntime {
     if (Object.keys(s.checklist).length === 0 && (s.status === "live" || s.status === "paused")) {
       s.checklist = deriveChecklist(s.track, this.problem.sections);
     }
-    if (s.track === "lld" && s.code) {
+    if (hasCode(s.track) && s.code) {
       if (!ATTEMPT_PATH.test(s.code.path)) throw new Error("The session has an unexpected attempt file path");
       try {
         this.codeAbs = await resolveInside(this.deps.config.studyDir, s.code.path);
@@ -436,7 +434,7 @@ export class SessionRuntime {
       // any other code, so the first step gets the whole file.
       const first = this.phases[0]?.id;
       const open = s.status === "live" || s.status === "paused";
-      s.stepCode = s.track === "lld" && open && first ? { [first]: newLines("", this.codeContent).slice(0, MAX_STEP_LINES) } : {};
+      s.stepCode = hasCode(s.track) && open && first ? { [first]: newLines("", this.codeContent).slice(0, MAX_STEP_LINES) } : {};
       if (open) this.saveSoon();
     }
     this.checkpoints = planCheckpoints(s.track, s.mode, s.durationMs, this.plan);
@@ -587,7 +585,6 @@ export class SessionRuntime {
       s !== "debriefing" &&
       !owesInterviewer &&
       !this.debriefRunning &&
-      !this.drafting &&
       !this.interview.busy &&
       !this.coach.busy &&
       this.coach.queue.length === 0
@@ -693,10 +690,6 @@ export class SessionRuntime {
           return await this.onDebriefRetry();
         case "coach.open":
           return this.onCoachOpen();
-        case "bookkeeping.draft":
-          return await this.onDraft();
-        case "bookkeeping.apply":
-          return await this.onApply(msg.proposalId, msg.opIds);
       }
     } catch (err) {
       if (err instanceof UserError) {
@@ -909,6 +902,8 @@ export class SessionRuntime {
     }
     this.broadcast({ type: "phase.changed", phase, by });
     this.sendState();
+    // A nudge still waiting belongs to the step he just left, and coming back must not revive it.
+    this.setNudge(null);
     this.armPhaseOver();
     this.scheduler?.reschedule();
     void this.checkStep(left, { leaving: true });
@@ -930,6 +925,47 @@ export class SessionRuntime {
       this.checkpoints.push(cp);
       this.scheduler?.setCheckpoints(this.checkpoints);
     }
+  }
+
+  /** Only an interview round that is not gap practice is held to its plan. */
+  private get timed(): boolean {
+    return this.session.mode === "interview" && !this.session.focus;
+  }
+
+  /** Keeps at most one pending look at a step nudge on the scheduler, so pause, end and dispose stop it too. */
+  private setNudge(cp: Checkpoint | null): void {
+    this.checkpoints = this.checkpoints.filter((c) => !c.id.startsWith("nudge:"));
+    if (cp) this.checkpoints.push(cp);
+    this.scheduler?.setCheckpoints(this.checkpoints);
+  }
+
+  private nudgeNow(stepEnd: Checkpoint): NudgeDecision {
+    // A reply under way is not a pause: the nudge would follow it at once.
+    const atMs = this.roundNow();
+    const quietSinceMs = this.interview.busy ? atMs : this.quietSince();
+    return nudgeDecision(stepEnd, { phase: this.session.phase, quietSinceMs, atMs }, this.checkpoints);
+  }
+
+  private onStepEnd(phase: string): void {
+    const stepEnd = this.checkpoints.find((c) => c.id === `phase_end:${phase}`);
+    if (!stepEnd) return;
+    const decision = this.nudgeNow(stepEnd);
+    if (decision.kind === "send") this.enqueue(this.interview, this.clockQueued(stepEnd));
+    if (decision.kind !== "wait") return;
+    const { untilMs } = decision;
+    // The scheduler is still walking its list, so the next look is armed once it has finished.
+    queueMicrotask(() => {
+      if (this.disposed || this.session.phase !== phase) return;
+      this.setNudge({ id: `nudge:${phase}:${untilMs}`, kind: "phase_end", atMs: untilMs, phase });
+      this.scheduler?.reschedule();
+    });
+  }
+
+  private nudgeStep(phase: string): { label: string; next: string } | undefined {
+    const index = this.plan.findIndex((p) => p.id === phase);
+    const step = this.plan[index];
+    const next = this.plan[index + 1];
+    return step && next ? { label: step.label, next: next.label } : undefined;
   }
 
   /** Any sign that he is working starts a new quiet stretch, which may earn its own check-in. */
@@ -1004,7 +1040,7 @@ export class SessionRuntime {
     const frameStep = evidenceStepFor(s.track, phase);
     const frame = frameStep === null ? null : frameEvidence(this.boardElements, frameStep);
     // A board drawn before the app laid out step frames has no frames, so every step reads the whole board.
-    const unframed = s.track === "hld" && stepFrames(this.boardElements).size === 0;
+    const unframed = !hasCode(s.track) && stepFrames(this.boardElements).size === 0;
     const boardText = unframed ? this.boardText() : frame?.frameId ? frame.text : "";
     const scope = codeScopeFor(s.track, phase);
     const codeText =
@@ -1163,6 +1199,10 @@ export class SessionRuntime {
       return;
     }
     if ((cp.kind === "phase_end" || cp.kind === "phase_over") && this.session.phase !== cp.phase) return;
+    if (cp.kind === "phase_end" && this.timed) {
+      this.onStepEnd(cp.phase ?? "");
+      return;
+    }
     if (cp.kind === "time_up") {
       void this.endRound("time");
       return;
@@ -1649,6 +1689,8 @@ export class SessionRuntime {
         const status = this.session.status;
         if (cp.kind === "time_up" ? status !== "ended" : status !== "live") return null;
         if ((cp.kind === "phase_end" || cp.kind === "phase_over") && this.session.phase !== cp.phase) return null;
+        // An extension or time warning may have fallen due while the nudge waited in line.
+        if (cp.kind === "phase_end" && this.timed && this.nudgeNow(cp).kind === "drop") return null;
         // A step that already passed has the "Move on" button; an offer would only nag.
         if (cp.kind === "phase_over" && this.session.stepVerdicts?.[cp.phase ?? ""]?.verdict === "pass") return null;
         // He may have started work, or the interviewer may have spoken, while this turn waited in line.
@@ -1663,7 +1705,8 @@ export class SessionRuntime {
           return null;
         }
         const since = this.lastCandidateAt === null ? null : Math.max(0, this.roundNow() - this.lastCandidateAt);
-        const detail = { quietMs: this.roundNow() - this.quietSince(), plannedMs: this.session.durationMs };
+        const step = cp.kind === "phase_end" && this.timed ? this.nudgeStep(cp.phase ?? "") : undefined;
+        const detail = { quietMs: this.roundNow() - this.quietSince(), plannedMs: this.session.durationMs, ...(step ? { step } : {}) };
         return {
           turn: { text: clockTurn(this.timeView(), since, cp.kind, this.session.track, detail), meta: { kind: "clock", checkpoint: cp.kind } },
           commit: () => {},
@@ -1754,7 +1797,7 @@ export class SessionRuntime {
     });
   }
 
-  private roleModel(role: RoleName) {
+  private roleModel(role: Extract<RoleName, "interviewer" | "guide" | "tester" | "judge" | "coach" | "checker">) {
     const settings = this.deps.settings.get();
     switch (role) {
       case "interviewer":
@@ -1767,9 +1810,7 @@ export class SessionRuntime {
         return { model: settings.models.coach, effort: settings.effort.coach };
       case "checker":
         // It matches his words against a short list, and it runs after every pause, so the small model is enough.
-        return { model: "claude-sonnet-5-5" as const, effort: "low" as const };
-      default:
-        return { model: settings.models.scribe, effort: settings.effort.scribe };
+        return { model: "claude-sonnet-5-6" as const, effort: "low" as const };
     }
   }
 
@@ -1970,7 +2011,7 @@ export class SessionRuntime {
         }),
       );
     }
-    if (this.session.track === "lld") {
+    if (hasCode(this.session.track)) {
       tools.push(
         defineTool("read_code", "Read the candidate's C++ file as it is now, with line numbers, plus the result of the last syntax check.", {}, async () => {
           ch.codeSeen = Math.max(ch.codeSeen, this.session.code?.version ?? -1);
@@ -2119,7 +2160,7 @@ export class SessionRuntime {
         stepCode: () => ({}),
       }),
     ];
-    if (this.session.track === "lld") {
+    if (hasCode(this.session.track)) {
       tools.push(
         defineTool("read_code", "Read the candidate's C++ file as it is now, with line numbers.", {}, async () => {
           const content = (await this.readAttemptFile()) ?? (await this.deps.store.readFinalCode(this.session.id)) ?? "";
@@ -2237,7 +2278,7 @@ export class SessionRuntime {
 
   private async onCodeUpdate(version: number, content: string, peer: Peer): Promise<void> {
     const s = this.session;
-    if (s.track !== "lld" || !s.code) throw new UserError("not_lld", "This round has no code file.");
+    if (!hasCode(s.track) || !s.code) throw new UserError("not_lld", "This round has no code file.");
     if (s.status !== "live" && s.status !== "paused" && !this.acceptsLateEdit()) throw new UserError("not_live", "The round is over, so the code file is frozen.");
     if (!this.codeAbs) throw new UserError("no_file", "The code file is not available.");
     if (version <= s.code.version) {
@@ -2293,7 +2334,7 @@ export class SessionRuntime {
 
   private async onCodeRun(): Promise<void> {
     const s = this.session;
-    if (s.track !== "lld" || !s.code) throw new UserError("not_lld", "This round has no code file.");
+    if (!hasCode(s.track) || !s.code) throw new UserError("not_lld", "This round has no code file.");
     if (s.status !== "live" && s.status !== "paused") throw new UserError("not_live", "The round is over.");
     this.markActive();
     await this.runProgram("candidate");
@@ -2366,13 +2407,13 @@ export class SessionRuntime {
       if (fresh) await this.deps.store.writeFinalPng(s.id, fresh);
       const image = fresh ?? (await this.deps.store.readFinalPng(s.id));
       let finalCode: string | null = null;
-      if (s.track === "lld") {
+      if (hasCode(s.track)) {
         finalCode = (await this.readAttemptFile()) ?? (await this.deps.store.readFinalCode(s.id));
         if (finalCode !== null) await this.deps.store.writeFinalCode(s.id, finalCode);
       }
 
       let tester: TesterOutput | null = null;
-      if (s.track === "lld") {
+      if (hasCode(s.track)) {
         this.progress("testing", "Running the demo scenarios");
         tester = await this.runTester(finalCode);
       }
@@ -2578,86 +2619,6 @@ export class SessionRuntime {
     } catch (err) {
       this.warnOnce("lint", "Prose lint is unavailable", err);
       return [];
-    }
-  }
-
-  private async onDraft(): Promise<void> {
-    const s = this.session;
-    if (s.status !== "debriefed" || !s.scorecard) throw new UserError("not_ready", "Study notes can be drafted once the debrief is ready.");
-    if (this.drafting) throw new UserError("busy", "A draft is already being written.");
-    this.drafting = true;
-    try {
-      const date = localDate();
-      const { text, notesFileExists } = await buildScribeInput({
-        studyDir: this.deps.config.studyDir,
-        notesTemplate: await this.deps.prompts.notesTemplate(),
-        problem: this.problem,
-        session: s,
-        date,
-      });
-      const res = await this.deps.driver.runOnce({
-        role: "scribe",
-        ...this.roleModel("scribe"),
-        systemPrompt: async () =>
-          this.deps.prompts.render("scribe", { ...(await this.baseVars()), teaching_md: await this.deps.prompts.teachingMd(), max_ops: String(LIMITS.proposalOps) }),
-        tools: [],
-        fake: { problem: this.problem, scorecard: s.scorecard, notesFileExists, date, mode: s.mode, track: s.track },
-        usage: { sessionId: s.id, problemId: s.problemId, track: s.track, mode: s.mode },
-        turn: { text, meta: { kind: "oneshot" } },
-        output: { schema: ScribeOutputSchema, jsonSchema: toApiSchema(ScribeOutputSchema), fallbackJsonSchema: toCompatSchema(ScribeOutputSchema) },
-        maxTurns: 6,
-      });
-      if (!res.output) throw new DriverError("The scribe returned nothing.");
-      const proposal = await planProposal(this.deps.config.studyDir, s.id, res.output.ops, this.deps.guard);
-      await this.deps.store.saveProposal(s.id, proposal);
-      // A new draft has saved nothing yet, but the page still needs to know that notes were saved before.
-      s.studyNotes = { proposalId: proposal.id, status: proposal.status, appliedCount: 0, savedAt: s.studyNotes?.savedAt ?? null };
-      this.saveSoon();
-      this.log.info(`scribe drafted ${proposal.ops.length} ops in ${res.stats.durationMs} ms for session ${s.id}`);
-      this.broadcast({ type: "bookkeeping.proposal", proposal });
-    } catch (err) {
-      if (err instanceof UserError) throw err;
-      this.log.error(`Drafting study notes failed in session ${s.id}`, err instanceof DriverError ? err.detail : err);
-      throw new UserError("draft_failed", err instanceof DriverError ? err.message : "The study notes could not be drafted. Try again.");
-    } finally {
-      this.drafting = false;
-    }
-  }
-
-  /** Saves run one at a time, so a second Save reads the draft the first one left and cannot write it twice. */
-  private onApply(proposalId: string, opIds: string[]): Promise<void> {
-    const run = this.applying.then(() => this.applyNow(proposalId, opIds));
-    this.applying = run.catch(() => undefined);
-    return run;
-  }
-
-  private async applyNow(proposalId: string, opIds: string[]): Promise<void> {
-    const s = this.session;
-    const proposal = await this.deps.store.loadProposal(s.id, proposalId);
-    if (!proposal || proposal.sessionId !== s.id) throw new UserError("no_proposal", "That draft no longer exists. Draft again.");
-    // A repeated Save of a draft that is already in the files writes nothing; resending it settles the page that asked.
-    if (proposal.status === "applied") {
-      this.broadcast({ type: "bookkeeping.proposal", proposal });
-      return;
-    }
-    if (proposal.status !== "draft") throw new UserError("not_draft", "The files changed since the draft. Draft again.");
-    try {
-      const result = await applyProposal(this.deps.config.studyDir, proposal, opIds, this.deps.guard);
-      await this.deps.store.saveProposal(s.id, result.proposal);
-      s.studyNotes = {
-        proposalId: proposalId,
-        status: result.proposal.status,
-        appliedCount: (s.studyNotes?.proposalId === proposalId ? s.studyNotes.appliedCount : 0) + result.applied.length,
-        savedAt: result.applied.length > 0 ? new Date().toISOString() : (s.studyNotes?.savedAt ?? null),
-      };
-      await this.saveNow();
-      this.sendState();
-      this.log.info(`applied ${result.applied.length} ops, ${result.failed.length} failed, for session ${s.id}`);
-      this.broadcast({ type: "bookkeeping.applied", proposalId, applied: result.applied, failed: result.failed });
-      this.broadcast({ type: "bookkeeping.proposal", proposal: result.proposal });
-    } catch (err) {
-      this.log.error(`Saving study notes failed in session ${s.id}`, err);
-      throw new UserError("apply_failed", "The study notes could not be saved. Nothing was written. Draft again.");
     }
   }
 

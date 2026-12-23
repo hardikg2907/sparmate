@@ -4,6 +4,7 @@ import type { Track } from "../../shared/phases";
 import { fileLines, stepsOwningCodeRange } from "../../shared/stepCode";
 import type { Channel } from "../../shared/types";
 import { defineTool, textOutput, type RoomTool, type TurnMeta } from "./driver";
+import { hasCode } from "../../shared/roundTypes";
 
 const SILENT_ONLY = /^\s*(?:<silent\s*\/>\s*)+$/i;
 
@@ -112,7 +113,7 @@ export function createEmitBlockTool(ctx: EmitBlockContext): RoomTool {
             return textOutput("Checks of that step give only a count of what is open, so do not anchor to elements in it.", true);
           }
         } else {
-          if (ctx.track !== "lld") {
+          if (!hasCode(ctx.track)) {
             return textOutput("Code anchors are only available in LLD rounds.", true);
           }
           const code = await ctx.readCode();

@@ -20,3 +20,13 @@ describe("shipped problem checklists", () => {
     }
   });
 });
+
+describe("shipped problem order", () => {
+  it.each(["hld", "lld"] as const)("numbers every %s problem once", (track) => {
+    const orders = files
+      .map((file) => parseProblem(readFileSync(file, "utf8"), file, false).meta)
+      .filter((meta) => meta.track === track)
+      .map((meta) => meta.order);
+    expect([...orders].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual(orders.map((_, i) => i + 1));
+  });
+});

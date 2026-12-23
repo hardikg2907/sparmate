@@ -4,10 +4,10 @@ track: hld
 title: News Feed (Twitter/Instagram)
 difficulty: medium
 tags: [fan-out, read-heavy, caching, pagination, cdn]
+order: 5
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "News Feed (Twitter/Instagram)"
-notesFile: notes/c2-news-feed.md
 sources:
   - title: "Hello Interview: Design Facebook News Feed"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/fb-news-feed"

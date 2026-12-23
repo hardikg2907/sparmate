@@ -10,8 +10,8 @@ export function StepVerdictNote({ stepLabel, verdict, className }: { stepLabel: 
   if (!verdict) return null;
   const passed = verdict.verdict === "pass";
   return (
-    <section aria-label={`Verdict for ${stepLabel}`} className={cn("room-checklist px-3 py-2.5", className)}>
-      <p className="flex items-center gap-1.5 text-meta font-semibold text-muted-foreground">
+    <section aria-label={`Verdict for ${stepLabel}`} className={cn("border-b border-border px-5 py-2.5", className)}>
+      <p className="flex items-center gap-1.5 text-meta text-muted-foreground">
         <span className="truncate">{stepLabel}</span>
       </p>
       {passed ? (

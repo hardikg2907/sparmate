@@ -2,7 +2,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, symlink, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { atomicWrite, resolveInside, sha256 } from "./files";
+import { atomicWrite, resolveInside } from "./files";
 
 let base: string;
 let root: string;
@@ -14,12 +14,12 @@ beforeAll(async () => {
   outside = join(base, "outside");
   await mkdir(join(root, "notes"), { recursive: true });
   await mkdir(outside);
-  await writeFile(join(root, "TRACKER.md"), "tracker\n");
+  await writeFile(join(root, "KEEP.md"), "keep\n");
   await writeFile(join(outside, "secret.txt"), "secret\n");
   await symlink(outside, join(root, "link-dir"));
   await symlink(join(outside, "secret.txt"), join(root, "notes", "link-file.md"));
   await symlink(join(outside, "does-not-exist.txt"), join(root, "notes", "dangling.md"));
-  await symlink(join(root, "TRACKER.md"), join(root, "notes", "inside-link.md"));
+  await symlink(join(root, "KEEP.md"), join(root, "notes", "inside-link.md"));
 });
 
 afterAll(async () => {
@@ -28,7 +28,7 @@ afterAll(async () => {
 
 describe("resolveInside", () => {
   it("returns the real path of an existing file", async () => {
-    expect(await resolveInside(root, "TRACKER.md")).toBe(join(root, "TRACKER.md"));
+    expect(await resolveInside(root, "KEEP.md")).toBe(join(root, "KEEP.md"));
   });
 
   it("returns the path of a file that does not exist yet", async () => {
@@ -42,7 +42,7 @@ describe("resolveInside", () => {
   it("works when the root itself is reached through a symlink", async () => {
     const alias = join(base, "root-alias");
     await symlink(root, alias);
-    expect(await resolveInside(alias, "TRACKER.md")).toBe(join(root, "TRACKER.md"));
+    expect(await resolveInside(alias, "KEEP.md")).toBe(join(root, "KEEP.md"));
   });
 
   it.each(["../outside/secret.txt", "notes/../../outside/secret.txt", "../root-sibling.md", "notes/../.."])("rejects the traversal %s", async (relative) => {
@@ -69,7 +69,7 @@ describe("resolveInside", () => {
   });
 
   it("accepts a symlink that stays inside the root and returns its real target", async () => {
-    expect(await resolveInside(root, "notes/inside-link.md")).toBe(join(root, "TRACKER.md"));
+    expect(await resolveInside(root, "notes/inside-link.md")).toBe(join(root, "KEEP.md"));
   });
 
   it("rejects a root that does not exist", async () => {
@@ -121,13 +121,5 @@ describe("atomicWrite", () => {
     }
     await writer;
     for (const size of seen) expect([4, big.length]).toContain(size);
-  });
-});
-
-describe("sha256", () => {
-  it("returns the lower-case hex digest of the UTF-8 text", () => {
-    expect(sha256("")).toBe("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-    expect(sha256("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-    expect(sha256("café")).toBe("850f7dc43910ff890f8879c0ed26fe697c93a067ad93a7d50f466a7028a9bf4e");
   });
 });

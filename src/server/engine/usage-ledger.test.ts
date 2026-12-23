@@ -25,7 +25,7 @@ describe("parseUsageRecord", () => {
       track: "hld",
       mode: "interview",
       role: "interviewer",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       effort: "high",
       inputTokens: 1000,
       outputTokens: 200,
@@ -47,7 +47,7 @@ describe("parseUsageRecord", () => {
       sessionId: null,
       problemId: "p1",
       role: "brief-writer",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       effort: "medium",
       inputTokens: 1000,
       outputTokens: 200,
@@ -64,7 +64,7 @@ describe("parseUsageRecord", () => {
   });
 
   describe("drill fields", () => {
-    const line = (extra: Record<string, unknown>) => JSON.stringify({ time: "2026-11-01T10:00:00.000Z", role: "grader", model: "claude-sonnet-5-5", ...extra });
+    const line = (extra: Record<string, unknown>) => JSON.stringify({ time: "2026-11-01T10:00:00.000Z", role: "grader", model: "claude-sonnet-5-6", ...extra });
 
     it("reads a valid attempt id and drill kind", () => {
       const rec = parseUsageRecord(line({ drillAttemptId: "0123456789abcdef", drillKind: "deep_dive" }));
@@ -173,7 +173,7 @@ describe("UsageLedger file operations and aggregations", () => {
       drillAttemptId: null,
       drillKind: null,
       role: "interviewer",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       effort: "low",
       inputTokens: 1000,
       outputTokens: 200,
@@ -203,7 +203,7 @@ describe("UsageLedger file operations and aggregations", () => {
       drillAttemptId: null,
       drillKind: null,
       role: "judge",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       effort: "high",
       inputTokens: 3000,
       outputTokens: 800,
@@ -416,7 +416,7 @@ describe("UsageLedger cost honesty and local days", () => {
   it("prices a legacy row at the dearest known model because its label cannot be trusted", async () => {
     await writeFile(filePath, JSON.stringify({ ...base, time: "2026-11-06T10:00:00.000Z" }) + "\n", "utf8");
     const [row] = await new UsageLedger({ filePath }).readAll();
-    const opus = estimateCostUsd("claude-opus-5-5", row!);
+    const opus = estimateCostUsd("claude-opus-5-6", row!);
     expect(row!.costUsd).toBeCloseTo(opus!);
     expect(row!.costUsd).toBeGreaterThan(estimateCostUsd("claude-haiku-5-5", row!)!);
   });
@@ -426,7 +426,7 @@ describe("UsageLedger cost honesty and local days", () => {
     vi.setSystemTime(new Date("2026-11-07T10:00:00Z"));
     const ledger = new UsageLedger({ filePath });
     ledger.record({ ...base, time: "2026-11-07T01:00:00.000Z", cost: 0.5, costUsd: 0.5 });
-    ledger.record({ ...base, role: "judge", model: "claude-sonnet-5-5", time: "2026-11-07T02:00:00.000Z", cost: 0.25, costUsd: 0.25, ok: false });
+    ledger.record({ ...base, role: "judge", model: "claude-sonnet-5-6", time: "2026-11-07T02:00:00.000Z", cost: 0.25, costUsd: 0.25, ok: false });
     const s = await ledger.summary({ timeZone: "UTC" });
     expect(s.totals.calls).toBe(2);
     expect(s.totals.failedCalls).toBe(1);
@@ -471,7 +471,7 @@ describe("UsageLedger drill cost", () => {
     drillAttemptId: null,
     drillKind: null,
     role: "grader",
-    model: "claude-sonnet-5-5",
+    model: "claude-sonnet-5-6",
     effort: "low",
     inputTokens: 10,
     outputTokens: 10,

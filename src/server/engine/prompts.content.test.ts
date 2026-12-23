@@ -29,7 +29,7 @@ async function renderEverything(loader: PromptLoader, level: (typeof LEVEL_IDS)[
     const extra: Record<string, string> = Object.fromEntries(PROMPT_VARS[name].map((k) => [k, "x"]));
     if (name === "judge-hld") extra.rubric = await loader.rubric("hld");
     if (name === "judge-lld") extra.rubric = await loader.rubric("lld");
-    if (name === "coach" || name === "scribe") extra.teaching_md = await loader.teachingMd();
+    if (name === "coach") extra.teaching_md = await loader.teachingMd();
     out.set(`${level}:${name}`, await loader.render(name, { ...vars, ...extra }));
   }
   return out;
@@ -49,7 +49,6 @@ describe("prompts ship with the app", () => {
     const loader = new PromptLoader(contentDir);
     reads.paths.length = 0;
     for (const level of LEVEL_IDS) await renderEverything(loader, level);
-    await loader.notesTemplate();
     expect(reads.paths.length).toBeGreaterThan(0);
     for (const path of reads.paths) expect(resolve(path).startsWith(contentDir + sep), path).toBe(true);
   });
@@ -62,13 +61,12 @@ describe("prompts ship with the app", () => {
     const rendered = await renderEverything(loader, "mid");
     expect(rendered.size).toBe(Object.keys(PROMPT_VARS).length);
     expect(await loader.teachingMd()).toContain("Teaching Contract");
-    expect(await loader.notesTemplate()).toContain("<Topic ID>");
     for (const path of reads.paths) expect(resolve(path).startsWith(copy + sep), path).toBe(true);
   });
 
-  it("ships the teaching contract and the notes template as content files", async () => {
+  it("ships the teaching contract as a content file", async () => {
     const files = await readdir(join(APP_ROOT, "content"));
-    expect(files).toEqual(expect.arrayContaining(["teaching.md", "notes-template.md"]));
+    expect(files).toEqual(expect.arrayContaining(["teaching.md"]));
     expect(files).not.toContain("candidate.example.md");
   });
 
@@ -76,7 +74,6 @@ describe("prompts ship with the app", () => {
     const loader = new PromptLoader(join(APP_ROOT, "content"));
     const rendered = await renderEverything(loader, "junior");
     rendered.set("teaching", await loader.teachingMd());
-    rendered.set("notes-template", await loader.notesTemplate());
     for (const [name, text] of rendered) {
       // The judge's output key is fixed for old saved rounds, so it is the one allowed mention.
       const withoutKey = text.replaceAll("verdict.sde2", "");

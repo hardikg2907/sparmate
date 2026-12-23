@@ -32,7 +32,6 @@ const played: SessionHistoryItem = {
   status: "debriefed",
   verdict: "lean_no_hire",
   pause: null,
-  notesSaved: false,
   gaps: [{ title: "Capacity math that changes the design", goodLooksLike: "Each number ends with a decision.", severity: "high", done: false }],
 };
 
@@ -48,7 +47,7 @@ const usageRow = (attemptId: string, cost: number): UsageRecord => ({
   drillAttemptId: attemptId,
   drillKind: "capacity",
   role: "grader",
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   effort: "low",
   inputTokens: 10,
   outputTokens: 10,

@@ -156,19 +156,19 @@ describe("removeAttemptIfUntouched", () => {
   });
 
   it.each([
-    "TRACKER.md",
+    "KEEP.md",
     "notes/x.md",
     "lld/parking-lot/other.cpp",
-    "lld/../TRACKER.md",
+    "lld/../KEEP.md",
     "/etc/passwd",
-    "lld/parking-lot/attempt-2026-10-30.cpp/../../../TRACKER.md",
+    "lld/parking-lot/attempt-2026-10-30.cpp/../../../KEEP.md",
     "lld//attempt-2026-10-30.cpp",
   ])("refuses the path %j without touching anything", async (path) => {
-    await writeFile(join(root, "TRACKER.md"), "- [ ] keep\n");
+    await writeFile(join(root, "KEEP.md"), "- [ ] keep\n");
     await mkdir(join(root, "notes"), { recursive: true });
     await writeFile(join(root, "notes", "x.md"), "keep\n");
     await expect(removeAttemptIfUntouched(root, path, "T")).rejects.toThrow("Invalid attempt file path");
-    expect(await readFile(join(root, "TRACKER.md"), "utf8")).toBe("- [ ] keep\n");
+    expect(await readFile(join(root, "KEEP.md"), "utf8")).toBe("- [ ] keep\n");
     expect(await readFile(join(root, "notes", "x.md"), "utf8")).toBe("keep\n");
   });
 

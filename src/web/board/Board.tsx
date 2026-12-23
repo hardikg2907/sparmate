@@ -3,7 +3,7 @@ import "@excalidraw/excalidraw/index.css";
 import "./board.css";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ForwardedRef } from "react";
 import { CaptureUpdateAction, Excalidraw, MainMenu, exportToBlob, hashElementsVersion } from "@excalidraw/excalidraw";
-import type { ExcalidrawImperativeAPI, ExcalidrawInitialDataState, UIOptions } from "@excalidraw/excalidraw/types";
+import type { AppState, ExcalidrawImperativeAPI, ExcalidrawInitialDataState, UIOptions } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement, OrderedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BoardPin } from "../../shared/types";
 import { withFrameMembership } from "../../shared/graph/frames";
@@ -12,16 +12,18 @@ import { BoardPalette } from "./BoardPalette";
 import { PinLayer } from "./PinLayer";
 import { findStepFrame, hasStepFrames, newStepFrames, stepFrameAt } from "./stepFrames";
 import { loadBoardFonts, loadSceneFonts } from "./fonts";
+import { ImageIcon } from "../components/icons";
 import { arrowSpecFor, shapeSpecFor, type ArrowPreset, type ShapeKind } from "./palette";
 import { findShapeByLabel, isBindableShape, planArrow, planShape, type ArrowPlan, type BindableShape, type Point } from "./elements";
 import { resolveBoardFocusTarget, type BoardFocusResult } from "../lib/roomAnchor";
+import { type Track } from "../../shared/roundTypes";
 
 export interface BoardProps {
   sessionId: string;
   /** Saved scene to start from (GET /api/sessions/:id/board). Loaded through Excalidraw's initialData. */
   initialElements: readonly Record<string, unknown>[];
   initialVersion: number;
-  track: "hld" | "lld";
+  track: Track;
   theme: "light" | "dark";
   readOnly?: boolean;
   /** Notes the AI attached to elements, drawn over the canvas. */
@@ -117,6 +119,9 @@ function reducedMotion(): boolean {
 const STYLE_PANEL_WIDTH = 232;
 /** Below this width Excalidraw docks the panel elsewhere, so the view keeps the whole width. */
 const STYLE_PANEL_MIN_WIDTH = 720;
+/** The component dock floats over the left edge of the canvas. */
+const DOCK_WIDTH = 56;
+const DOT_GAP = 22;
 
 function showStepOn(api: ExcalidrawImperativeAPI, step: string | null, animate: boolean): void {
   const elements = api.getSceneElements();
@@ -131,7 +136,7 @@ function showStepOn(api: ExcalidrawImperativeAPI, step: string | null, animate: 
   api.scrollToContent(target, {
     fitToViewport: true,
     // Excalidraw's style panel opens on the left once a shape or tool is picked, and would cover the first frame.
-    canvasOffsets: { left: api.getAppState().width >= STYLE_PANEL_MIN_WIDTH ? STYLE_PANEL_WIDTH : 0 },
+    canvasOffsets: { left: api.getAppState().width >= STYLE_PANEL_MIN_WIDTH ? STYLE_PANEL_WIDTH : DOCK_WIDTH },
     viewportZoomFactor: frame && drawn.length === 0 ? 0.92 : 0.9,
     // Without a cap a single small box would open at several hundred percent.
     maxZoom: 1,
@@ -191,6 +196,8 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
   const [initialData] = useState<ExcalidrawInitialDataState>(() => ({
     elements: [...(seeded.current ? newStepFrames(track) : []), ...(initialElements as unknown as readonly ExcalidrawElement[])],
     scrollToContent: true,
+    // The page draws the dotted paper behind the canvas. Images exported for the judge set their own white.
+    appState: { viewBackgroundColor: "transparent" },
   }));
   const scene = useRef<SceneState>({ loaded: false, lastHash: 0, latest: [], dirty: false, timer: null, version: initialVersion });
 
@@ -217,6 +224,29 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
     };
   }, []);
 
+  // Excalidraw places the pointer from where it last measured the canvas, which the side panes move.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!api || !el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => api.refresh());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [api]);
+
+  // The dots move and scale with the drawing, or the paper would slide under it.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!api || !el) return;
+    const place = (scrollX: number, scrollY: number, zoom: number) => {
+      // Far out, the dots would crowd into a grey wash.
+      const gap = DOT_GAP * (zoom < 0.5 ? zoom * 4 : Math.max(zoom, 1));
+      el.style.setProperty("--dot-gap", `${gap}px`);
+      el.style.setProperty("--dot-x", `${scrollX * zoom}px`);
+      el.style.setProperty("--dot-y", `${scrollY * zoom}px`);
+    };
+    return api.onScrollChange((scrollX, scrollY, zoom) => place(scrollX, scrollY, zoom.value));
+  }, [api]);
+
   const flush = useCallback(() => {
     const s = scene.current;
     if (s.timer) {
@@ -233,7 +263,10 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
   useEffect(() => flush, [flush]);
 
   const handleChange = useCallback(
-    (elements: readonly OrderedExcalidrawElement[]) => {
+    (elements: readonly OrderedExcalidrawElement[], appState: AppState) => {
+      // The image dialog needs white paper for as long as it is open; the page draws the paper the rest of the time.
+      const paper = appState.openDialog?.name === "imageExport" ? "#ffffff" : "transparent";
+      if (appState.viewBackgroundColor !== paper) apiRef.current?.updateScene({ appState: { viewBackgroundColor: paper }, captureUpdate: CaptureUpdateAction.NEVER });
       const s = scene.current;
       const hash = hashElementsVersion(elements);
       if (!s.loaded) {
@@ -347,7 +380,7 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
         const { targets } = resolution;
         current.scrollToContent(targets, {
           fitToViewport: true,
-          canvasOffsets: { left: current.getAppState().width >= STYLE_PANEL_MIN_WIDTH ? STYLE_PANEL_WIDTH : 0 },
+          canvasOffsets: { left: current.getAppState().width >= STYLE_PANEL_MIN_WIDTH ? STYLE_PANEL_WIDTH : DOCK_WIDTH },
           viewportZoomFactor: 0.45,
           maxZoom: 1,
           animate: !reducedMotion(),
@@ -398,26 +431,34 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
 
   return (
     <div ref={wrapRef} className="ir-board">
-      {!readOnly && (
-        <BoardPalette
-          track={track}
-          theme={theme}
-          disabled={!ready}
-          onInsertShape={(kind: ShapeKind, fromMouse) => {
-            insertShape(kind);
-            if (fromMouse) focusCanvas();
-          }}
-          onInsertArrow={(preset, fromMouse) => {
-            insertArrow(preset);
-            if (fromMouse) focusCanvas();
-          }}
-        />
-      )}
       <div className="ir-board__canvas">
         <div className="ir-board__canvas-inner">
+          {!readOnly && (
+            <BoardPalette
+              track={track}
+              disabled={!ready}
+              onInsertShape={(kind: ShapeKind, fromMouse) => {
+                insertShape(kind);
+                if (fromMouse) focusCanvas();
+              }}
+              onInsertArrow={(preset, fromMouse) => {
+                insertArrow(preset);
+                if (fromMouse) focusCanvas();
+              }}
+            />
+          )}
           <Excalidraw excalidrawAPI={setApi} initialData={initialData} theme={theme} viewModeEnabled={readOnly} aiEnabled={false} UIOptions={UI_OPTIONS} onChange={handleChange}>
             <MainMenu>
-              <MainMenu.DefaultItems.SaveAsImage />
+              <MainMenu.Item
+                icon={<ImageIcon size={16} />}
+                data-testid="image-export-button"
+                onSelect={() =>
+                  // The dialog copies the canvas colour as it opens, and black lines on a see-through image vanish in a dark viewer.
+                  api?.updateScene({ appState: { viewBackgroundColor: "#ffffff", openDialog: { name: "imageExport" } }, captureUpdate: CaptureUpdateAction.NEVER })
+                }
+              >
+                Save as image
+              </MainMenu.Item>
               <MainMenu.DefaultItems.ClearCanvas />
               <MainMenu.DefaultItems.ChangeCanvasBackground />
               <MainMenu.DefaultItems.Help />

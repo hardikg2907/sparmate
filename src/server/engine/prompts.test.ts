@@ -2,7 +2,6 @@ import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LEVEL_IDS } from "../../shared/levels";
-import { LIMITS } from "../../shared/protocol";
 import { APP_ROOT } from "./config";
 import {
   COMMON_VARS,
@@ -87,6 +86,7 @@ describe("focus text", () => {
     expect(focusText({ title: "Hot keys", goodLooksLike: "Split the key." }, "Deep dives")).toContain(
       'The gap belongs to the Deep dives step: the gap counts as practised when that step passes with no "I\'m stuck" on it',
     );
+    expect(focusText({ title: "Hot keys", goodLooksLike: "Split the key." }, "Deep dives")).toContain("he can go straight to the Deep dives step");
   });
 });
 
@@ -181,15 +181,6 @@ describe("target level in prompts", () => {
         expect(out, `${level}:${name}`).not.toMatch(/\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*\}\}/);
       }
     }
-  });
-});
-
-describe("scribe prompt", () => {
-  it("states the operation cap the proposal accepts", async () => {
-    const loader = new PromptLoader(join(APP_ROOT, "content"));
-    const vars: Record<string, string> = {};
-    for (const k of [...COMMON_VARS, ...PROMPT_VARS.scribe]) vars[k] = k === "max_ops" ? String(LIMITS.proposalOps) : `<${k}>`;
-    expect(await loader.render("scribe", vars as never)).toContain(`at most ${LIMITS.proposalOps} operations`);
   });
 });
 

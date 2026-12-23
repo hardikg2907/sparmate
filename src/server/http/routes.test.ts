@@ -246,7 +246,7 @@ describe("Usage routes", () => {
       drillAttemptId: null,
       drillKind: null,
       role: "interviewer",
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       effort: "low",
       inputTokens: 1,
       outputTokens: 1,

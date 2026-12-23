@@ -20,7 +20,7 @@ export function Badge({ tone = "neutral", mono, className, children, ...rest }: 
   return (
     <span
       className={cn(
-        "tint inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-transparent px-2 py-px text-meta font-semibold transition-colors",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 py-0.5 text-meta font-medium transition-colors",
         mono && "font-mono",
         TONE_CLASS[tone],
         className,
