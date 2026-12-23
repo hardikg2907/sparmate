@@ -11,43 +11,34 @@ export interface SetupStep {
   action?: ReactNode;
 }
 
-/** The first-run hero body: four steps, the first one still open is lit. */
+/** What a new user sees in place of a pick: the steps, with the first open one in ink. */
 export function SetupChecklist({ steps }: { steps: readonly SetupStep[] }) {
   const current = steps.findIndex((s) => !s.done);
   return (
     <>
-      <h2 id="hero-title" className="text-display font-bold ">
+      <h1 id="hero-title" className="text-display font-bold text-foreground sm:text-mega">
         Set up in {steps.length === 4 ? "four" : steps.length} steps
-      </h2>
-      <p className="mt-2 max-w-[56ch] text-body text-muted-foreground">Two minutes of setup, then your first round. Everything else fills in by itself.</p>
-      <ol className="mt-6 space-y-2.5">
+      </h1>
+      <p className="mt-3 max-w-[60ch] text-lead text-muted-foreground">Two minutes of setup, then your first round. Everything else fills in by itself.</p>
+      <ol className="mt-8 divide-y divide-border">
         {steps.map((step, index) => (
-          <li
-            key={step.id}
-            aria-current={index === current ? "step" : undefined}
-            className={cn(
-              "mesh-tile flex flex-wrap items-center gap-x-3.5 gap-y-2 rounded-xl px-4 py-3 sm:flex-nowrap",
-              index === current ? "ring-1 ring-white/50" : step.done ? "" : "opacity-90",
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                "grid size-7 shrink-0 place-items-center rounded-full text-ui font-bold",
-                step.done ? "bg-success-fill text-background" : index === current ? "bg-white text-[#1a1442]" : "ring-1 ring-inset ring-white/40",
-              )}
-            >
-              {step.done ? <CheckIcon size={14} /> : index + 1}
+          <li key={step.id} aria-current={index === current ? "step" : undefined} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:flex-nowrap">
+            <span aria-hidden="true" className={cn("w-5 shrink-0 self-start text-ui tabular-nums", index === current ? "font-semibold text-foreground" : "text-muted-foreground")}>
+              {index + 1}.
             </span>
-            <div className="min-w-0 flex-1 max-sm:basis-[10rem]">
-              <p className={cn("text-body font-semibold", step.done && "line-through decoration-1")}>
-                {step.title}
-                {step.done ? <span className="sr-only"> (done)</span> : null}
-              </p>
-              <p className="text-ui text-muted-foreground sm:truncate">{step.detail}</p>
+            <div className="min-w-0 flex-1 max-sm:basis-[12rem]">
+              <p className={cn("text-body font-medium", step.done ? "text-muted-foreground" : "text-foreground")}>{step.title}</p>
+              <p className="text-ui text-muted-foreground">{step.detail}</p>
             </div>
-            <span className="max-sm:basis-full max-sm:pl-[2.625rem]">
-              {step.done ? <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-meta font-bold text-success">Done</span> : (step.action ?? null)}
+            <span className="shrink-0 max-sm:basis-full max-sm:pl-9 [&_.btn]:max-sm:h-10">
+              {step.done ? (
+                <span className="inline-flex items-center gap-1.5 text-ui text-success">
+                  <CheckIcon size={14} />
+                  Done
+                </span>
+              ) : (
+                (step.action ?? null)
+              )}
             </span>
           </li>
         ))}
