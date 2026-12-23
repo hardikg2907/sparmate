@@ -71,12 +71,11 @@ const PAGES: { href: string; label: string; keywords?: string }[] = [
   { href: "/", label: "Today" },
   { href: "/practice", label: "Practice", keywords: "rounds library" },
   ...ROUND_TYPE_IDS.map((id) => ({ href: `/practice/${id}`, label: TRACK_TITLE_SHORT[id], keywords: `practice ${TRACK_LABEL[id]}` })),
-  { href: "/practice/dsa", label: "DSA log", keywords: "practice leetcode" },
+  { href: "/practice/dsa", label: "DSA log", keywords: "practice progress leetcode" },
   { href: "/practice/drills", label: "Drills", keywords: "practice gym" },
   { href: "/practice/new", label: "Practise any question", keywords: "custom own" },
   { href: "/progress", label: "Progress" },
   { href: "/progress#skills", label: "Skills", keywords: "progress scores" },
-  { href: "/progress#dsa", label: "DSA progress", keywords: "leetcode" },
   { href: "/progress#history", label: "History", keywords: "progress rounds" },
   { href: "/usage", label: "Usage", keywords: "cost tokens" },
 ];

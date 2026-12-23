@@ -297,7 +297,7 @@ export function Hero({ hero, data, ctx, now, dsa, dsaLoading, due, next, onSeePl
         </>
       }
     >
-      <Line>Every problem is done, or none is loaded. Add your own question, or look through the library.</Line>
+      <Line>Every problem is done, or none is loaded. Add your own question, or do one again from Practice.</Line>
     </Block>
   );
 }
@@ -335,7 +335,7 @@ export function FirstRunHero({ pick, data, ctx }: { pick: TodayHero; data: Study
     {
       id: "round",
       title: "Play your first round",
-      detail: problem ? `${problem.title} is a good first problem, ${first} min` : "Choose a problem from the library",
+      detail: problem ? `${problem.title} is a good first problem, ${first} min` : "Choose a problem in Practice",
       done: false,
       action: problem ? (
         <Button
@@ -349,7 +349,7 @@ export function FirstRunHero({ pick, data, ctx }: { pick: TodayHero; data: Study
         </Button>
       ) : (
         <Button asChild size="sm" variant={open === "round" ? "default" : "outline"}>
-          <Link href="/practice">Open the library</Link>
+          <Link href="/practice">Open Practice</Link>
         </Button>
       ),
     },

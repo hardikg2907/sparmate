@@ -520,11 +520,6 @@ body {
     transform: translateY(-2px);
   }
 }
-@keyframes ir-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @keyframes ir-fade-in {
   from {
     opacity: 0;
@@ -582,22 +577,6 @@ body {
     transform: none;
   }
 }
-@keyframes ir-fill-x {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes ir-grow-y {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: none;
-  }
-}
 @keyframes ir-shimmer {
   from {
     background-position: 150% 0;
@@ -623,9 +602,6 @@ body {
 .typing-dot:nth-child(3) {
   animation-delay: 0.3s;
 }
-.spin {
-  animation: ir-spin 0.9s linear infinite;
-}
 /* The thinking indicator waits a beat so quick silent turns do not flash it. */
 .fade-in-late {
   animation: ir-fade-in 0.2s ease-out 0.5s both;
@@ -643,9 +619,6 @@ body {
 }
 .jump-latest:hover {
   background: var(--muted);
-}
-.page-enter {
-  animation: ir-rise 0.36s var(--ease-out-quick) backwards;
 }
 .drill-settle {
   animation: ir-settle 0.2s var(--ease-out-quick) 0.35s backwards;
@@ -680,20 +653,6 @@ body {
 .reveal-children > :nth-child(n + 6) {
   animation-delay: 250ms;
 }
-/*
- * Meters and pips fill from their start edge after their section has risen in. `--j` is the segment's own step,
- * kept apart from `--i` so a meter inside a staggered section does not inherit the section's delay twice.
- */
-.fill-x {
-  transform-origin: left center;
-  animation: ir-fill-x 0.5s var(--ease-out-quick) backwards;
-  animation-delay: calc(var(--fill-at, 250ms) + min(var(--j, 0), 12) * 45ms);
-}
-.grow-y {
-  transform-origin: center bottom;
-  animation: ir-grow-y 0.55s var(--ease-out-quick) backwards;
-  animation-delay: calc(var(--fill-at, 250ms) + min(var(--j, 0), 30) * 18ms);
-}
 /* A one-off ring that draws the eye to something that just appeared, such as a new requirement. */
 .attention {
   animation: ir-attention 0.9s ease-out 2;
@@ -706,12 +665,6 @@ body {
 }
 .lift:hover {
   border-color: var(--border-strong);
-  background-color: var(--muted);
-}
-.lift-row {
-  transition: background-color 0.15s;
-}
-.lift-row:hover {
   background-color: var(--muted);
 }
 .skeleton {
@@ -749,9 +702,6 @@ body {
 .plan-over-solid {
   background: repeating-linear-gradient(-45deg, var(--warning-soft) 0 6px, color-mix(in srgb, var(--warning-fill) 28%, var(--warning-soft)) 6px 10px);
   box-shadow: inset 0 0 0 1px var(--warning-fill);
-}
-.shadow-float {
-  box-shadow: var(--shadow-float);
 }
 
 @media (prefers-reduced-motion: reduce) {
