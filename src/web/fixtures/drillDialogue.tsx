@@ -1,8 +1,6 @@
 import { useState } from "react";
 import type { DrillPrompt, DrillTurn } from "../../shared/drills";
-import { Button } from "../components/ui";
-import { ArrowLeftIcon } from "../components/icons";
-import { ConversationView, PromptView } from "../pages/DrillPage";
+import { ConversationView, DrillHeader, StartOverButton, TaskPane, WorkSplit } from "../pages/DrillPage";
 
 const PROMPT: DrillPrompt = {
   drill: "tradeoff",
@@ -26,22 +24,15 @@ const TURNS: DrillTurn[] = [
   { role: "grader", text: "What does that merge cost on every read of the feed?" },
 ];
 
-/** A dialogue drill after the first question: the prompt on the left, the thread and the reply box on the right. */
+/** A dialogue drill after the first question: the task on the left, the thread and the reply box on the right. */
 export function DrillDialogueFixture() {
   const [reply, setReply] = useState("");
+  const [startedAt] = useState(() => Date.now() - 340_000);
   return (
-    <div className="page-canvas flex h-full min-h-0 flex-col overflow-y-auto">
-      <header className="sticky top-0 z-20 shrink-0 border-b border-border/70 bg-card/90">
-        <div className="mx-auto flex h-14 max-w-[1224px] items-center gap-4 px-4 sm:px-8">
-          <Button variant="ghost" size="sm">
-            <ArrowLeftIcon size={14} />
-            Practice
-          </Button>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-[1224px] flex-1 px-4 pb-16 pt-8 sm:px-8">
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <PromptView prompt={PROMPT} />
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-background">
+      <DrillHeader prompt={PROMPT} heading clock={{ startedAt }} actions={<StartOverButton onClick={() => undefined} />} />
+      <main className="flex flex-1 flex-col">
+        <WorkSplit left={<TaskPane prompt={PROMPT} />}>
           <ConversationView
             conversation={{ attemptId: "a1b2c3d4e5f60099", turns: TURNS, asked: 1, of: 2 }}
             reply={reply}
@@ -49,9 +40,8 @@ export function DrillDialogueFixture() {
             busy={false}
             error={null}
             onSend={() => undefined}
-            onStartOver={() => undefined}
           />
-        </div>
+        </WorkSplit>
       </main>
     </div>
   );

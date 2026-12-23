@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   CONVERSATION_MOVED,
   DRILL_IN_PROGRESS,
@@ -6,29 +6,31 @@ import {
   OUTCOME_LABEL,
   READY_TO_CLOSE,
   type DrillOpen,
+  type DrillOutcome,
   type DrillPrompt,
   type DrillResult,
   type DrillTarget,
   type DrillTurn,
   type DrillTurnResponse,
 } from "../../shared/drills";
+import { BAR_SCORE } from "../../shared/progress";
 import { ApiError, api } from "../backend";
 import { ConfirmModal } from "../components/ConfirmModal";
-import { DrillIcon } from "../components/DrillIcon";
 import { Markdown } from "../components/Markdown";
-import { ArrowLeftIcon, CheckIcon, WarnIcon } from "../components/icons";
-import { InfoTip, TrackChip } from "../components/study";
-import { Alert, Badge, Button, Card, Skeleton, Spinner, Textarea, cn } from "../components/ui";
+import { SkillMeter } from "../components/SkillMeter";
+import { ArrowLeftIcon, CheckIcon, TrendIcon, WarnIcon } from "../components/icons";
+import { InfoTip, TRACK_TITLE_SHORT } from "../components/study";
+import { Alert, Button, Card, Disclosure, SectionTitle, Skeleton, Spinner, Textarea, cn } from "../components/ui";
 import { parseDay, shortDay } from "../lib/dates";
-import { scoreFill } from "../lib/scoreTone";
 import { testHooksEnabled } from "../session/testHooks";
 import { countdownText, useCountdown } from "../lib/useCountdown";
 import { clockStart, earlyNote } from "../lib/drillStart";
-import { Link, drillPath, guardNavigation, navigate } from "../router";
+import { Link, drillPath, guardNavigation } from "../router";
 import { HOW_A_GAP_CLOSES, Pips } from "./Gym";
 import type { PageContext } from "./context";
 
 const MAX_ANSWER = 8000;
+const FOLLOW_UPS = "One or two follow-up questions come before the result.";
 
 export interface Conversation {
   attemptId: string;
@@ -54,8 +56,8 @@ const conversationGone = (failure: unknown) => failure instanceof ApiError && (f
 const answerInProgress = (failure: unknown) => failure instanceof ApiError && failure.status === 409 && failure.message === DRILL_IN_PROGRESS;
 
 /**
- * One drill, full screen like a round: the prompt on the left, the answer on the right, and a soft timer that shows
- * overtime and never blocks. Submitting swaps the screen for the result. The caller keys the page by its target, so a
+ * One drill, full screen like a round: a short start page, then the task on the left and the answer on the right, with a
+ * soft timer that shows overtime and never blocks. Submitting swaps the screen for the result. The caller keys the page by its target, so a
  * page never outlives the drill it was opened for.
  */
 export function DrillPage({ target }: { ctx: PageContext; target: DrillTarget }) {
@@ -74,6 +76,7 @@ export function DrillPage({ target }: { ctx: PageContext; target: DrillTarget })
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [replyText, setReplyText] = useState("");
   const [restarting, setRestarting] = useState(false);
+  const [started, setStarted] = useState(false);
   // Each call sends only the time since the previous one, so the server's sum over the calls is the real time.
   const segmentStart = useRef<number | null>(null);
   // False once the page is gone, so a response that lands late writes nothing.
@@ -100,7 +103,10 @@ export function DrillPage({ target }: { ctx: PageContext; target: DrillTarget })
         setBusy(false);
         setRestarting(false);
         // A resumed conversation runs from when it opened; a new answer waits for its first change.
-        if (p.open) segmentStart.current = Date.now();
+        if (p.open) {
+          segmentStart.current = Date.now();
+          setStarted(true);
+        }
         setStartedAt((held) => (p.open ? openedAtMs(p.open) : held));
         document.title = `${p.title} · Sparmate`;
       },
@@ -259,33 +265,48 @@ export function DrillPage({ target }: { ctx: PageContext; target: DrillTarget })
     setRevising(true);
   };
 
+  const working = prompt !== null && !loadError && (result ? revising : conversation !== null || started);
+  // Each stage is a new page to the reader, so none starts at the scroll position the last one was left at.
+  const stage = result ? (revising ? "revise" : "result") : working ? "work" : "start";
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [stage]);
   return (
-    <div className="page-canvas flex h-full min-h-0 flex-col overflow-y-auto">
-      <TopBar prompt={prompt} startedAt={startedAt} running={!result} />
-      <main tabIndex={-1} className="mx-auto w-full max-w-[1224px] flex-1 px-4 pb-16 pt-8 sm:px-8">
+    <div ref={scroller} className="flex h-full min-h-0 flex-col overflow-y-auto bg-background">
+      <DrillHeader
+        prompt={prompt}
+        heading={working}
+        clock={working && !result ? { startedAt } : null}
+        actions={conversation && !result ? <StartOverButton disabled={busy} onClick={() => setRestarting(true)} /> : null}
+      />
+      <main tabIndex={-1} className="flex flex-1 flex-col">
         {loadError ? (
-          <Alert
-            tone="bad"
-            role="alert"
-            icon={<WarnIcon size={16} />}
-            title="This drill is not available"
-            actions={
-              <Button asChild>
-                <Link href="/practice/drills">Back to Practice</Link>
-              </Button>
-            }
-          >
-            {loadError}
-          </Alert>
+          <Column>
+            <Alert
+              tone="bad"
+              role="alert"
+              icon={<WarnIcon size={16} />}
+              title="This drill is not available"
+              actions={
+                <Button asChild>
+                  <Link href="/practice/drills">Back to Practice</Link>
+                </Button>
+              }
+            >
+              {loadError}
+            </Alert>
+          </Column>
         ) : !prompt ? (
-          <div className="grid gap-6 lg:grid-cols-2" role="status">
-            <span className="sr-only">Loading the drill…</span>
-            <Skeleton className="h-80 rounded-xl" />
-            <Skeleton className="h-80 rounded-xl" />
-          </div>
+          <Column>
+            <div role="status" className="space-y-4">
+              <span className="sr-only">Loading the drill…</span>
+              <Skeleton className="h-10 w-2/3" />
+              <Skeleton className="h-24" />
+            </div>
+          </Column>
         ) : result && revising ? (
-          <div className="reveal-children grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <FeedbackView result={result} />
+          <WorkSplit left={<FeedbackView result={result} />}>
             <AnswerView
               answer={answer}
               onAnswer={onAnswer}
@@ -296,36 +317,28 @@ export function DrillPage({ target }: { ctx: PageContext; target: DrillTarget })
               submitLabel="Submit revision"
               busyLabel="Grading…"
             />
-          </div>
+          </WorkSplit>
         ) : result ? (
           <ResultView prompt={prompt} result={result} onRevise={startRevision} />
         ) : conversation ? (
-          <div className="reveal-children grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <PromptView prompt={prompt} />
-            <ConversationView
-              conversation={conversation}
-              reply={replyText}
-              onReply={setReplyText}
-              busy={busy}
-              error={submitError}
-              onSend={sendReply}
-              onStartOver={() => setRestarting(true)}
-            />
-          </div>
-        ) : (
-          <div className="reveal-children grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <PromptView prompt={prompt} />
+          <WorkSplit left={<TaskPane prompt={prompt} />}>
+            <ConversationView conversation={conversation} reply={replyText} onReply={setReplyText} busy={busy} error={submitError} onSend={sendReply} />
+          </WorkSplit>
+        ) : started ? (
+          <WorkSplit left={<TaskPane prompt={prompt} takeFocus />}>
             <AnswerView
               answer={answer}
               onAnswer={onAnswer}
               hint={prompt.answerHint}
-              note={dialogue ? "One or two follow-up questions come before the result." : undefined}
+              note={dialogue ? FOLLOW_UPS : undefined}
               busy={busy}
               busyText={dialogue ? "The interviewer is reading your answer." : undefined}
               error={submitError}
               onSubmit={submit}
             />
-          </div>
+          </WorkSplit>
+        ) : (
+          <StartView prompt={prompt} onStart={() => setStarted(true)} />
         )}
       </main>
       {leaving ? (
@@ -363,25 +376,53 @@ export function DrillPage({ target }: { ctx: PageContext; target: DrillTarget })
   );
 }
 
-function TopBar({ prompt, startedAt, running }: { prompt: DrillPrompt | null; startedAt: number | null; running: boolean }) {
+const SMALL_HEADING = "text-ui font-semibold text-muted-foreground";
+const TASK_TEXT = "mt-2 text-[20px] font-semibold leading-[30px] tracking-tight";
+
+/** The centred column of the pages that are read rather than worked in. */
+function Column({ children }: { children: ReactNode }) {
+  return <div className="reveal-children mx-auto w-full max-w-[712px] px-4 pb-20 pt-8 sm:px-8 sm:pt-14">{children}</div>;
+}
+
+export function DrillHeader({
+  prompt,
+  heading,
+  clock,
+  actions,
+}: {
+  prompt: DrillPrompt | null;
+  /** True when no heading below names the drill, so the name here is the page heading. */
+  heading: boolean;
+  clock: { startedAt: number | null } | null;
+  actions?: ReactNode;
+}) {
+  const Name = heading ? "h1" : "span";
   return (
-    <header className=" sticky top-0 z-20 shrink-0 border-b border-border/70 bg-card/90 backdrop-blur-xl supports-[backdrop-filter]:bg-card/80">
-      <div className="mx-auto flex h-14 max-w-[1224px] items-center gap-4 px-4 sm:px-8">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/practice/drills">
-            <ArrowLeftIcon size={14} />
-            Practice
-          </Link>
-        </Button>
-        {prompt ? (
-          <span className="flex min-w-0 items-center gap-2 text-ui font-semibold">
-            <DrillIcon drill={prompt.drill} size={16} className="text-primary-text" />
-            <span className="truncate">{prompt.title}</span>
-          </span>
-        ) : null}
-        <div className="ml-auto">{prompt && running ? <DrillTimer minutes={prompt.minutes} startedAt={startedAt} /> : null}</div>
+    <header className="sticky top-0 z-20 flex h-[52px] shrink-0 items-center gap-2 border-b border-border bg-background px-2 sm:gap-3 sm:px-4">
+      <Button asChild variant="ghost" size="icon" className="max-sm:size-10">
+        <Link href="/practice/drills" aria-label="Back to drills">
+          <ArrowLeftIcon size={16} />
+        </Link>
+      </Button>
+      {prompt ? (
+        <div className="flex min-w-0 items-baseline gap-3">
+          <Name className="truncate text-body font-semibold">{prompt.title}</Name>
+          <span className="hidden truncate text-ui text-muted-foreground md:inline">{prompt.problem.title}</span>
+        </div>
+      ) : null}
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
+        {prompt && clock ? <DrillTimer minutes={prompt.minutes} startedAt={clock.startedAt} /> : null}
+        {actions}
       </div>
     </header>
+  );
+}
+
+export function StartOverButton({ disabled, onClick }: { disabled?: boolean; onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" className="max-sm:h-10" disabled={disabled} onClick={onClick}>
+      Start over
+    </Button>
   );
 }
 
@@ -393,44 +434,88 @@ function DrillTimer({ minutes, startedAt }: { minutes: number; startedAt: number
       role="timer"
       aria-live="off"
       aria-label={waiting ? `${countdownText(remainingMs)}, starts when you type` : over ? `Over by ${countdownText(remainingMs)}` : `Time left ${countdownText(remainingMs)}`}
-      className={cn("flex h-8 items-baseline gap-1.5 rounded-md px-2.5 pt-[3px]", over ? "bg-warning-soft text-warning" : "room-timer text-foreground")}
+      className={cn("flex items-baseline gap-2", over && "text-warning")}
     >
-      <span className={cn("font-mono text-title font-bold tabular-nums", !over && "text-foreground")}>{countdownText(remainingMs)}</span>
-      <span className="text-meta font-semibold text-muted-foreground">{waiting ? "starts when you type" : over ? "over" : "left"}</span>
+      <span className="text-[22px] font-semibold leading-7 tracking-tight tabular-nums">{countdownText(remainingMs)}</span>
+      <span className={cn("hidden text-meta sm:inline", !over && "text-muted-foreground")}>{waiting ? "starts when you type" : over ? "over" : "left"}</span>
     </div>
   );
 }
 
-export function PromptView({ prompt }: { prompt: DrillPrompt }) {
+/** Two parts side by side on a wide screen, split by a hairline like the room, and stacked on a narrow one. */
+export function WorkSplit({ left, children }: { left: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby="drill-heading" className="space-y-5">
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <TrackChip track={prompt.problem.track} />
-          <span className="text-ui text-muted-foreground">{prompt.minutes} min</span>
-        </div>
-        <h1 id="drill-heading" className="mt-3 text-display font-bold">
-          {prompt.title}
-        </h1>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-lead text-muted-foreground">
-          <span>
-            On <b className="font-semibold text-foreground">{prompt.problem.title}</b>
-          </span>
-          {prompt.variant ? <Badge tone="accent">Changed constraint</Badge> : null}
-        </p>
-        {prompt.early ? <p className="mt-2 text-ui text-muted-foreground">{earlyNote(prompt.early.dueOn, prompt.early.today)}</p> : null}
+    <div className="reveal-children grid flex-1 grid-cols-[minmax(0,1fr)] content-start lg:grid-cols-2 lg:content-stretch">
+      <div className="px-4 pb-8 pt-8 sm:px-8 lg:pb-16">
+        <div className="mx-auto max-w-[560px] lg:mr-0">{left}</div>
       </div>
-      <Card className="p-6">
-        <h2 className="text-meta font-semibold text-muted-foreground">Your task</h2>
-        <p className="mt-2 text-lead font-semibold">{prompt.task}</p>
-      </Card>
+      <div className="border-t border-border px-4 pb-16 pt-8 sm:px-8 lg:border-l lg:border-t-0">
+        <div className="mx-auto max-w-[560px] lg:ml-0">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function StartView({ prompt, onStart }: { prompt: DrillPrompt; onStart: () => void }) {
+  const info = DRILL_INFO[prompt.drill];
+  return (
+    <Column>
+      <h1 className="text-display font-bold">{prompt.title}</h1>
+      <p className="mt-2 text-lead text-muted-foreground">{info.about}</p>
+      <p className="mt-3 text-ui text-muted-foreground">
+        {prompt.minutes} min, {TRACK_TITLE_SHORT[prompt.problem.track].toLowerCase()}, on <b className="font-semibold text-foreground">{prompt.problem.title}</b>
+        {prompt.variant ? ", with a changed constraint" : ""}
+      </p>
+      <section className="mt-10">
+        <h2 className={SMALL_HEADING}>Your task</h2>
+        <p className={TASK_TEXT}>{prompt.task}</p>
+      </section>
+      <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Button size="lg" variant="default" className="px-8" onClick={onStart}>
+          Start
+        </Button>
+        <p className="text-ui text-muted-foreground">The clock starts when you type.</p>
+      </div>
+      {info.dialogue ? <p className="mt-3 text-ui text-muted-foreground">{FOLLOW_UPS}</p> : null}
+      {prompt.early ? <p className="mt-3 text-ui text-muted-foreground">{earlyNote(prompt.early.dueOn, prompt.early.today)}</p> : null}
+    </Column>
+  );
+}
+
+export function TaskPane({ prompt, takeFocus }: { prompt: DrillPrompt; takeFocus?: boolean }) {
+  const task = useRef<HTMLElement>(null);
+  // The start button leaves the page with focus on it. The task takes it, without opening a phone keyboard.
+  useEffect(() => {
+    if (takeFocus) task.current?.focus({ preventScroll: true });
+  }, [takeFocus]);
+  return (
+    <div className="space-y-8">
+      <section ref={task} tabIndex={-1} aria-label="Your task" className="outline-none">
+        <h2 className={SMALL_HEADING}>Your task</h2>
+        <p className={TASK_TEXT}>{prompt.task}</p>
+        {prompt.variant ? <p className="mt-3 text-ui text-muted-foreground">Changed constraint</p> : null}
+        {prompt.early ? <p className="mt-2 text-ui text-muted-foreground">{earlyNote(prompt.early.dueOn, prompt.early.today)}</p> : null}
+      </section>
       {prompt.material.map((block) => (
-        <Card key={block.heading} variant="flat" className="p-6">
-          <h2 className="text-meta font-semibold text-muted-foreground">{block.heading}</h2>
+        <section key={block.heading}>
+          <h2 className={SMALL_HEADING}>{block.heading}</h2>
           <Markdown text={block.markdown} className="mt-2 text-body" />
-        </Card>
+        </section>
       ))}
-    </section>
+    </div>
+  );
+}
+
+function sendOnShortcut(event: KeyboardEvent, send: () => void) {
+  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) send();
+}
+
+function Waiting({ text }: { text: string }) {
+  return (
+    <p className="flex items-center gap-2 text-ui text-muted-foreground" role="status">
+      <Spinner label="" />
+      {text}
+    </p>
   );
 }
 
@@ -460,43 +545,38 @@ function AnswerView({
 }) {
   const ready = answer.trim().length > 0;
   return (
-    <Card className="space-y-4 p-6 lg:sticky lg:top-20">
+    <div className="space-y-3 lg:sticky lg:top-[84px]">
       <label htmlFor="drill-answer" className="block text-lead font-bold">
         Your answer
       </label>
+      <p className="text-ui text-muted-foreground">
+        {hint}
+        {note ? ` ${note}` : ""}
+      </p>
       <Textarea
         id="drill-answer"
         value={answer}
         maxLength={MAX_ANSWER}
         onChange={(event) => onAnswer(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) onSubmit();
-        }}
+        onKeyDown={(event) => sendOnShortcut(event, onSubmit)}
         placeholder="Type here."
         spellCheck={false}
         className="min-h-[340px] resize-y font-mono text-ui leading-relaxed"
         disabled={busy}
       />
-      <p className="text-ui text-muted-foreground">{hint}</p>
-      {note ? <p className="text-ui text-muted-foreground">{note}</p> : null}
       {error ? (
         <Alert tone="bad" role="alert" icon={<WarnIcon size={16} />}>
           {error}
         </Alert>
       ) : null}
       <div className="flex items-center justify-between gap-3">
-        <span className="text-meta text-faint">{answer.length > 0 ? `${answer.length} of ${MAX_ANSWER} characters` : ""}</span>
+        <span className="text-meta text-muted-foreground">{answer.length > 0 ? `${answer.length} of ${MAX_ANSWER} characters` : ""}</span>
         <Button size="lg" variant="default" busy={busy} disabled={!ready} onClick={onSubmit}>
           {busy ? busyLabel : submitLabel}
         </Button>
       </div>
-      {busy ? (
-        <p className="flex items-center gap-2 text-ui text-muted-foreground" role="status">
-          <Spinner label="" />
-          {busyText}
-        </p>
-      ) : null}
-    </Card>
+      {busy ? <Waiting text={busyText} /> : null}
+    </div>
   );
 }
 
@@ -508,7 +588,6 @@ export function ConversationView({
   busy,
   error,
   onSend,
-  onStartOver,
 }: {
   conversation: Conversation;
   reply: string;
@@ -516,97 +595,107 @@ export function ConversationView({
   busy: boolean;
   error: string | null;
   onSend: () => void;
-  onStartOver: () => void;
 }) {
   const ready = reply.trim().length > 0;
   return (
-    <Card className="space-y-4 p-6 lg:sticky lg:top-20">
-      <h2 className="text-lead font-bold">Your conversation</h2>
-      <Thread turns={conversation.turns} />
-      <label htmlFor="drill-reply" className="block text-lead font-bold">
-        Your reply
-      </label>
-      <Textarea
-        id="drill-reply"
-        value={reply}
-        maxLength={MAX_ANSWER}
-        onChange={(event) => onReply(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) onSend();
-        }}
-        placeholder="Type here."
-        spellCheck={false}
-        className="min-h-[200px] resize-y font-mono text-ui leading-relaxed"
-        disabled={busy}
-      />
-      {error ? (
-        <Alert tone="bad" role="alert" icon={<WarnIcon size={16} />}>
-          {error}
-        </Alert>
-      ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-ui text-muted-foreground">
-          Question {conversation.asked} of up to {conversation.of}
-        </span>
-        <Button size="lg" variant="default" busy={busy} disabled={!ready} onClick={onSend}>
-          {busy ? "Sending…" : "Send reply"}
-        </Button>
+    <div className="space-y-6">
+      <h2 className="sr-only">Your conversation</h2>
+      <Thread turns={conversation.turns} live />
+      <div className="space-y-3">
+        <label htmlFor="drill-reply" className="block text-ui font-semibold">
+          Your reply
+        </label>
+        <Textarea
+          id="drill-reply"
+          value={reply}
+          maxLength={MAX_ANSWER}
+          onChange={(event) => onReply(event.target.value)}
+          onKeyDown={(event) => sendOnShortcut(event, onSend)}
+          placeholder="Reply to the interviewer"
+          spellCheck={false}
+          className="min-h-[140px] resize-y text-body"
+          disabled={busy}
+        />
+        {error ? (
+          <Alert tone="bad" role="alert" icon={<WarnIcon size={16} />}>
+            {error}
+          </Alert>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-ui text-muted-foreground">
+            Question {conversation.asked} of up to {conversation.of}
+          </span>
+          <Button size="lg" variant="default" busy={busy} disabled={!ready} onClick={onSend}>
+            {busy ? "Sending…" : "Send reply"}
+          </Button>
+        </div>
+        {busy ? <Waiting text="The interviewer is reading your reply." /> : null}
       </div>
-      {busy ? (
-        <p className="flex items-center gap-2 text-ui text-muted-foreground" role="status">
-          <Spinner label="" />
-          The interviewer is reading your reply.
-        </p>
-      ) : null}
-      <div>
-        <Button variant="ghost" size="sm" className="-ml-2.5" disabled={busy} onClick={onStartOver}>
-          Start over
-        </Button>
-      </div>
-    </Card>
+    </div>
   );
 }
 
-/** Every line is shown as plain text, because the interviewer's words are model output. */
-export function Thread({ turns }: { turns: readonly DrillTurn[] }) {
+/**
+ * Reads like the room's chat: own words in soft grey boxes, the interviewer's on the page. In a live conversation the
+ * newest question stands out. Every line is shown as plain text, because the interviewer's words are model output.
+ */
+export function Thread({ turns, live = false }: { turns: readonly DrillTurn[]; live?: boolean }) {
   return (
-    <ol className="space-y-3">
-      {turns.map((turn, i) => (
-        <li key={i} className={cn("rounded-lg border px-4 py-3", turn.role === "grader" ? "border-border bg-sunken" : "border-border-strong/60 bg-card")}>
-          <p className="text-meta font-semibold text-muted-foreground">{turn.role === "grader" ? "Interviewer" : "You"}</p>
-          <p className="mt-1 max-h-72 overflow-y-auto whitespace-pre-wrap break-words text-body">{turn.text}</p>
-        </li>
-      ))}
+    <ol className="space-y-4">
+      {turns.map((turn, i) => {
+        const own = turn.role === "candidate";
+        const newest = live && !own && i === turns.length - 1;
+        return (
+          <li key={i} className={cn(own && "rounded-lg bg-muted px-3.5 py-2.5")}>
+            <p className="text-meta text-muted-foreground">{own ? "You" : "Interviewer"}</p>
+            <p className={cn("mt-1 whitespace-pre-wrap break-words", newest ? "text-[20px] font-semibold leading-7 tracking-tight" : "text-body text-muted-foreground")}>
+              {turn.text}
+            </p>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
-export function Meter({ score }: { score: number }) {
+const OUTCOME_LOOK: Record<DrillOutcome, { tone: string; Icon: typeof CheckIcon }> = {
+  ready: { tone: "text-success", Icon: CheckIcon },
+  getting_there: { tone: "text-warning", Icon: TrendIcon },
+  needs_work: { tone: "text-destructive", Icon: WarnIcon },
+};
+
+/** The outcome in words, in its colour and with its icon, sized by the text around it. */
+export function OutcomeWord({ outcome, className }: { outcome: DrillOutcome; className?: string }) {
+  const { tone, Icon } = OUTCOME_LOOK[outcome];
   return (
-    <span role="img" aria-label={`${score} of 4`} className="inline-flex gap-1">
-      {[1, 2, 3, 4].map((step) => (
-        <b key={step} className={cn("h-1.5 w-5 rounded-sm", step <= score ? scoreFill(score) : "bg-border-strong/60")} />
-      ))}
+    <span className={cn("whitespace-nowrap", tone, className)}>
+      <Icon className="mr-[0.3em] inline size-[0.9em] align-[-0.1em]" />
+      {OUTCOME_LABEL[outcome]}
     </span>
   );
 }
 
 export function CriteriaList({ scores }: { scores: DrillResult["scores"] }) {
+  // Amber marks one part only, the lowest one under the bar.
+  const lowest = Math.min(...scores.map((k) => k.score));
+  const weakest = lowest < BAR_SCORE ? scores.find((k) => k.score === lowest)?.id : undefined;
   return (
-    <ul className="mt-3 divide-y divide-border">
+    <ul className="divide-y divide-border">
       {scores.map((k) => (
-        <li key={k.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5">
-          <span className="text-body">
+        <li key={k.id} className="flex min-h-10 items-center justify-between gap-4 py-2">
+          <span className="min-w-0 text-ui">
             {k.label}
             {k.core ? (
-              <span className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-meta font-semibold text-muted-foreground">
+              <span className="ml-2 text-meta text-muted-foreground">
                 Core<span className="sr-only"> criterion</span>
               </span>
             ) : null}
           </span>
-          <span className="flex items-center gap-3">
-            <Meter score={k.score} />
-            <span className="w-12 text-right text-ui font-semibold tabular-nums">{k.score} of 4</span>
+          <span className="flex shrink-0 items-center gap-3">
+            <SkillMeter score={k.score} weak={k.id === weakest} label={`${k.score} of 4`} />
+            <span aria-hidden="true" className="w-12 text-right text-ui tabular-nums text-muted-foreground">
+              {k.score} of 4
+            </span>
           </span>
         </li>
       ))}
@@ -616,7 +705,7 @@ export function CriteriaList({ scores }: { scores: DrillResult["scores"] }) {
 
 export function Lines({ lines }: { lines: string[] }) {
   return (
-    <ul className="mt-3 list-disc space-y-2 pl-5 text-lead">
+    <ul className="mt-2 list-disc space-y-2 pl-5 text-body">
       {lines.map((line, i) => (
         <li key={i}>{line}</li>
       ))}
@@ -624,30 +713,37 @@ export function Lines({ lines }: { lines: string[] }) {
   );
 }
 
+/** What to do better, what worked, then each part: the same reading order wherever a grade is shown. */
+function Feedback({ result, slide }: { result: DrillResult; slide?: boolean }) {
+  return (
+    <>
+      <section className={cn(slide && "drill-slide-in")}>
+        <SectionTitle>What to improve</SectionTitle>
+        <Lines lines={result.improve} />
+      </section>
+      <section>
+        <SectionTitle>What went well</SectionTitle>
+        {result.wentWell.length > 0 ? <Lines lines={result.wentWell} /> : <p className="text-body text-muted-foreground">Nothing stood out this time.</p>}
+      </section>
+      <section>
+        <SectionTitle>How each part scored</SectionTitle>
+        <CriteriaList scores={result.scores} />
+      </section>
+    </>
+  );
+}
+
 /** The grade shown beside the answer box while the candidate revises. */
 function FeedbackView({ result }: { result: DrillResult }) {
   return (
-    <section aria-labelledby="feedback-heading" className="space-y-5">
+    <section aria-labelledby="feedback-heading" className="space-y-8">
       <div>
-        <h1 id="feedback-heading" className="text-display font-bold">
-          {OUTCOME_LABEL[result.outcome]}
-        </h1>
-        <p className="mt-1 text-lead text-muted-foreground">Revise your answer once. The better result counts.</p>
+        <h2 id="feedback-heading" className="text-title font-bold">
+          <OutcomeWord outcome={result.outcome} />
+        </h2>
+        <p className="mt-1 text-ui text-muted-foreground">Revise your answer once. The better result counts.</p>
       </div>
-      <Card className="p-6">
-        <h2 className="text-meta font-semibold text-muted-foreground">What to improve</h2>
-        <Lines lines={result.improve} />
-      </Card>
-      {result.wentWell.length > 0 ? (
-        <Card variant="flat" className="p-6">
-          <h2 className="text-meta font-semibold text-muted-foreground">What went well</h2>
-          <Lines lines={result.wentWell} />
-        </Card>
-      ) : null}
-      <Card variant="flat" className="p-6">
-        <h2 className="text-meta font-semibold text-muted-foreground">How each part scored</h2>
-        <CriteriaList scores={result.scores} />
-      </Card>
+      <Feedback result={result} />
     </section>
   );
 }
@@ -656,100 +752,73 @@ function ResultView({ prompt, result, onRevise }: { prompt: DrillPrompt; result:
   const ready = result.outcome === "ready";
   const next = result.next;
   const motion = !testHooksEnabled();
+  // A revision is only open today, so it comes before the next drill when both are on offer.
+  const onward = result.canRevise ? "ghost" : "default";
   return (
-    <div className="reveal-children space-y-6">
-      <section aria-labelledby="result-title" className="wash border border-border rounded-xl p-6 sm:p-11">
-        <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-ui font-bold", ready ? "bg-success-soft text-success" : "bg-warning-soft text-warning")}>
-          {ready ? <CheckIcon size={14} /> : null}
-          {prompt.title}
-        </span>
-        <h1 id="result-title" className={cn("mt-5 w-fit origin-left text-display font-bold sm:text-mega", ready && motion && "drill-settle")}>
-          {OUTCOME_LABEL[result.outcome]}
+    <Column>
+      <Card variant="wash" className="p-5 sm:p-8">
+        <h1 className={cn("w-fit origin-left text-display font-bold", ready && motion && "drill-settle")}>
+          <OutcomeWord outcome={result.outcome} />
         </h1>
-        <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-body text-muted-foreground sm:text-lead">
-          <span>
-            On <b className="font-semibold text-foreground">{prompt.problem.title}</b>
-          </span>
-          {prompt.variant ? <Badge tone="accent">Changed constraint</Badge> : null}
+        <p className="mt-2 text-ui text-muted-foreground">
+          {prompt.title} on <b className="font-semibold text-foreground">{prompt.problem.title}</b>
+          {prompt.variant ? ", with a changed constraint" : ""}
         </p>
         {result.revised && result.firstOutcome ? <p className="mt-1 text-ui text-muted-foreground">After a revision. First try: {OUTCOME_LABEL[result.firstOutcome]}.</p> : null}
         <ScheduleFacts result={result} early={prompt.early !== undefined} />
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-2">
           {result.canRevise ? (
             <Button size="lg" variant="default" onClick={onRevise}>
               Revise your answer
             </Button>
           ) : null}
           {next ? (
-            <>
-              <Button asChild size="lg" variant={result.canRevise ? "outline" : "default"}>
-                <Link href={drillPath(next)}>Next drill</Link>
-              </Button>
-              <Button asChild size="lg" variant="ghost">
-                <Link href="/practice/drills">Back to Practice</Link>
-              </Button>
-            </>
-          ) : (
-            <Button size="lg" variant={result.canRevise ? "outline" : "default"} onClick={() => navigate("/practice/drills")}>
-              Back to Practice
+            <Button asChild size="lg" variant={onward}>
+              <Link href={drillPath(next)}>Next drill</Link>
             </Button>
-          )}
+          ) : null}
+          <Button asChild size="lg" variant={next ? "ghost" : onward}>
+            <Link href="/practice/drills">Back to Practice</Link>
+          </Button>
         </div>
-      </section>
-      <Card className="p-6">
-        <h2 className="text-meta font-semibold text-muted-foreground">How each part scored</h2>
-        <CriteriaList scores={result.scores} />
       </Card>
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="p-6">
-          <h2 className="text-meta font-semibold text-muted-foreground">What went well</h2>
-          {result.wentWell.length > 0 ? <Lines lines={result.wentWell} /> : <p className="mt-3 text-lead text-muted-foreground">Nothing stood out this time.</p>}
-        </Card>
-        <Card className={cn("p-6", !ready && motion && "drill-slide-in")}>
-          <h2 className="text-meta font-semibold text-muted-foreground">What to improve</h2>
-          <Lines lines={result.improve} />
-        </Card>
+      <div className="mt-10 space-y-10">
+        <Feedback result={result} slide={!ready && motion} />
+        <Disclosure summary={result.turns.length > 0 ? "Your line and the conversation" : "Your line"} className="[&>button]:min-h-10">
+          <blockquote className="rounded-lg bg-muted px-3.5 py-2.5 text-body">{result.yourLine || "You left the answer empty."}</blockquote>
+          {result.turns.length > 0 ? (
+            <section className="mt-6">
+              <SectionTitle>The conversation</SectionTitle>
+              <Thread turns={result.turns} />
+            </section>
+          ) : null}
+        </Disclosure>
       </div>
-      <Card className="p-6">
-        <h2 className="text-meta font-semibold text-muted-foreground">Your line</h2>
-        <blockquote className="mt-3 rounded-lg border border-border bg-sunken px-4 py-3 text-lead">{result.yourLine || "You left the answer empty."}</blockquote>
-      </Card>
-      {result.turns.length > 0 ? (
-        <Card className="p-6">
-          <h2 className="mb-3 text-meta font-semibold text-muted-foreground">The conversation</h2>
-          <Thread turns={result.turns} />
-        </Card>
-      ) : null}
-    </div>
+    </Column>
   );
 }
 
 function ScheduleFacts({ result, early }: { result: DrillResult; early: boolean }) {
-  const items = useMemo(() => {
-    if (result.readyCount === null) return null;
-    const next = result.nextDueOn ? shortDay(parseDay(result.nextDueOn)) : "Gap closed";
-    return { ready: result.readyCount, next };
-  }, [result]);
-  if (!items) {
-    return <p className="mt-6 text-ui text-muted-foreground">{early ? "This was an early try." : "This was a free drill."} It does not change your schedule.</p>;
+  if (result.readyCount === null) {
+    return <p className="mt-4 text-ui text-muted-foreground">{early ? "This was an early try." : "This was a free drill."} It does not change your schedule.</p>;
   }
   return (
-    <dl className="mesh-tile mt-7 grid w-full auto-cols-fr grid-flow-col divide-x divide-border rounded-xl sm:inline-grid sm:w-auto sm:auto-cols-auto">
-      <div className="min-w-0 px-3 py-3 sm:px-5 sm:py-3.5">
+    <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3">
+      <div>
         <dt className="flex items-center gap-1 text-meta text-muted-foreground">
           Interview-ready results
           <InfoTip label="How a gap closes">{HOW_A_GAP_CLOSES}</InfoTip>
         </dt>
-        <dd className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-body font-semibold sm:text-lead">
+        <dd className="mt-0.5 flex items-center gap-2.5 text-body font-semibold">
           <span className="whitespace-nowrap">
-            {items.ready} of {READY_TO_CLOSE}
+            {result.readyCount} of {READY_TO_CLOSE}
           </span>
-          <Pips filled={items.ready} onMesh />
+          <Pips filled={result.readyCount} />
         </dd>
       </div>
-      <div className="min-w-0 px-3 py-3 sm:px-5 sm:py-3.5">
+      <div>
         <dt className="text-meta text-muted-foreground">{result.closed ? "Status" : "Comes back"}</dt>
-        <dd className="mt-0.5 text-body font-semibold sm:text-lead">{items.next}</dd>
+        <dd className="mt-0.5 text-body font-semibold">{result.nextDueOn ? shortDay(parseDay(result.nextDueOn)) : "Gap closed"}</dd>
       </div>
     </dl>
   );
