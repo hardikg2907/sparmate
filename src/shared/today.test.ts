@@ -28,7 +28,6 @@ function round(id: string, problemId: string, track: Track, extra: Partial<Sessi
     status: "debriefed",
     verdict: null,
     pause: null,
-    notesSaved: false,
     ...extra,
   };
 }
@@ -287,19 +286,19 @@ describe("redo queue", () => {
 });
 
 describe("redo due dates from the server", () => {
-  it("sorts and labels a tracker-only redo by the date the server sent", () => {
-    const trackerOnly = problem("tracker-only", "hld", { progress: "partly", badge: "redo", lastAttempt: null, redoDueOn: "2026-11-01" });
+  it("sorts and labels an import-only redo by the date the server sent", () => {
+    const importedOnly = problem("imported", "hld", { progress: "partly", badge: "redo", lastAttempt: null, redoDueOn: "2026-11-01" });
     const withAttempt = redoProblem("with-attempt", "hld", "2026-10-20");
-    const queue = redoQueue([withAttempt, trackerOnly], []);
+    const queue = redoQueue([withAttempt, importedOnly], []);
     expect(queue.map((e) => [e.problem.id, e.dueOn, e.due])).toEqual([
       ["with-attempt", "2026-10-27", true],
-      ["tracker-only", "2026-11-01", true],
+      ["imported", "2026-11-01", true],
     ]);
   });
 
-  it("offers a due tracker-only redo as the hero with its due date", () => {
-    const trackerOnly = problem("tracker-only", "hld", { progress: "partly", badge: "redo", lastAttempt: null, redoDueOn: "2026-11-03" });
-    expect(pick({ problems: [trackerOnly] }).hero).toMatchObject({ kind: "problem", reason: "redo", dueOn: "2026-11-03", problem: { id: "tracker-only" } });
+  it("offers a due imported redo as the hero with its due date", () => {
+    const importedOnly = problem("imported", "hld", { progress: "partly", badge: "redo", lastAttempt: null, redoDueOn: "2026-11-03" });
+    expect(pick({ problems: [importedOnly] }).hero).toMatchObject({ kind: "problem", reason: "redo", dueOn: "2026-11-03", problem: { id: "imported" } });
   });
 
   it("puts a redo with no known date after the dated ones", () => {
@@ -310,14 +309,14 @@ describe("redo due dates from the server", () => {
 });
 
 describe("a new problem is a fresh one", () => {
-  it("needs the tracker open mark and no attempt, the same rule as the library", () => {
+  it("needs no mark and no attempt, the same rule as the library", () => {
     expect(isFresh({ progress: null, lastAttempt: null })).toBe(true);
     expect(isFresh({ progress: null, lastAttempt: { sessionId: "s", date: "2026-11-01", mode: "interview", verdict: null } })).toBe(false);
     expect(isFresh({ progress: "partly", lastAttempt: null })).toBe(false);
     expect(isFresh({ progress: "done", lastAttempt: null })).toBe(false);
   });
 
-  it("does not offer a tried problem whose tracker mark is still open", () => {
+  it("does not offer a tried problem that has no mark", () => {
     const tried = problem("tried", "hld", { badge: "next", lastAttempt: { sessionId: "s", date: "2026-11-09", mode: "interview", verdict: null } });
     const result = pick({ problems: [tried, problem("fresh", "hld")] });
     expect(result.hero).toMatchObject({ reason: "new", problem: { id: "fresh" } });

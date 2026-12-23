@@ -15,7 +15,6 @@ function problem(id: string, track: "hld" | "lld", order: number | null): Proble
       tags: [],
       ...(order === null ? {} : { order }),
       tracker: custom ? null : { section: track === "hld" ? "### C2. Classic HLD Problems" : "### B3. Applied", bullet: id },
-      notesFile: `notes/${id}.md`,
       ...(track === "lld" ? { lldFolder: id } : {}),
     },
     sections: {},
@@ -37,7 +36,6 @@ function session(problemId: string, track: "hld" | "lld", createdAt: string, pro
     status: "debriefed",
     verdict: "hire",
     pause: null,
-    notesSaved: false,
   };
 }
 

@@ -14,7 +14,6 @@ import { Details, type DetailTab, type EvidenceView } from "../components/debrie
 import { GapsSection, sortedGaps } from "../components/debrief/Gaps";
 import { GapProgressLine, NextStep } from "../components/debrief/NextStep";
 import { stepsWithContent } from "../components/debrief/Steps";
-import { StudyNotes } from "../components/debrief/StudyNotes";
 import { SummaryCard } from "../components/debrief/Summary";
 import { TimingRows } from "../components/debrief/Timing";
 import { ScoreRow, VerdictCard, jumpTo } from "../components/debrief/Verdict";
@@ -24,7 +23,6 @@ import { Banner, Badge, Button, Card, SectionTitle, cn } from "../components/ui"
 import { currentGap, gapCounts, gapMarks, gapState, type GapMark } from "../lib/gapMarks";
 import { nextAction } from "../lib/debriefNext";
 import { gapDividerText, teachMessage } from "../../shared/gaps";
-import { notesWereSaved } from "../../shared/studyNotes";
 import { MODE_LABEL, TRACK_LABEL, TRACK_TITLE, formatDate } from "../lib/format";
 import { debriefClockText, finalRoundMs, phaseSpentMs } from "../lib/timing";
 import { useUrlFlag } from "../lib/useUrlFlag";
@@ -367,8 +365,7 @@ function ScorecardBody({
   const gaps = sortedGaps(scorecard);
   const current = currentGap(gaps, marks);
   const counts = gapCounts(gaps, marks);
-  const notesSaved = (state.notes.result?.applied.length ?? 0) > 0 || notesWereSaved(session.studyNotes);
-  const next = nextAction({ gaps, marks, notesSaved, mode: session.mode, readiness: scorecard.readiness?.call ?? null });
+  const next = nextAction({ gaps, marks, mode: session.mode, readiness: scorecard.readiness?.call ?? null });
   const teach = (gap: Scorecard["gaps"][number]) => {
     const sent = actions.sendChat("coach", teachMessage(gap));
     revealCoach();
@@ -377,7 +374,6 @@ function ScorecardBody({
   const act = () => {
     if (next.kind === "answer_coach") showGapInChat(next.gap.title);
     else if (next.kind === "start_gap") teach(next.gap);
-    else if (next.kind === "draft_notes") jumpTo("notes");
     else if (next.kind === "try_interview") tryInterview();
     else if (next.kind === "practise_gap") practise(next.gap);
   };
@@ -411,13 +407,6 @@ function ScorecardBody({
         onContinue={(gap) => showGapInChat(gap.title)}
         practise={{ busy: practising, onStart: practise }}
         canSend={canSend}
-      />
-      <StudyNotes
-        notes={state.notes}
-        saved={session.studyNotes}
-        enabled={session.status === "debriefed" && state.connection === "open"}
-        onDraft={actions.draftNotes}
-        onApply={actions.applyNotes}
       />
       <SummaryCard scorecard={scorecard} />
       <Details

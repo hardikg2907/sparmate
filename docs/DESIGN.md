@@ -12,7 +12,7 @@ four known ways, and every screen helps with at least one of them:
 | Time runs away in the first steps | A quiet clock that knows the step, one soft sound and one line from the interviewer when a step's time is used |
 | The candidate waits to be led | The goal of the current step sits next to the work; the move to the next step stays with the candidate |
 | The answer has no structure | The five-step and seven-step methods stay visible, one frame or file section per step |
-| Gaps come back | After the score, one next action: learn the gap, then save the notes |
+| Gaps come back | After the score, one next action: learn the gap |
 
 | Screen | Its one job |
 |---|---|
@@ -102,7 +102,7 @@ list it by themselves. A type is not shown before it works.
 ## 5. Screens
 
 ```
- Today ──Start──► Room ──End or time up──► Debrief ──► coach, study notes
+ Today ──Start──► Room ──End or time up──► Debrief ──► coach
    │                ▲
    ├─ Practice ─────┘  round types, DSA log, drills, any question
    └─ Progress         this week, skills, history
@@ -199,7 +199,7 @@ Scripts and tests depend on these.
 - Fixture names: `home` (Today), `library` (Practice at the first round type), `library-new`, `gym` (all drills),
   `drill-detail` (the history of one drill), `drill-dialogue` (a dialogue drill after its first question), `dsa` (the DSA
   log), `progress`, `history` (Progress at History), `settings`, `usage`, and the room and debrief fixtures. URL
-  parameters: `fixture`, `theme`, `mode`, `status`, `error`, `reason`, `offline`, `timeup`, `stale`, `preparing`, `now`
+  parameters: `fixture`, `theme`, `mode`, `status`, `error`, `reason`, `offline`, `timeup`, `preparing`, `now`
   (a date), `unfinished=0`, `username`, `plan`, `testmode=0`, and for Today `today=first` (no rounds yet, no drills) and
   `today=rest` (today's slot of the plan becomes rest).
 

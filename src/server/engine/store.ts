@@ -3,14 +3,12 @@ import { mkdir, readdir, readFile, realpath, rm, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { levelConfig } from "../../shared/levels";
 import { withCurrentPlan } from "../../shared/phases";
-import { notesWereSaved } from "../../shared/studyNotes";
-import { currentModelId, type Proposal, type Session, type SessionHistoryItem } from "../../shared/types";
+import { currentModelId, type Session, type SessionHistoryItem } from "../../shared/types";
 import { resolveInside } from "../study/files";
 import { writeFileAtomic } from "./fsutil";
 import type { Logger } from "./log";
 
 export const SESSION_ID = /^\d{8}-\d{4}-[a-z0-9][a-z0-9-]{1,80}-[a-z0-9]{4}$/;
-export const PROPOSAL_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export type SessionSummary = SessionHistoryItem;
 
@@ -36,7 +34,7 @@ function pauseSummary(s: Session): SessionSummary["pause"] {
 
 /**
  * The scorecard as every reader sees it: the saved one, with its step timing set against the plan of today's rule.
- * One function serves the summary, the debrief page, the coach and the scribe, so no two of them quote different planned minutes.
+ * One function serves the summary, the debrief page and the coach, so no two of them quote different planned minutes.
  */
 export function scorecardWithCurrentPlan(s: Pick<Session, "scorecard" | "track" | "durationMs">): Session["scorecard"] {
   const card = s.scorecard;
@@ -78,7 +76,6 @@ export function summarize(s: Session): SessionSummary {
     verdict: s.scorecard?.verdict.sde2 ?? null,
     readiness: s.scorecard?.readiness?.call ?? null,
     pause: pauseSummary(s),
-    notesSaved: notesWereSaved(s.studyNotes),
     focus: s.focus !== null && s.focus !== undefined,
     clock: { startedAt: s.startedAt, pausedMs: s.pausedMs, pauseStartedAt: s.pauseStartedAt, durationMs: s.durationMs },
     ...scoredParts(s),
@@ -104,7 +101,6 @@ function withDefaults(s: Session): Session {
   for (const v of Object.values(s.stepChecks)) if (v.status === "checking") v.status = v.checkedAt === null ? "failed" : "done";
   s.focus ??= null;
   s.gapProgress ??= {};
-  s.studyNotes ??= null;
   if (s.models) s.models = { interviewer: currentModelId(s.models.interviewer), judge: currentModelId(s.models.judge) };
   const cfg = levelConfig(s.level);
   s.level = cfg.id;
@@ -175,7 +171,7 @@ export class SessionStore {
   }
 
   async create(session: Session): Promise<void> {
-    await mkdir(join(this.dir(session.id), "proposals"), { recursive: true, mode: 0o700 });
+    await mkdir(this.dir(session.id), { recursive: true, mode: 0o700 });
     await this.save(session);
   }
 
@@ -237,22 +233,6 @@ export class SessionStore {
   async readFinalCode(id: string): Promise<string | null> {
     try {
       return await readFile(join(this.dir(id), "final.cpp"), "utf8");
-    } catch {
-      return null;
-    }
-  }
-
-  async saveProposal(id: string, proposal: Proposal): Promise<void> {
-    if (!PROPOSAL_ID.test(proposal.id)) throw new Error("Invalid proposal id");
-    if (this.removed.has(id)) return;
-    await mkdir(join(this.dir(id), "proposals"), { recursive: true, mode: 0o700 });
-    await writeFileAtomic(join(this.dir(id), "proposals", `${proposal.id}.json`), JSON.stringify(proposal, null, 2));
-  }
-
-  async loadProposal(id: string, proposalId: string): Promise<Proposal | null> {
-    if (!PROPOSAL_ID.test(proposalId)) return null;
-    try {
-      return JSON.parse(await readFile(join(this.dir(id), "proposals", `${proposalId}.json`), "utf8")) as Proposal;
     } catch {
       return null;
     }

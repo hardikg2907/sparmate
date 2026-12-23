@@ -8,7 +8,6 @@ order: 2
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Parking Lot"
-notesFile: notes/b3-parking-lot.md
 lldFolder: parking-lot
 sources:
   - title: "techinterview.org: Parking Lot low-level design"

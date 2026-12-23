@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { DRILL_RUBRIC } from "../../shared/drills";
 import { levelConfig } from "../../shared/levels";
 import type { PhaseDef } from "../../shared/phases";
-import type { BookkeepingOp, Scorecard } from "../../shared/types";
+import type { Scorecard } from "../../shared/types";
 import type { GraderOutput } from "./drill-grader";
 import {
   DriverError,
@@ -473,51 +473,6 @@ function fakeCheck(facts: FakeFacts): {
   return { items };
 }
 
-function trackerCode(section: string | undefined, track: string | undefined): string {
-  return /###\s+([A-C]\d+)\./.exec(section ?? "")?.[1] ?? (track === "lld" ? "B3" : "C2");
-}
-
-function fakeScribeOps(facts: FakeFacts): BookkeepingOp[] {
-  const p = facts.problem;
-  if (!p) throw new DriverError("The scribe needs the problem.");
-  const date = facts.date ?? "2026-01-01";
-  const mark = facts.scorecard?.trackerMark ?? "[~]";
-  const code = trackerCode(p.meta.tracker?.section, p.meta.track);
-  const ops: BookkeepingOp[] = [];
-  if (p.meta.tracker) {
-    ops.push({ kind: "tracker_update_bullet", section: p.meta.tracker.section, bullet: p.meta.tracker.bullet, mark, appendSuffix: `${p.meta.notesFile} · ${date}` });
-  }
-  ops.push({
-    kind: "tracker_append_session_log_row",
-    date,
-    topics: `**${code} ${p.meta.title}**, a ${facts.mode ?? "interview"} round in Sparmate`,
-    outcome: `\`${mark}\`. ${facts.scorecard?.verdict.summary ?? "Scored."}`,
-    notesFile: p.meta.notesFile,
-  });
-  ops.push({
-    kind: "review_append_entry",
-    markdown: [
-      `## ${code} — ${p.meta.title} · taught ${date}`,
-      `1. Explain to a junior: what made ${p.meta.title.toLowerCase()} hard, in two sentences?`,
-      `2. Finish it: "I'd pick this design over the simpler one when ___, because I'm trading ___ for ___."`,
-      "3. Transfer: the same problem at ten times the load. What breaks first?",
-      "",
-      "Result: not yet asked.",
-    ].join("\n"),
-  });
-  const body = [`The round practised ${p.meta.title} in ${facts.mode ?? "interview"} mode.`, "", `Top gap: ${facts.scorecard?.gaps[0]?.title ?? "none recorded"}.`].join("\n");
-  if (facts.notesFileExists) {
-    ops.push({ kind: "notes_append", path: p.meta.notesFile, content: `## Practice round · ${date}\n\n${body}\n` });
-  } else {
-    ops.push({
-      kind: "notes_create",
-      path: p.meta.notesFile,
-      content: `# ${code} — ${p.meta.title}\n\n**Date:** ${date} · **Tracker:** ${code} · **Status:** ${mark}\n\n## Practice round\n\n${body}\n`,
-    });
-  }
-  return ops;
-}
-
 const GRADER_STOP = new Set([
   "which",
   "means",
@@ -635,8 +590,6 @@ async function fakeOneShot(setup: OneShotSetup<unknown>): Promise<unknown> {
     }
     case "checker":
       return fakeCheck(facts);
-    case "scribe":
-      return { ops: fakeScribeOps(facts) };
     case "grader":
       return facts.drillFollowUp ? fakeFollowUp(facts) : fakeGrade(facts);
     case "brief-writer": {
@@ -685,8 +638,6 @@ function fakeOneShotStats(setup: OneShotSetup<unknown>, durationMs: number): Tur
       return { durationMs, costUsd: 0, inputTokens: 3500, outputTokens: 1200, cacheReadTokens: 2000, cacheCreationTokens: 1000, model: setup.model };
     case "tester":
       return { durationMs, costUsd: 0, inputTokens: 2000, outputTokens: 500, cacheReadTokens: 1500, cacheCreationTokens: 500, model: setup.model };
-    case "scribe":
-      return { durationMs, costUsd: 0, inputTokens: 2500, outputTokens: 800, cacheReadTokens: 2000, cacheCreationTokens: 500, model: setup.model };
     case "grader":
       return { durationMs, costUsd: 0, inputTokens: 1600, outputTokens: 140, cacheReadTokens: 800, cacheCreationTokens: 200, model: setup.model };
     case "checker":

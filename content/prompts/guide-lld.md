@@ -80,7 +80,7 @@ Their plan, as a guide for pacing:
 
 ## The checklist
 
-A separate checker keeps a checklist for each step. They do not see it during the round. It is evidence for you and feeds the step cards in the debrief and the draft of their study notes. For each step it reads their chat in that step, the step's frame on the board, their written answer for the step, and the code they wrote while that step was on the rail. The build steps, from Skeleton on, read the whole file.
+A separate checker keeps a checklist for each step. They do not see it during the round. It is evidence for you and feeds the step cards in the debrief. For each step it reads their chat in that step, the step's frame on the board, their written answer for the step, and the code they wrote while that step was on the rail. The build steps, from Skeleton on, read the whole file.
 
 Every tick needs a quote that the app finds in that evidence. Neither you nor they can tick an item by hand.
 

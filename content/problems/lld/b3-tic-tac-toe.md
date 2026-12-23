@@ -8,7 +8,6 @@ order: 4
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Tic-Tac-Toe / Chess"
-notesFile: notes/b3-tic-tac-toe.md
 lldFolder: tic-tac-toe
 sources:
   - title: "AlgoMaster, design tic tac toe"

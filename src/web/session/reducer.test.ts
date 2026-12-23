@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ServerMsg } from "../../shared/protocol";
-import type { Proposal, PublicSession, TranscriptEntry } from "../../shared/types";
+import type { PublicSession, TranscriptEntry } from "../../shared/types";
 import { chatItems, initialState, reducer, visibleStreamText, type Action } from "./reducer";
 import type { SessionState } from "./types";
 
@@ -36,7 +36,6 @@ function session(overrides: Partial<PublicSession> = {}): PublicSession {
     pins: [],
     focus: null,
     gapProgress: {},
-    studyNotes: null,
     transcript: [entry("e1", "interviewer", "Where would you like to start?")],
     hints: [],
     extension: null,
@@ -363,57 +362,6 @@ describe("code", () => {
     state = server(state, { type: "error", code: "bad", message: "That did not work." });
     expect(state.code?.running).toBe(false);
     expect(state.error).toBe("That did not work.");
-  });
-});
-
-describe("study notes", () => {
-  const proposal: Proposal = {
-    id: "p1",
-    sessionId: "s1",
-    createdAt: new Date(T0).toISOString(),
-    ops: [],
-    diffs: [],
-    baseHashes: {},
-    status: "draft",
-  };
-
-  it("clears the drafting flag when the proposal arrives", () => {
-    let state = reducer(loaded(), { type: "notes-drafting" });
-    expect(state.notes.drafting).toBe(true);
-    state = server(state, { type: "bookkeeping.proposal", proposal });
-    expect(state.notes).toMatchObject({ drafting: false, proposal: { id: "p1" } });
-  });
-
-  it("marks a proposal stale when every change failed because a file moved", () => {
-    let state = server(loaded(), { type: "bookkeeping.proposal", proposal });
-    state = server(state, {
-      type: "bookkeeping.applied",
-      proposalId: "p1",
-      applied: [],
-      failed: [{ opId: "op1", reason: "The file changed since the draft; draft again." }],
-    });
-    expect(state.notes.proposal?.status).toBe("stale");
-    expect(state.notes.applying).toBe(false);
-  });
-
-  it("keeps the result of a save when the server sends the same proposal again with its new status", () => {
-    let state = server(loaded(), { type: "bookkeeping.proposal", proposal });
-    state = server(state, { type: "bookkeeping.applied", proposalId: "p1", applied: ["op1"], failed: [] });
-    state = server(state, { type: "bookkeeping.proposal", proposal: { ...proposal, status: "applied" } });
-    expect(state.notes.result).toMatchObject({ applied: ["op1"] });
-    expect(state.notes.proposal?.status).toBe("applied");
-
-    // A new draft starts clean.
-    state = server(state, { type: "bookkeeping.proposal", proposal: { ...proposal, id: "p2" } });
-    expect(state.notes.result).toBeNull();
-  });
-
-  it("marks a proposal applied only when nothing failed", () => {
-    let state = server(loaded(), { type: "bookkeeping.proposal", proposal });
-    const partial = server(state, { type: "bookkeeping.applied", proposalId: "p1", applied: ["op1"], failed: [{ opId: "op2", reason: "Blocked" }] });
-    expect(partial.notes.proposal?.status).toBe("draft");
-    state = server(state, { type: "bookkeeping.applied", proposalId: "p1", applied: ["op1"], failed: [] });
-    expect(state.notes.proposal?.status).toBe("applied");
   });
 });
 

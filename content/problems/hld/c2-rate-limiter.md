@@ -8,7 +8,6 @@ order: 2
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Rate Limiter"
-notesFile: notes/c2-rate-limiter.md
 sources:
   - title: "Hello Interview: Design a Distributed Rate Limiter"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/distributed-rate-limiter"

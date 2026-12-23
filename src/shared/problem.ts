@@ -37,7 +37,6 @@ export const ProblemMetaSchema = z.strictObject({
       bullet: z.string().min(2), // exact bullet text after the mark, before any " → " suffix
     })
     .nullable(),
-  notesFile: z.string().regex(/^notes\/[a-z0-9][a-z0-9-]*\.md$/),
   /** LLD only: folder under lld/ that holds attempt files. */
   lldFolder: z
     .string()

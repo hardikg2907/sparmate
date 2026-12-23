@@ -24,7 +24,6 @@ function round(day: number, over: Partial<SessionHistoryItem> = {}): SessionHist
     status: "debriefed",
     verdict: null,
     pause: null,
-    notesSaved: false,
     ...over,
   };
 }

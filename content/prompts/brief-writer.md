@@ -26,8 +26,6 @@ Four fields.
 - `title`: the problem's short name in title case, such as `Movie Ticket Booking`.
 - `difficulty`: `easy`, `medium` or `hard`, judged for this bar.
 - `tags`: three to six short lowercase tags for the core ideas, such as `read-heavy`, `caching`, `strategy` or `concurrency`.
-- `tracker`: null, because custom problems are not in the tracker.
-- `notesFile`: `notes/`, then the id, then `.md`.
 - `lldFolder`: for machine coding only, the id. Leave it out for system design.
 
 `body`: Markdown that starts at the first section heading, with no frontmatter. It has exactly these sections, in this order, each as a `## ` heading with the name written exactly as listed:

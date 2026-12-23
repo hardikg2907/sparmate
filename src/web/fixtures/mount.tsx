@@ -25,7 +25,6 @@ import { fixtureDetail, fixtureHistorySource } from "./gymHistory";
 import { fixtureAllHistory, fixtureBootstrap, fixtureHistory, fixtureOpenRounds, fixtureProblems, fixtureSettings } from "./home";
 import { fixtureDsa } from "./dsa";
 import { useFixtureStudyData } from "./studyData";
-import { fixtureProposal } from "./proposal";
 import { fixtureUsage } from "./usage";
 import { LLD_CODE, LLD_FINAL_CODE, withLegacyNotes } from "./sessions";
 import { hldDebrief, hldRoom, lldDebrief, lldRoom } from "./rooms";
@@ -127,7 +126,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
 
   const [{ SessionRoot }, board] = await Promise.all([import("../pages/SessionPage"), import("./board")]);
   const mode: Mode = params.get("mode") === "guided" ? "guided" : "interview";
-  const staleOnApply = params.get("stale") === "1";
   const status = statusParam(params);
   const roomStatus = params.get("status") === "paused" || params.get("error") === "1" ? "paused" : "live";
   const roomReason = pauseReasonParam(params);
@@ -155,8 +153,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
       code: null,
       boardImageUrl: hldImage,
       debrief: hldDebrief(),
-      proposal: fixtureProposal(),
-      staleOnApply,
       agentError,
       offline,
       timeUp,
@@ -168,8 +164,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
       code: { path: "lld/parking-lot/attempt-2026-10-30.cpp", content: LLD_CODE, version: 9 },
       boardImageUrl: lldImage,
       debrief: lldDebrief(),
-      proposal: fixtureProposal(),
-      staleOnApply,
       agentError,
       offline,
       timeUp,
@@ -180,8 +174,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
       board: board.hldBoard(),
       code: null,
       boardImageUrl: hldImage,
-      proposal: fixtureProposal(),
-      staleOnApply,
       offline,
     });
   } else {
@@ -190,8 +182,6 @@ export async function mountFixture(root: Root, name: string, params: URLSearchPa
       board: board.lldBoard(),
       code: { path: "lld/parking-lot/attempt-2026-10-30.cpp", content: LLD_FINAL_CODE, version: 14 },
       boardImageUrl: lldImage,
-      proposal: fixtureProposal(),
-      staleOnApply,
       offline,
     });
   }

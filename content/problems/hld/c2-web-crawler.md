@@ -8,7 +8,6 @@ order: 11
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Web Crawler"
-notesFile: notes/c2-web-crawler.md
 sources:
   - title: "Hello Interview: Design a Web Crawler"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/web-crawler"

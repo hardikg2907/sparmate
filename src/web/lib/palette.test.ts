@@ -17,7 +17,6 @@ const paused: SessionHistoryItem = {
   status: "paused",
   verdict: null,
   pause: { reason: "user", pausedAt: "2026-11-09T10:43:00.000Z", timeLeftMs: 77 * 60000 },
-  notesSaved: false,
   clock: { startedAt: "2026-11-09T10:00:00.000Z", pausedMs: 0, pauseStartedAt: "2026-11-09T10:43:00.000Z", durationMs: 120 * 60000 },
 };
 
@@ -110,7 +109,6 @@ describe("past rounds", () => {
     status: "debriefed",
     verdict: null,
     pause: null,
-    notesSaved: false,
     ...extra,
   });
   const history = [

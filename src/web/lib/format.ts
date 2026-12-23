@@ -23,6 +23,8 @@ const DATE_TIME = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sho
 
 /** "brief-writer" as "Brief writer": a model role in plain words. */
 export function roleLabel(role: string): string {
+  // The saved key is older than the name the role has on screen.
+  if (role === "scribe") return "Question writer";
   const words = role.replace(/[-_]+/g, " ").trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -65,11 +67,6 @@ export const MARK_TONE: Record<TrackerMark, Tone> = { "[ ]": "neutral", "[~]": "
  */
 export function marksInWords(text: string): string {
   return text.replace(/(?<![\w\])`])\[(~|x| )\](?![\w`])/g, (mark) => MARK_LABEL[mark as TrackerMark].toLowerCase());
-}
-
-/** A study note summary saved by an older version said "(mark [~]"; only that form is rewritten, never the text it quotes. */
-export function summaryInWords(summary: string): string {
-  return summary.replace(/\(mark (\[(~|x| )\])/, (_all, mark: string) => `(mark it ${MARK_LABEL[mark as TrackerMark].toLowerCase()}`);
 }
 
 export const TRACK_LABEL: Record<Track, string> = byTrack((type) => type.label);

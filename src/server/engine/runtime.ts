@@ -18,7 +18,6 @@ import { MAX_STEP_LINES, codeScopeFor, newLines, stepCodeText, unnumberedCode, w
 import { evidenceStepFor } from "../../shared/stepFrames";
 import {
   ScorecardSchema,
-  ScribeOutputSchema,
   type BoardPin,
   type Channel,
   type CompileDiagnostic,
@@ -36,7 +35,6 @@ import { applyGapPractice, practisesGap } from "./gap-practice";
 import { plainHintTopic } from "./hint-topic";
 import type { PrivacyGuard } from "../guard/privacy";
 import type { CppRunner } from "../runner/cpp";
-import { applyProposal, planProposal } from "../study/bookkeeping";
 import { atomicWrite, resolveInside } from "../study/files";
 import { createEmitBlockTool, isSilentReply, stripDisallowedHintBlocks } from "./chat-blocks";
 import { CheckerOutputSchema, checkerMessage, evidenceKey, mergeCheck, stepReadingText, type CheckerEvidence } from "./checker";
@@ -129,7 +127,6 @@ import {
 import { PromptError, commonVars, extensionMinute, focusText, formatPhasePlan, type PromptLoader, type PromptName } from "./prompts";
 import { toPublicSession } from "./public";
 import { TesterOutputSchema, toApiSchema, toCompatSchema, type TesterOutput } from "./schemas";
-import { buildScribeInput } from "./scribe";
 import type { SettingsStore } from "./settings";
 import { scorecardWithCurrentPlan, type SessionStore } from "./store";
 import { hasCode } from "../../shared/roundTypes";
@@ -373,8 +370,6 @@ export class SessionRuntime {
   private lateEditsUntil: number | null = null;
   private debriefRunning = false;
   private lastProgress: Extract<ServerMsg, { type: "debrief.progress" }> | null = null;
-  private drafting = false;
-  private applying: Promise<void> = Promise.resolve();
   private disposed = false;
   private discarded = false;
   private awayTimer: ReturnType<typeof setTimeout> | null = null;
@@ -590,7 +585,6 @@ export class SessionRuntime {
       s !== "debriefing" &&
       !owesInterviewer &&
       !this.debriefRunning &&
-      !this.drafting &&
       !this.interview.busy &&
       !this.coach.busy &&
       this.coach.queue.length === 0
@@ -696,10 +690,6 @@ export class SessionRuntime {
           return await this.onDebriefRetry();
         case "coach.open":
           return this.onCoachOpen();
-        case "bookkeeping.draft":
-          return await this.onDraft();
-        case "bookkeeping.apply":
-          return await this.onApply(msg.proposalId, msg.opIds);
       }
     } catch (err) {
       if (err instanceof UserError) {
@@ -1807,7 +1797,7 @@ export class SessionRuntime {
     });
   }
 
-  private roleModel(role: RoleName) {
+  private roleModel(role: Extract<RoleName, "interviewer" | "guide" | "tester" | "judge" | "coach" | "checker">) {
     const settings = this.deps.settings.get();
     switch (role) {
       case "interviewer":
@@ -1821,8 +1811,6 @@ export class SessionRuntime {
       case "checker":
         // It matches his words against a short list, and it runs after every pause, so the small model is enough.
         return { model: "claude-sonnet-5-6" as const, effort: "low" as const };
-      default:
-        return { model: settings.models.scribe, effort: settings.effort.scribe };
     }
   }
 
@@ -2631,86 +2619,6 @@ export class SessionRuntime {
     } catch (err) {
       this.warnOnce("lint", "Prose lint is unavailable", err);
       return [];
-    }
-  }
-
-  private async onDraft(): Promise<void> {
-    const s = this.session;
-    if (s.status !== "debriefed" || !s.scorecard) throw new UserError("not_ready", "Study notes can be drafted once the debrief is ready.");
-    if (this.drafting) throw new UserError("busy", "A draft is already being written.");
-    this.drafting = true;
-    try {
-      const date = localDate();
-      const { text, notesFileExists } = await buildScribeInput({
-        studyDir: this.deps.config.studyDir,
-        notesTemplate: await this.deps.prompts.notesTemplate(),
-        problem: this.problem,
-        session: s,
-        date,
-      });
-      const res = await this.deps.driver.runOnce({
-        role: "scribe",
-        ...this.roleModel("scribe"),
-        systemPrompt: async () =>
-          this.deps.prompts.render("scribe", { ...(await this.baseVars()), teaching_md: await this.deps.prompts.teachingMd(), max_ops: String(LIMITS.proposalOps) }),
-        tools: [],
-        fake: { problem: this.problem, scorecard: s.scorecard, notesFileExists, date, mode: s.mode, track: s.track },
-        usage: { sessionId: s.id, problemId: s.problemId, track: s.track, mode: s.mode },
-        turn: { text, meta: { kind: "oneshot" } },
-        output: { schema: ScribeOutputSchema, jsonSchema: toApiSchema(ScribeOutputSchema), fallbackJsonSchema: toCompatSchema(ScribeOutputSchema) },
-        maxTurns: 6,
-      });
-      if (!res.output) throw new DriverError("The scribe returned nothing.");
-      const proposal = await planProposal(this.deps.config.studyDir, s.id, res.output.ops, this.deps.guard);
-      await this.deps.store.saveProposal(s.id, proposal);
-      // A new draft has saved nothing yet, but the page still needs to know that notes were saved before.
-      s.studyNotes = { proposalId: proposal.id, status: proposal.status, appliedCount: 0, savedAt: s.studyNotes?.savedAt ?? null };
-      this.saveSoon();
-      this.log.info(`scribe drafted ${proposal.ops.length} ops in ${res.stats.durationMs} ms for session ${s.id}`);
-      this.broadcast({ type: "bookkeeping.proposal", proposal });
-    } catch (err) {
-      if (err instanceof UserError) throw err;
-      this.log.error(`Drafting study notes failed in session ${s.id}`, err instanceof DriverError ? err.detail : err);
-      throw new UserError("draft_failed", err instanceof DriverError ? err.message : "The study notes could not be drafted. Try again.");
-    } finally {
-      this.drafting = false;
-    }
-  }
-
-  /** Saves run one at a time, so a second Save reads the draft the first one left and cannot write it twice. */
-  private onApply(proposalId: string, opIds: string[]): Promise<void> {
-    const run = this.applying.then(() => this.applyNow(proposalId, opIds));
-    this.applying = run.catch(() => undefined);
-    return run;
-  }
-
-  private async applyNow(proposalId: string, opIds: string[]): Promise<void> {
-    const s = this.session;
-    const proposal = await this.deps.store.loadProposal(s.id, proposalId);
-    if (!proposal || proposal.sessionId !== s.id) throw new UserError("no_proposal", "That draft no longer exists. Draft again.");
-    // A repeated Save of a draft that is already in the files writes nothing; resending it settles the page that asked.
-    if (proposal.status === "applied") {
-      this.broadcast({ type: "bookkeeping.proposal", proposal });
-      return;
-    }
-    if (proposal.status !== "draft") throw new UserError("not_draft", "The files changed since the draft. Draft again.");
-    try {
-      const result = await applyProposal(this.deps.config.studyDir, proposal, opIds, this.deps.guard);
-      await this.deps.store.saveProposal(s.id, result.proposal);
-      s.studyNotes = {
-        proposalId: proposalId,
-        status: result.proposal.status,
-        appliedCount: (s.studyNotes?.proposalId === proposalId ? s.studyNotes.appliedCount : 0) + result.applied.length,
-        savedAt: result.applied.length > 0 ? new Date().toISOString() : (s.studyNotes?.savedAt ?? null),
-      };
-      await this.saveNow();
-      this.sendState();
-      this.log.info(`applied ${result.applied.length} ops, ${result.failed.length} failed, for session ${s.id}`);
-      this.broadcast({ type: "bookkeeping.applied", proposalId, applied: result.applied, failed: result.failed });
-      this.broadcast({ type: "bookkeeping.proposal", proposal: result.proposal });
-    } catch (err) {
-      this.log.error(`Saving study notes failed in session ${s.id}`, err);
-      throw new UserError("apply_failed", "The study notes could not be saved. Nothing was written. Draft again.");
     }
   }
 

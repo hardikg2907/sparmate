@@ -8,7 +8,6 @@ order: 8
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Notification Service (class-level)"
-notesFile: notes/b3-notification-service.md
 lldFolder: notification-service
 sources:
   - title: "prepdeck: Design a Notification System"

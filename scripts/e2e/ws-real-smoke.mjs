@@ -1,6 +1,6 @@
 // Real-model smoke check of the Claude driver, run outside the server:
 //
-//   npx tsx scripts/e2e/ws-real-smoke.mjs            three interviewer turns, one judge call, one scribe call
+//   npx tsx scripts/e2e/ws-real-smoke.mjs            three interviewer turns, one judge call
 //   npx tsx scripts/e2e/ws-real-smoke.mjs --resume   also resumes the interviewer's SDK session for one more turn
 //
 // It uses the Claude Code login on this machine (no API key) and short inline prompts, so it does not depend on
@@ -16,7 +16,7 @@ import { defineTool, textOutput } from "../../src/server/engine/driver.ts";
 import { SilentFilter, candidateEnvelope, startTurn } from "../../src/server/engine/envelope.ts";
 import { memoryLogger } from "../../src/server/engine/log.ts";
 import { toApiSchema, toCompatSchema } from "../../src/server/engine/schemas.ts";
-import { ScorecardSchema, ScribeOutputSchema } from "../../src/shared/types.ts";
+import { ScorecardSchema } from "../../src/shared/types.ts";
 
 const MODEL = "claude-opus-5-6";
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
@@ -35,10 +35,6 @@ const JUDGE_PROMPT = `You are a strict judge of a practice system design round. 
 ${PRIVACY}
 Use these dimension ids: navigation, design, depth, scale_reliability, communication, drive_time. Quote the candidate word for word. Keep every text field short.`;
 
-const SCRIBE_PROMPT = `You write study bookkeeping operations for a personal study tracker.
-${PRIVACY}
-Return only the operations asked for, with short plain text.`;
-
 const MIN = 60_000;
 const ctx = (roundMs, boardChanged) => ({
   time: { roundMs, durationMs: 45 * MIN, guided: false, phaseId: "requirements", plannedStartMs: 0, plannedEndMs: 5 * MIN },
@@ -48,7 +44,7 @@ const ctx = (roundMs, boardChanged) => ({
 const log = memoryLogger();
 const cwd = await mkdtemp(join(tmpdir(), "ir-agent-cwd-"));
 const driver = createClaudeDriver({ cwd, log, clientApp: "sparmate/smoke" });
-const report = { model: MODEL, turns: [], judge: null, scribe: null, resume: null };
+const report = { model: MODEL, turns: [], judge: null, resume: null };
 let toolCalls = 0;
 let sdkId = null;
 
@@ -166,22 +162,6 @@ try {
     maxTurns: 6,
   });
   report.judge = { ...judge.row, dimensions: judge.output?.dimensions.length ?? 0 };
-
-  const scribe = await oneShot("scribe", {
-    role: "scribe",
-    model: MODEL,
-    effort: "low",
-    systemPrompt: async () => SCRIBE_PROMPT,
-    tools: [],
-    fake: {},
-    turn: {
-      text: "Return exactly two ops: a tracker_update_bullet for section '### C2. Classic HLD Problems', bullet 'URL Shortener', mark '[~]', appendSuffix 'notes/c2-url-shortener.md · 2026-10-29'; and a notes_create for path 'notes/c2-url-shortener.md' with a short Markdown note of at least three lines about a practice round.",
-      meta: { kind: "oneshot" },
-    },
-    output: { schema: ScribeOutputSchema, jsonSchema: toApiSchema(ScribeOutputSchema), fallbackJsonSchema: toCompatSchema(ScribeOutputSchema) },
-    maxTurns: 6,
-  });
-  report.scribe = { ...scribe.row, ops: scribe.output?.ops.map((o) => o.kind) ?? [] };
 } finally {
   driver.closeAll();
   // Interviewer conversations persist for resume; this check leaves nothing behind in ~/.claude/projects.
@@ -194,8 +174,8 @@ try {
   await rm(cwd, { recursive: true, force: true });
 }
 
-const total = [...report.turns.map((t) => t.costUsd ?? 0), report.judge?.costUsd ?? 0, report.scribe?.costUsd ?? 0].reduce((a, b) => a + b, 0);
+const total = [...report.turns.map((t) => t.costUsd ?? 0), report.judge?.costUsd ?? 0].reduce((a, b) => a + b, 0);
 report.totalCostUsd = Math.round(total * 10_000) / 10_000;
 process.stdout.write(`\n${JSON.stringify(report, null, 2)}\n`);
-const ok = report.turns.length >= 3 && report.viewWhiteboardCalled && report.judge?.zodValid && report.scribe?.zodValid;
+const ok = report.turns.length >= 3 && report.viewWhiteboardCalled && report.judge?.zodValid;
 process.exitCode = ok ? 0 : 1;

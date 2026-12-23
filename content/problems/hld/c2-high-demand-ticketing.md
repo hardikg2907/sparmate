@@ -8,7 +8,6 @@ order: 17
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "High-Demand Ticket Booking (Ticketmaster)"
-notesFile: notes/c2-high-demand-ticketing.md
 sources:
   - title: "Hello Interview: Design Ticketmaster"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/ticketmaster"

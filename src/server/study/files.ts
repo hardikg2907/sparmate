@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { chmod, lstat, open, realpath, rename, stat, unlink } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 
@@ -54,10 +54,6 @@ export async function atomicWrite(path: string, content: string): Promise<void> 
   } finally {
     if (created) await unlink(temp).catch(() => undefined);
   }
-}
-
-export function sha256(text: string): string {
-  return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
 function isInside(root: string, path: string): boolean {

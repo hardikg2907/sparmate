@@ -256,7 +256,6 @@ export class SessionManager {
       pins: [],
       focus: req.focus ? { title: this.deps.guard.redact(req.focus.title), goodLooksLike: this.deps.guard.redact(req.focus.goodLooksLike), ...(source ? { source } : {}) } : null,
       gapProgress: {},
-      studyNotes: null,
       code: null,
       sdk: { interviewerSessionId: null, coachSessionId: null },
       scorecard: null,

@@ -50,7 +50,7 @@ Stop the container:
 ## Where Files Live
 
 - **App Data:** Stored in the `sparmate-data` volume.
-  Contains session logs, settings, generated custom problems, and the `study/` folder with `TRACKER.md`, `REVIEW.md`, `notes/` and `lld/`.
+  Contains session logs, settings, generated custom problems, and the `study/` folder with your code files.
 - **Claude Config:** Stored in the `sparmate-claude` volume.
   Contains your Claude authentication session.
 - **TTS Models:** Stored in the `sparmate-kokoro` volume.
@@ -75,7 +75,7 @@ podman rm -f sparmate 2>/dev/null || docker rm -f sparmate 2>/dev/null
 # Remove the container image
 podman rmi sparmate:latest 2>/dev/null || docker rmi sparmate:latest 2>/dev/null
 
-# Remove named volumes (this also removes your study tracker, notes and attempts)
+# Remove named volumes (this also removes your sessions and attempts)
 podman volume rm sparmate-data sparmate-claude sparmate-kokoro 2>/dev/null || \
 docker volume rm sparmate-data sparmate-claude sparmate-kokoro 2>/dev/null
 ```

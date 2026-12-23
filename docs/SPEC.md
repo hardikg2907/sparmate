@@ -1,26 +1,25 @@
 # Sparmate — build spec
 
 A local web app for practising system design (HLD) and machine-coding (LLD, C++) interviews against an AI
-interviewer, then getting a scored debrief, a coach who fills the gaps, and drafted study notes to approve.
+interviewer, then getting a scored debrief, and a coach who fills the gaps.
 It runs on one machine at `http://sparmate.localhost:4747`, uses the user's existing Claude Code login through the Claude
-Agent SDK (no API key), and reads and edits only its own data folder. The study files (`TRACKER.md`, `REVIEW.md`,
-`notes/` and `lld/`) live in the `study/` folder inside it. When that folder is empty, the server fills it from
-`study-kit/` at start. Everything the agents are told ships with the app in `content/`: the prompts, the rubrics, the
-level calibration, the teaching contract (`content/teaching.md`) and the notes template (`content/notes-template.md`).
-The app never reads or writes any other folder on the machine.
+Agent SDK (no API key), and reads and edits only its own data folder. The candidate's code files live in the `study/`
+folder inside it (`study/lld/`). When that folder is empty, the server fills it from `study-kit/` at start. Everything
+the agents are told ships with the app in `content/`: the prompts, the rubrics, the level calibration and the teaching
+contract (`content/teaching.md`). The app never reads or writes any other folder on the machine.
 
 Read these before building: `src/shared/*.ts` (the typed contract), the two fixture problems in
-`content/problems/`, and `content/teaching.md` sections 2, 10, 12 and 13.
+`content/problems/`, and `content/teaching.md` sections 2, 10 and 12.
 
 ---
 
 ## 1. Non-negotiables
 
-1. **Privacy.** The study files are personal and have nothing to do with the user's job. No code, prompt,
+1. **Privacy.** The study folder is personal and has nothing to do with the user's job. No code, prompt,
    comment, fixture, test or file this app writes may contain an employer, company, product or internal
    service name. The model subprocess receives the user's account email as automatic context (a Claude Code
    behaviour that cannot be switched off with the OAuth login), so: every model role's prompt says never to
-   mention it, and the privacy guard (section 11) blocks any bookkeeping write containing a deny-listed term.
+   mention it, and the privacy guard (section 10) removes deny-listed terms from the text the app saves about a problem or a drill.
 2. **The interviewer behaves like a real interviewer** (`content/teaching.md` section 10): short prompt, no hints
    volunteered, no teaching or rescuing while the clock runs, one level deeper where a real interviewer would
    push, the extension at the right time (HLD: 10 minutes left; LLD: 15 minutes left). Syntax help in C++ is
@@ -29,10 +28,10 @@ Read these before building: `src/shared/*.ts` (the typed contract), the two fixt
    (`src/shared/phases.ts`). The rail is a guide, never a gate: the candidate may move freely. Each step has planned
    minutes that scale with the round's length and add up to it exactly (45 and 90 minutes are the base plans); the
    guide's pace nudges, the clock checkpoints, the room's step time and the debrief's and Progress's planned minutes all read the same plan. A round scored under an older plan shows its real times against today's plan; its saved file is not changed.
-4. **Marks follow the tracker rules.** Guided rounds earn at most `[~]`, and get a readiness call instead of a hire verdict (section 5.7). `[x]` needs: finished inside the
+4. **Marks follow the tracker rules.** Guided rounds earn at most `[~]` (partly done), and get a readiness call instead of a hire verdict (section 5.7). `[x]` needs: finished inside the
    time, the code ran (LLD), and no gap at the target level bar.
 5. **Never edit the candidate's code or `main()`.** Tests compile his file plus a separate harness `main()`.
-6. **Nothing is written to `TRACKER.md`, `REVIEW.md` or `notes/` without the user approving the exact diff.**
+6. **The app never edits or deletes a file the user keeps in the study folder,** such as `TRACKER.md`, `REVIEW.md` or `notes/`.
 7. **Offline UI.** The page loads nothing from the internet (fonts and editor are served locally). Only the
    Claude subprocess talks to the network.
 
@@ -53,10 +52,10 @@ Environment variables (all optional). The server also reads them from a gitignor
 | Variable | Default | Use |
 |---|---|---|
 | `PORT` | `4747` | Server port. The server binds `127.0.0.1` only natively, or `0.0.0.0` when `SPARMATE_IN_CONTAINER=1`. |
-| `DATA_DIR` | `~/.sparmate` | The app's own folder: sessions, settings, custom problems, drill schedule and attempts, usage ledger, logs, and `study/` (`TRACKER.md`, `REVIEW.md`, `notes/`, `lld/`). Tests point it at a temp folder. |
+| `DATA_DIR` | `~/.sparmate` | The app's own folder: sessions, settings, custom problems, drill schedule and attempts, usage ledger, logs, and `study/` (`lld/`). Tests point it at a temp folder. |
 | `SPARMATE_IN_CONTAINER` | unset | `1` enables container mode: server listens on `0.0.0.0`, strict host/origin allow-lists applied. |
 | `SPARMATE_FAKE_AGENT` | unset | `1` replaces every model call with the deterministic fake driver (section 5.7). Its calls still write ledger rows, with tokens and a cost of 0, so a test run never changes the cost totals. |
-| `SPARMATE_CLAUDE_JSON` | `~/.claude.json` | Where the privacy guard reads the account email (section 11). |
+| `SPARMATE_CLAUDE_JSON` | `~/.claude.json` | Where the privacy guard reads the account email (section 10). |
 | `SPARMATE_DENYLIST` | `~/.config/sparmate/denylist.txt` | Extra deny-listed terms, one per line, kept outside the repo. |
 | `SPARMATE_KOKORO_HOME` | `<DATA_DIR>/kokoro` | Local Kokoro neural TTS folder holding `.venv/bin/python`, `kokoro-v1.0.onnx` and `voices-v1.0.bin`. |
 | `SPARMATE_AWAY_MS` | unset (60000) | Tests only. Milliseconds a live round may have no open socket before it pauses as "away" (section 5.5). An integer from 50 to 600000. |
@@ -70,18 +69,18 @@ Data layout under `DATA_DIR` (shown for the default, `~/.sparmate`):
   settings.json                      Settings (src/shared/types.ts), defaults when missing
   usage.jsonl                        append-only model call ledger (tokens, cost, duration)
   leetcode.json                      the DSA solve ledger and cached problem details (below)
-  drills.json                        the drill queue and the index of every drill attempt, format version 2 (section 12.1)
+  drills.json                        the drill queue and the index of every drill attempt, format version 2 (section 11.1)
   drill-attempts/<attemptId>.json    the saved body of one drill attempt: task, answers, dialogue turns and grades
   sessions/<sessionId>/              deleted whole when the round is discarded (section 5.11)
     session.json                     Session, rewritten atomically after every change worth keeping
     board.json                       { version, elements } latest scene
     board-final.png                  PNG captured at the end (for the judge and the debrief page)
-    proposals/<proposalId>.json      bookkeeping drafts
   custom-problems/<id>.md            problems generated from a pasted prompt
   runtime/agent-cwd/                 empty working directory for every model subprocess
   runtime/cpp/<random>/              temp build folders, deleted after each run
   logs/server.log                    no secrets, no model prompts, no deny-listed terms
-  study/                             TRACKER.md, REVIEW.md, notes/<id>-<slug>.md, lld/<problem>/attempt-*.cpp; created at start
+  earlier-marks.json                 marks taken once from a study-folder TRACKER.md (section 5.10)
+  study/                             lld/<problem>/attempt-*.cpp; created at start
 ```
 
 Session ids: `YYYYMMDD-HHMM-<problemId>-<4 random base36 chars>` from `crypto.randomBytes`.
@@ -96,12 +95,12 @@ the spec author: if one needs a change, stop and report it instead of editing it
 
 ```
 <repository root>/
-  study-kit/                           TRACKER.md, REVIEW.md and lld/compile_flags.txt, copied into an empty study folder at start
+  study-kit/                           lld/compile_flags.txt, copied into an empty study folder at start
   docs/SPEC.md                         spec author
   content/problems/{hld,lld}/*.md      spec author + content writers
   content/prompts/*.md                 PROMPTS agent
   content/rubrics/{hld,lld}.md         PROMPTS agent
-  content/teaching.md, content/notes-template.md   PROMPTS agent
+  content/teaching.md                  PROMPTS agent
   src/shared/{types,protocol,phases,problem,stepFrames,checklist}.ts   spec author
   src/shared/graph/**, src/shared/{clang,quotes,lint}.ts   MODULES agent
   src/server/runner/**, src/server/study/**, src/server/guard/**   MODULES agent
@@ -131,9 +130,9 @@ built without one, stop and report it.
    CodeEditor (Monaco) ─ code.update ──────────>      ├─ lld file: lld/<folder>/attempt-<date>.cpp, watched for edits from your editor
    Chat ──────────────── chat.send ────────────>      ├─ clock: checkpoints -> <clock> events to the interviewer
    <── chat.delta / chat.message / board.png.request ─┤ drivers: ClaudeDriver (Agent SDK) | FakeDriver
-                                                      │   roles: interviewer, guide, tester, judge, coach, scribe, brief-writer, checker
+                                                      │   roles: interviewer, guide, tester, judge, coach, brief-writer, checker
                                                       ├─ runner: clang++ in sandbox-exec (syntax check, run, harness)
-                                                      └─ study: tracker marks, scribe extracts, proposals, guarded apply
+                                                      └─ study: code attempt files, earlier marks
 ```
 
 ---
@@ -168,7 +167,7 @@ Opus 5.5 answered a short turn with one tool call in about 4 seconds at effort `
 
 Streaming roles (interviewer, guide, coach) use streaming input: `query({ prompt: asyncIterable, options })`
 with an app-owned queue, `includePartialMessages: true` (text deltas become `chat.delta`), and
-`persistSession: true` so `resume` can be attempted after a restart. One-shot roles (tester, judge, scribe,
+`persistSession: true` so `resume` can be attempted after a restart. One-shot roles (tester, judge,
 brief-writer) use a single user message (an async iterable of one message when an image is attached) and
 `persistSession: false`.
 
@@ -189,10 +188,9 @@ the zod schema in code. Never trust model JSON without the zod parse.
 | tester | LLD, after the round ends | one-shot | read_code, run_harness | `{ compiled, scenarios[{name,pass,detail,cause?}], notes }` structured |
 | judge | after the round (and the tester) | one-shot | pin_element (board PNG attached as an image block) | `ScorecardSchema` structured |
 | coach | after the debrief, when the candidate starts the chat | streaming, persisted | read_transcript, view_whiteboard, set_gap, read_code, run_code (LLD) | chat text on the `coach` channel |
-| scribe | when the user clicks "Draft study notes" | one-shot | none | `ScribeOutputSchema` structured |
 | brief-writer | custom problem preparation | one-shot | WebSearch (<= 8), WebFetch (<= 6) | `{ meta: { title, difficulty, tags }, body, sources, confidence }` structured |
 | brief-checker | custom problem verification | one-shot | WebFetch, WebSearch (<= 3) | `{ body, corrections, unconfirmed? }` structured |
-| grader | when the candidate submits, or replies in, a drill (section 12.1) | one-shot, default `claude-sonnet-5-6` at effort `medium`, set in Settings `models.grader` and `effort.grader` | none | `{ scores, wentWell, improve, yourLine, strong }` structured, checked and trimmed by the server; the server derives the outcome from the scores. The interviewer questions of a dialogue drill use the same role and the prompt `drill-follow-up`, and return `{ question }` or `{ another, question }`, checked and cleaned by the server |
+| grader | when the candidate submits, or replies in, a drill (section 11.1) | one-shot, default `claude-sonnet-5-6` at effort `medium`, set in Settings `models.grader` and `effort.grader` | none | `{ scores, wentWell, improve, yourLine, strong }` structured, checked and trimmed by the server; the server derives the outcome from the scores. The interviewer questions of a dialogue drill use the same role and the prompt `drill-follow-up`, and return `{ question }` or `{ another, question }`, checked and cleaned by the server |
 | checker | when the round leaves a step, when the round ends, on a guided step check, and when the guide re-reads a step (section 5.11) | one-shot, always `claude-sonnet-5-6` at effort `low` | none (a frame PNG attached as an image block when needed) | `{ items[{ id, state, source, quote, detail }] }` structured, verified and stored in `Session.stepChecks` |
 
 Tool definitions (zod input schemas, every input validated, size-capped):
@@ -274,7 +272,6 @@ fail loudly in development. Files and variables:
 | `tester-lld.md` | tester | common + `problem_brief` |
 | `judge-hld.md`, `judge-lld.md` | judge | common + `problem_brief`, `rubric` (pins: up to eight `pin_element` calls) |
 | `coach.md` | coach | common + `problem_brief`, `teaching_md`, `scorecard_json` |
-| `scribe.md` | scribe | common + `teaching_md` |
 | `brief-writer.md` | brief-writer | common + `section_list`, `example_problem` |
 | `brief-checker.md` | brief-checker | common + `example_problem` |
 | `checker.md` | checker | common only |
@@ -284,7 +281,7 @@ gap and quoting the judge's "what good looks like", so the guide steers every st
 known it also names that step and says the gap counts as practised when that step passes with no "I'm stuck" on it.
 
 Common variables: `date` (YYYY-MM-DD), `problem_title`, `track` ("hld"/"lld"), `mode`, `duration_min`. The bar comes from `settings.level` (`junior`, `mid`, `senior`, `staff`, defaulting to `mid`, defined in `src/shared/levels.ts`) and is snapshotted on each `Session` at round start. Each level sets `target_level`, `stretch_level`, `below_level` (empty for Junior), role-specific calibration blocks loaded from `content/levels/<level>.md`, and deterministic guided-mode rules (`namedChecks` and `passFloor`). The same level calibration fills the rubric text before it enters a prompt. The page never names a fixed level: it says "target level" and "stretch level" (the Library result badge reads "Result at your target level", and the top score word is "Stretch signal"). The judge copies the level names into `verdict.targetLevel`, `verdict.stretchLevel` and (when present) `verdict.belowLevel`, and the debrief shows them; the stored verdict keys stay `sde2` (the target level call), `senior` (the stretch level call) and `below` (optional, omitted for Junior). `problem_brief` is the problem file body.
-`teaching_md` is `content/teaching.md`, read fresh at role start. The notes template (`content/notes-template.md`) goes to the scribe through its input, not through a variable. `rubric` is
+`teaching_md` is `content/teaching.md`, read fresh at role start. `rubric` is
 `content/rubrics/<track>.md`. `phase_plan` is one line per phase: `- <label>: about <n> min — <goal>`.
 
 Rubric dimension ids (fixed; the UI labels them):
@@ -465,14 +462,14 @@ On end: status `debriefing`, `debrief.progress` updates, then:
    `Session.assists` (named by label); any hint at level 3 ("3 hints, and 1 of them gave you two options to pick from."); and an active time
    (end minus start minus pauses) above 1.5 times the round's planned duration ("The round took 80 minutes against a
    45-minute plan."). The call is `ready` only when there are no reasons. The judge, the dimension scores, the gaps, the
-   coach and the tracker mark (`[~]`) work as before, and `verdict.sde2` stays in the data, but the page shows no hire
+   coach and the mark (`[~]`) work as before, and `verdict.sde2` stays in the data, but the page shows no hire
    verdict for a guided round that has a readiness call. `GET /api/sessions` and the Library list carry `readiness.call`
    for the badge. Sessions saved before the field existed have none and show their verdict.
 6. Add `phaseTiming` and `quoteChecks`, save, status `debriefed`, send `debrief.ready` and a fresh
    `session.state` (which now includes `reference`).
 7. On repeated failure: status `failed`, keep everything, offer `debrief.retry`.
 
-### 5.8 Coach and bookkeeping
+### 5.8 Coach
 
 - The coach waits for the candidate, because an opening nobody reads still costs a model turn. It starts when they
   press "Start with the coach" in the empty coach panel (`coach.open`, which sends the opening once and only while the
@@ -518,14 +515,7 @@ On end: status `debriefing`, `debrief.progress` updates, then:
   never sent to the model as a candidate message.
 - A gap estimated at over about ten minutes starts with a question from the coach: the full lesson now, or the core
   idea now and the rest as a topic session later. For the second choice the coach teaches the core idea, says plainly
-  that it is the core idea only and what the topic session will cover, records `core_only`, and says the notes draft
-  will add it to his tracker.
-- The scribe input also carries any written step text, any step notepads a session holds (labelled as a summary to
-  check against the transcript), and the step checklist with what was covered and where. The draft and its result are recorded on
-  `Session.studyNotes` (proposal id, status, number of saved changes, save time), so a reload and the History page
-  still show whether the notes were saved.
-- "Draft study notes" runs the scribe (section 10) and sends `bookkeeping.proposal`. The user ticks ops and
-  clicks Save: `bookkeeping.apply`.
+  that it is the core idea only and what the topic session will cover, records `core_only`.
 
 ### 5.9 FakeDriver (`SPARMATE_FAKE_AGENT=1`)
 
@@ -539,8 +529,6 @@ about 300 ms):
 - judge: a valid scorecard whose quotes are copied from real candidate lines (so quote checks pass), plus one
   deliberately invented quote (so the UI shows a failed check).
 - coach: canned two-paragraph replies. The opening calls `set_gap` on the top gap and `read_transcript`, and says how many lines of the round it read.
-- scribe: ops built from the session (a tracker mark update for the problem's bullet, a session log row, a
-  review entry, a notes file create or append).
 - brief-writer: copies the URL shortener fixture with a new id and title.
 - checker: reads whole words only. An item is `covered` when one of his lines, a frame label, a code line or a line of
   his written answer holds at least half of the item's words, `partial` when it holds fewer, and it quotes that text
@@ -555,18 +543,25 @@ Keep the FakeDriver in its own file so the Claude driver has no test-only branch
 
 ### 5.10 Library list and recommendation
 
-`GET /api/problems` builds `ProblemSummary[]` from `content/problems/**` plus `DATA_DIR/custom-problems/`,
-tracker marks (section 10.1) and app history:
-- `badge: "redo"` when the mark is `[~]` and the latest attempt (app history, dated by the day it ended, or the day
-  it began when it has no end time) is at least the redo gap old, or there
-  is no app attempt and the tracker bullet's newest date suffix is at least the redo gap old. `redoDueOn` is that
-  date plus the gap. The gap is `redoIntervalDays` in `src/shared/today.ts`: it starts at 7 days. Over the debriefed
-  attempts that have a scorecard (gap rounds left out), oldest first, it doubles when an attempt's mean score beats
-  the one before (up to 56 days), resets to 7 when it is lower and stays when it is equal.
-- `badge: "next"` on exactly one problem: the first fresh non-custom problem (`isFresh`: no real attempt, and a `[ ]`
-  mark or no tracker bullet), in tracker order, in the track opposite to
-  the most recent session's track (app history first, else the last Session Log row: "B3" means LLD, "C2"
-  means HLD). Tracker order = the order of bullets in the section.
+`GET /api/problems` builds `ProblemSummary[]` from `content/problems/**` plus `DATA_DIR/custom-problems/`, the app
+history and the earlier marks:
+- `progress` (`partly`, `done` or null) is the mark of the scorecard of the newest debriefed attempt (`[~]` is partly,
+  `[x]` is done). Custom problems count. Gap rounds never count, and a round with no scorecard leaves the earlier one
+  standing. With no scored attempt, it is the earlier mark, else null.
+- Earlier marks cover problems practised outside the app. At server start, when `DATA_DIR/earlier-marks.json` does not
+  exist and `study/TRACKER.md` does, the server reads the marks of the built-in problems (their `tracker` section and
+  bullet) and writes `{ version: 1, marks: { <problemId>: { progress, date } } }` atomically. `date` is the newest date
+  after the bullet's ` → `, or null; `[ ]` is not written. After that only the JSON file is read. With no tracker no file
+  is written, and an unreadable file or tracker is logged and treated as no marks. The tracker is never changed.
+- `badge: "redo"` when `progress` is `partly` and the redo day has come. `redoDueOn` is the day of the latest attempt
+  (the day it ended, or the day it began when it has no end time), else the earlier mark's date, plus the redo gap; with
+  neither date it is null. The gap is `redoIntervalDays` in `src/shared/today.ts`: it starts at 7 days. Over the
+  debriefed attempts that have a scorecard (gap rounds left out), oldest first, it doubles when an attempt's mean score
+  beats the one before (up to 56 days), resets to 7 when it is lower and stays when it is equal.
+- `badge: "next"` on exactly one problem: the first fresh non-custom problem (`isFresh`: no real attempt and no
+  progress), by `order`, in the round type after the most recent session's (with no session, the first by `order`).
+  `order` is a frontmatter integer that every built-in problem has, unique within its round type. The list is sorted by
+  round type and `order`, with custom problems last.
 - `summary`: the first sentence of the problem's "Opening prompt", which the candidate hears anyway. Nothing from
   a hidden section is used.
 
@@ -586,7 +581,7 @@ restored). The order of its rules:
 3. On an HLD or LLD day the order is: an unfinished (older than 24 hours) round of that track, then the next new
    problem of that track, then the oldest due redo of that track, then the next new problem of the other track, then
    the oldest due redo of any track. The next new problem is the server's recommendation when it is on the track, else
-   the first fresh non-custom problem of the track in list order (the list order follows the tracker). A partly done
+   the first fresh non-custom problem of the track in list order (the list follows each problem's `order`). A partly done
    problem never crowds out a new one, because the redo day is where redos are taken.
 4. On a redo day the oldest due redo of any track leads. With none due, the hero is a new problem on the track with
    fewer rounds in the last 14 days.
@@ -617,7 +612,7 @@ REST endpoints (JSON):
 | GET | `/api/custom-problems/:jobId` | `CustomProblemJobStatus` (`{ id, stage, searches, pages, problemId?, title?, track?, sourcesCount?, corrections?, confidence?, costUsd?, error? }`). `stage` is `researching`, `writing`, `checking`, `ready`, `failed` or `cancelled`. |
 | DELETE | `/api/custom-problems/:jobId` | Cancels a running custom problem preparation job, aborts its model process, and marks the job `cancelled`. Same Host, Origin and CSRF checks as other writes. Answers the updated status, or 404 if not found. |
 | POST | `/api/sessions` | `CreateSessionRequest` -> `{ sessionId }`. Custom prompt runs the brief-writer first (can take a minute). LLD creates the attempt file. A `focus` (gap title and "what good looks like") is allowed only with `problemId` and mode `guided`; it starts a 20-minute guided round and is kept on the session. The focus may name its `sourceSessionId`: when that id has the session id format, names a round of the same problem with a scorecard, and that scorecard holds a gap with exactly this title, the session keeps `focus.source = { sessionId, gapTitle, step }`; otherwise the round starts with no link. |
-| GET | `/api/sessions` | history: `SessionHistoryItem[]` (`{ id, problemId, title, track, mode, createdAt, status, verdict, readiness, pause, notesSaved, clock, scores, phaseTiming, gaps }`), newest first. `pause` is `{ reason, pausedAt, timeLeftMs }` while paused (`timeLeftMs` is null in a guided round), else null. `notesSaved` is true once study notes were written, and stays true when a new draft starts (`notesWereSaved`). `clock` is the raw round clock (`startedAt`, `pausedMs`, `pauseStartedAt`, `durationMs`). A scored round also carries `scores` (`{ id, name, score }[]`), `phaseTiming` and `gaps` (`{ title, goodLooksLike, severity, done }[]`), so the pages need no per-round fetch. Every field after `notesSaved` is optional, and a round saved by an older version loads without them. |
+| GET | `/api/sessions` | history: `SessionHistoryItem[]` (`{ id, problemId, title, track, mode, createdAt, status, verdict, readiness, pause, clock, scores, phaseTiming, gaps }`), newest first. `pause` is `{ reason, pausedAt, timeLeftMs }` while paused (`timeLeftMs` is null in a guided round), else null. `clock` is the raw round clock (`startedAt`, `pausedMs`, `pauseStartedAt`, `durationMs`). A scored round also carries `progress` (`partly` or `done`), `scores` (`{ id, name, score }[]`), `phaseTiming` and `gaps` (`{ title, goodLooksLike, severity, done }[]`), so the pages need no per-round fetch. Every field after `pause` is optional, and a round saved by an older version loads without them. |
 | GET | `/api/sessions/:id` | `PublicSession` |
 | POST | `/api/sessions/:id/end` | Ends a live or paused round that nobody has open and starts its debrief. Answers `{ ok: true }`. `404` for an id that fails the id regex or a round that does not exist; `409` when the round already ended. Same Host, Origin and CSRF checks as every other write. |
 | DELETE | `/api/sessions/:id` | Discard the round (below). Answers `{ ok: true }`. `404` for an id that fails the id regex or a round that does not exist; `409` while the status is `debriefing`. Same Host, Origin and CSRF checks as every other write. |
@@ -688,7 +683,7 @@ The checker role reads one step against its checklist. It runs:
 - in a guided round, for any step the guide names in a `recheck_step` call;
 - in a guided round, for a step the guide calls `pass` on, when its evidence changed since the last reading.
 It never runs while he talks, draws or types code in a step. A list that ticks as he works acts as a hint, and one
-reading per step is all the debrief and the study notes need.
+reading per step is all the debrief needs.
 A step where he said nothing, drew nothing in its frame, wrote no answer for it and (LLD) has no step code is skipped, so a step he only passes
 through runs no check. A check asked for while one runs for the same step becomes one follow-up with the newest
 evidence, and a caller that waits for the check also waits for that follow-up. A check whose evidence (his chat lines,
@@ -753,8 +748,8 @@ follows the checklist rule: none in an interview round, the guide's in a guided 
 over.
 Sessions saved before `stepVerdicts` and `assists` existed load without them, and a guided session without them renders as before.
 
-Sessions that hold `stepSummaries` (a notepad per step: `proposed` and `agreed` lines) keep them; the debrief and the
-scribe read them.
+Sessions that hold `stepSummaries` (a notepad per step: `proposed` and `agreed` lines) keep them; the debrief reads
+them.
 
 - `code.update`: if newer, credit its new lines to the design step on the rail (step code, above), write the attempt
   file (atomic), remember its hash (to ignore our own watcher event), debounce a syntax check (1.5 s) and send
@@ -780,7 +775,7 @@ scribe read them.
   retries after an error, and is the only way out of an away or restart pause.
 - `session.discard`: discards the round (below). A refusal arrives as an `error` message with code `discard_refused`.
 - `session.end`: interview mode skips the closing line and starts the debrief at once.
-- `debrief.retry`, `bookkeeping.draft`, `bookkeeping.apply`: as in sections 5.7 and 10.
+- `debrief.retry`: as in section 5.7.
 - `coach.open`: asks for the coach's opening (section 5.8). Before the debrief it is refused. It runs a failed opening
   again while the candidate has not written to the coach; once the opening landed or the candidate wrote, it changes
   nothing.
@@ -793,7 +788,7 @@ scribe read them.
    leaves the history list, and a save that arrives afterwards is ignored.
 3. For an LLD round, the attempt file under `lld/` is deleted only if it still holds exactly the one-line header it
    was created with (section 8.1). Anything else in it is the candidate's code, and the file stays.
-   `TRACKER.md`, `REVIEW.md` and `notes/` are never touched.
+   The user's own files in the study folder are never touched.
 4. Every socket on the session receives `{ type: "session.discarded" }` and is closed with code `4404`, so the
    browser does not reconnect.
 
@@ -816,8 +811,8 @@ scribe read them.
 6. Validate every body and message with zod strict schemas (unknown keys rejected) and the size caps in
    `LIMITS`. Ids and slugs by regex before they touch a path.
 7. Paths: build every file path from validated ids; resolve with `realpath` and check it stays inside its
-   root (study folder, data dir or the temp build root). Bookkeeping may write only `TRACKER.md`, `REVIEW.md`
-   and `notes/*.md`; LLD code only `lld/<folder>/attempt-*.cpp`. The only deletions are a discarded round's folder
+   root (study folder, data dir or the temp build root). In the study folder the app writes only LLD code,
+   as `lld/<folder>/attempt-*.cpp`. The only deletions are a discarded round's folder
    under the sessions folder and its untouched attempt file (section 5.11).
 8. Child processes: `spawn` / `execFile` with argument arrays, never a shell string. Timeouts, output caps,
    process-group kill, minimal environment.
@@ -1011,52 +1006,7 @@ inside a quote splits it into parts that must all appear, in order.
 
 ---
 
-## 10. Bookkeeping (MODULES agent builds the mechanics; ENGINE agent wires the scribe)
-
-### 10.1 Tracker parsing: `src/server/study/tracker.ts`
-
-- A section is matched by a heading line that starts with the given `section` text (headings carry emoji, for
-  example `### C2. Classic HLD Problems 🔴`). The section ends at the next heading of the same or higher level,
-  or a `---` line.
-- A bullet line is `- [m] <text>` with an optional ` → <suffix>`. `bullet` matches when the text before
-  ` → ` equals it exactly (after trimming). Sub-bullets are indented two spaces.
-- `findBullet(tracker, section, bullet)` returns the line index, mark and suffix, or null.
-- `readMarks(tracker)` returns marks for every bullet in a section, in order.
-
-### 10.2 Scribe inputs (built by the engine, deterministic)
-
-The scribe gets: `content/teaching.md` (whole, in its system prompt), the problem's tracker section text, the last three Session Log rows, the
-Gaps table header plus its last three rows, the REVIEW.md header plus its last entry, `content/notes-template.md`,
-the existing notes file for this problem if any, the problem brief, the scorecard, any written step text, any step
-notepads, the step checklist with what was covered and where, the transcript and the coach transcript. Both
-transcripts use the same lines as `read_transcript`: a recorded hint shows its topic without its level, other hidden
-notes are left out, and a line break inside an entry starts an indented line.
-
-### 10.3 Op semantics: `src/server/study/bookkeeping.ts`
-
-`planProposal(studyDir, sessionId, ops, guard)` returns a `Proposal`; `applyProposal(studyDir, proposal,
-opIds, guard)` writes. Rules:
-- `tracker_update_bullet`: exactly one matching bullet in the section, or the op is blocked. `mark` replaces
-  only the mark; `appendSuffix` is appended to the line (with ` → ` added in front when the line has no suffix
-  yet and the suffix does not start with `→`; with ` · ` when it already has one).
-- `tracker_add_subbullet`: inserted after the parent bullet's last existing sub-bullet as
-  `  - [ ] <text> (added)` (do not double the "(added)").
-- `tracker_append_session_log_row`: appended as the last row of the table under `# Session Log`; pipes inside
-  cells escaped as `\|`.
-- `tracker_append_gap_row`: appended as the last row of the table under `# Gaps Found & Filled`.
-- `review_append_entry`: appended at the end of `REVIEW.md` after a `---` separator line, the way existing
-  entries are separated.
-- `notes_create`: blocked if the file exists. `notes_append`: blocked if it does not exist; appended after a
-  blank line.
-- Every op's resulting text is checked with the privacy guard; a hit blocks that op with the reason.
-- The proposal stores the sha256 of each target file. Apply recomputes from the current file; if a hash
-  changed, the whole proposal becomes `stale` and nothing is written ("the file changed since the draft;
-  draft again"). Writes are atomic (temp file + rename) and keep the file's trailing newline.
-- Diffs are unified diffs (the `diff` package, `createTwoFilesPatch`, 3 lines of context) per file.
-
----
-
-## 11. Privacy guard (MODULES agent): `src/server/guard/privacy.ts`
+## 10. Privacy guard (MODULES agent): `src/server/guard/privacy.ts`
 
 `loadPrivacyGuard({ claudeJsonPath, denylistPath })` builds the term list at runtime and never writes it
 anywhere:
@@ -1070,13 +1020,13 @@ Unit tests use a temp `claude.json` and deny-list; they must not read the real h
 
 ---
 
-## 12. The browser app (SHELL agent, except board/ and code/)
+## 11. The browser app (SHELL agent, except board/ and code/)
 
 Neutral and quiet; `docs/DESIGN.md` holds the design rules. Tailwind 4 (`@import "tailwindcss"` is in `styles.css`).
 Light and dark themes. Every control reachable by keyboard; visible focus; contrast at WCAG AA. The fonts and icons are
 bundled; nothing loads from another host.
 
-### 12.1 Screens
+### 11.1 Screens
 
 **Main bar** (every page except the room, the debrief, the drill and the start flow)
 - "Sparmate" and three links: Today, Practice and Progress. The Practice link shows the number of due drills, and nothing
@@ -1262,7 +1212,7 @@ bundled; nothing loads from another host.
 - While `debriefing`: a progress list from `debrief.progress`.
 - Verdict, compact: a small eyebrow, a headline at about 22 px, a coloured bar on the left edge by tone, and small text beside the headline. A guided round with a readiness call asks "Ready for interview mode?" and answers "Ready" or "Not yet", with the confidence beside it and the reasons joined on one or two lines (section 5.7). An interview round, or a guided round saved before the call existed, reads "At the <target level> bar" with the target-level call as the headline (plain labels: "Strong pass", "Pass", "Close, not yet", "Not yet"), the stretch-level call and the confidence as small text, and one plain sentence of meaning. Both level names are the round's own. The judge's summary sits in the Summary card.
 - Scores: one strip of equal cells, one per dimension, each with its name, the score out of 4 and a four-segment meter. A score below 3 (the target level bar) is in the warning colour, a score of 3 or more in the success colour. The strip is one target that opens the Evidence tab; a tooltip says that scores run from 1 to 4.
-- NEXT: one card that always names one action, with a progress line under it ("Gaps: N of M done" and, when any gap is with the coach, "K with the coach") and a segmented bar. Order: the current gap ("Answer the coach: <gap>" with "Go to chat" when the gap is with the coach, "Start: <gap>" with "Teach me this" when it is not started); when no gap is not started or with the coach, "Draft your study notes" (scrolls to Study notes); once notes are saved, a guided round that is ready gets "Try interview mode" (starts the same problem in interview mode), a guided round that is not yet ready gets "Practise the top gap" (the most serious gap not practised yet; with none, "Back to Today"), and any other round gets "Back to Today". It holds the only filled primary button on the page.
+- NEXT: one card that always names one action, with a progress line under it ("Gaps: N of M done" and, when any gap is with the coach, "K with the coach") and a segmented bar. Order: the current gap ("Answer the coach: <gap>" with "Go to chat" when the gap is with the coach, "Start: <gap>" with "Teach me this" when it is not started); when no gap is not started or with the coach, a guided round that is ready gets "Try interview mode" (starts the same problem in interview mode), a guided round that is not yet ready gets "Practise the top gap" (the most serious gap not practised yet; with none, "Back to Today"), and any other round gets "Back to Today". It holds the only filled primary button on the page.
 - Gaps to work on, ordered by severity. Each gap is in one of five states, read from `Session.gapProgress` and `Session.gapPractice`: not started (no record), with the coach (`started`, set by the coach or by him, or the "sent" mark), done (`taught`), for later (`core_only`) and practised (a `gapPractice` entry, which wins over any coach record). The current gap is the with-coach gap with the newest record time (the first in severity order when records carry no time), else the first gap not started, else none; a gap that is with the coach is never skipped. Only the current gap is expanded: a state badge, the title, the minutes, "Why it matters", "What good looks like", one button and a menu. Every other gap is one quiet line (a state dot, or a tick for done or practised, title, minutes, chevron) that opens on a click; several may be open. A closed line that is not done also carries its small button ("Teach me this", "Continue in chat" or "Finish the lesson", named with the gap's title for screen readers), so no gap has to be opened to be taught. A severity badge shows only when the gaps differ in severity.
 
   | State | Badge | Button | Menu |
@@ -1274,15 +1224,9 @@ bundled; nothing loads from another host.
   | Practised | Practised, with a tick | Open the practice round (a link to the gap round) | Practise this gap |
 
   "Teach me this", "Finish the lesson" and "Restart lesson" send the same teach message. "Practise this gap" starts a 20-minute guided round on the same problem, aimed at that gap. The gaps step is complete only when every gap is done, for later or practised, and the history counts a practised gap as done, so Today and Progress stop offering it. A session with no records at all (saved before the field existed) is read from its coach chat instead: a "Teach me this" message marks a gap "with the coach".
-- Study notes: a short hint, "Draft once the gaps are done. You can draft any time.", until notes have been saved once (`studyNotes.savedAt` is kept when a new draft starts). Drafting is never blocked. A draft says how many changes can be saved, in how many files, and how many cannot be applied; each change's box is named by its summary and file, and a blocked or unsaved change shows its reason. A summary names the change's own content (the sub-bullet text, the gap of a Gaps Found & Filled row, the heading of a REVIEW.md entry, a tracker mark in words), so several changes of one kind read apart. The summary is built from the op after redaction, so shortening it never splits a blocked term.
 - Summary: the judge's summary, the strengths and the practice task in one card.
-- Details, as tabs. Evidence has a "By step" and "By score" toggle plus the tracker mark in words ("Tracker: partly done") with its reason, where any `[~]`, `[x]` or `[ ]` in a saved reason is written out too, and, for LLD, the demo scenario table (pass or fail with detail). Above the table, each cause that two or more failed scenarios share gets one line, "N of M scenarios fail for one cause: <cause>.", with the scenario names, and a failed row shows its own cause under the detail; a scorecard saved without causes shows the table alone. By score shows each dimension with its score, evidence quotes with "Counts for you" or "Counts against you", the time, and a check mark or a "not found in transcript" warning from `quoteChecks`, and "what a 4 looks like" behind a disclosure. By step shows one card per step that the judge read, that has coverage, pins or notes: the step's frame as an image (exported in the browser from the saved board, cropped to the frame) with every pin numbered at its element, the checklist count with a ring, "What held", "What's missing", "Pinned on the board" and "Your notes from the round". Time shows planned against actual minutes per phase as horizontal bars, then the key moments. "What the judge saw" shows the final board PNG, the graph text, any written step text (read-only, one card per phase with text), LLD final code (read-only Monaco) and the judge's writing checks. "Reference" is closed by default and renders `reference.sections`.
+- Details, as tabs. Evidence has a "By step" and "By score" toggle plus the round's mark in words ("Tracker: partly done") with its reason, where any `[~]`, `[x]` or `[ ]` in a saved reason is written out too, and, for LLD, the demo scenario table (pass or fail with detail). Above the table, each cause that two or more failed scenarios share gets one line, "N of M scenarios fail for one cause: <cause>.", with the scenario names, and a failed row shows its own cause under the detail; a scorecard saved without causes shows the table alone. By score shows each dimension with its score, evidence quotes with "Counts for you" or "Counts against you", the time, and a check mark or a "not found in transcript" warning from `quoteChecks`, and "what a 4 looks like" behind a disclosure. By step shows one card per step that the judge read, that has coverage, pins or notes: the step's frame as an image (exported in the browser from the saved board, cropped to the frame) with every pin numbered at its element, the checklist count with a ring, "What held", "What's missing", "Pinned on the board" and "Your notes from the round". Time shows planned against actual minutes per phase as horizontal bars, then the key moments. "What the judge saw" shows the final board PNG, the graph text, any written step text (read-only, one card per phase with text), LLD final code (read-only Monaco) and the judge's writing checks. "Reference" is closed by default and renders `reference.sections`.
 - The coach chat on the right (same chat component, coach channel).
-- "Study notes": "Draft study notes" -> the proposal, grouped by file, each op with a checkbox (blocked ops
-  shown disabled with the reason), the unified diff per file (green and red lines, monospace), and "Save
-  selected". Then a success or failure list. "Draft again" on a stale proposal. After a reload, a round whose notes
-  were saved shows "Saved N changes to your study files on <date>" (or "Study notes saved on <date>" after a newer
-  draft that saved nothing yet) with a "Draft again" button.
 
 **Usage `/usage`**
 - Linked from the Menu in the main bar, next to Settings.
@@ -1312,7 +1256,7 @@ bundled; nothing loads from another host.
   "Leave without saving?" first, whether by an in-app link, the browser's Back or Forward (the router puts the settings
   address back and asks), or a reload or closed tab (the browser's own prompt).
 
-### 12.2 Data flow
+### 11.2 Data flow
 
 - `src/web/backend.ts` (not `api.ts`: the dev server's `/api` proxy would capture that path): `getBootstrap()` once (keep the CSRF token in memory only, never in storage), REST
   helpers that send `x-csrf-token`, and a `SessionSocket` class: connect, hello, typed `on(type, handler)`,
@@ -1337,7 +1281,7 @@ bundled; nothing loads from another host.
 
 ---
 
-## 13. Content: prompts and rubrics (PROMPTS agent)
+## 12. Content: prompts and rubrics (PROMPTS agent)
 
 Files in section 5.3. Write for Claude Opus 5.6: direct, specific, with the reason behind each rule, no
 shouting. Every role prompt:
@@ -1388,7 +1332,7 @@ Guide (guided mode), modelled on step-by-step guided practice:
 - Knows how the step checklist works: a separate checker fills it from his chat in the step, the step's frame, his
   written answer for the step and, in LLD, the code he wrote while the step was on the rail (build steps read the
   whole file); every tick needs a quote the
-  app finds there; it is evidence for the guide and feeds the debrief's step cards and the study-notes draft; he does
+  app finds there; it is evidence for the guide and feeds the debrief's step cards; he does
   not see it during the round; nobody ticks an item by hand. The guide's `step_verdict` is the call he sees, and the
   server refuses a pass the reading does not support. When the reading lags his work, the guide calls `recheck_step`
   for that step and never moves the rail to refresh it.
@@ -1423,16 +1367,6 @@ directly, about ten minutes each, at most 300 words per turn, two or three ideas
 in fenced ASCII blocks, technology names only. May show a clean version of the part that went wrong (LLD) but
 never rewrites the candidate's whole solution.
 
-Scribe: produces ops (section 10) that follow `content/teaching.md` section 13 exactly. The notes file is reference
-material for the problem, never a record of the round: built from the problem brief, the coach's lessons and
-the scorecard's model answers, in a neutral voice, holding the prompt and questions to ask, requirements, the
-capacity math or entities, the API, the reference design with a diagram, deep dives, accepted alternatives,
-the extension, numbers, the tradeoff, where it breaks, the 60-second answer, the follow-up, the traps and the
-target level bar. His run goes only into the tracker mark and suffix, a Session Log row in the existing style, a
-REVIEW.md entry with three or four recall questions in the existing format, Gaps Found & Filled rows for
-prerequisites that were taught, and `(added)` sub-bullets for real new gaps. When the notes file exists, the
-scribe appends only reference material the file lacks, under a topic heading, or sends no notes op. Never rewrites or reorders tracker topics.
-
 Brief-writer: turns a pasted prompt into a problem file with every required section (`{{section_list}}`),
 using `{{example_problem}}` as the model for depth and tone.
 
@@ -1445,23 +1379,20 @@ pass", `hire` is "Pass", `lean_no_hire` is "Close, not yet" and `no_hire` is "No
 
 ---
 
-## 14. Testing and acceptance
+## 13. Testing and acceptance
 
 Every agent: `npm run typecheck` passes, `npm test` passes, no edits outside owned paths, no new dependencies,
 code comments follow the house rule (explain why, never what; no process or plan references; no persona
 markers).
 
 - MODULES: unit tests for the graph builder (every rule in 7.2), clang parsing (real Apple clang output
-  captured from this machine), quote checks, prose lint, tracker parsing and every bookkeeping op against a
-  temp copy of the real `TRACKER.md`, `REVIEW.md` and notes (copied into a temp folder by the test, never
-  written in place), stale-hash refusal, the privacy guard, and the C++ runner (compile error, run, timeout,
+  captured from this machine), quote checks, prose lint, the earlier-marks import, the privacy guard, and the C++ runner (compile error, run, timeout,
   output cap, harness include trick, sandbox denies a write outside the folder and a network connect, a fork
   bomb and a `setsid()` child are stopped, a file over 16 MB and memory over the cap are stopped, and the compile
   sandbox refuses an `#include` or `.incbin` of a file outside the build folder and builds a normal program).
 - ENGINE: with `SPARMATE_FAKE_AGENT=1`, `scripts/e2e/ws-fake-round.mjs` drives an HLD and an LLD round over the
   WebSocket (hello, chat, board update, code update and run for LLD, phase change, end), waits for the
-  debrief, drafts bookkeeping against the study folder in a temp `DATA_DIR`, applies it, and checks the files changed exactly as
-  planned. `scripts/e2e/ws-fake-pause.mjs` runs the server with `SPARMATE_AWAY_MS` shortened and checks the user pause and
+  debrief, and checks that a partly done round puts its problem up for a redo. `scripts/e2e/ws-fake-pause.mjs` runs the server with `SPARMATE_AWAY_MS` shortened and checks the user pause and
   resume in both modes, the away pause (and that a quick reconnect cancels it), discard over the WebSocket and over
   REST with the session folder gone afterwards, and the attempt-file rule for LLD rounds. Plus one real-model smoke script, `scripts/e2e/ws-real-smoke.mjs`, that runs three interviewer turns
   and a judge call on the URL shortener and prints timings.

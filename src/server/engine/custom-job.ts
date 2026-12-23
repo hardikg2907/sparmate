@@ -62,7 +62,6 @@ export function validateProblemBody(body: string, track: Track, id = "test-probl
       difficulty: "medium",
       tags: ["test"],
       tracker: null,
-      notesFile: `notes/${id}.md`,
       ...(hasCode(track) ? { lldFolder: id } : {}),
     };
     const text = `---\n${toYaml(dummyMeta)}---\n\n${body.trim()}\n`;
@@ -384,7 +383,6 @@ export class CustomProblemJobManager {
         difficulty: initialWriterOut.meta.difficulty,
         tags: initialWriterOut.meta.tags,
         tracker: null,
-        notesFile: `notes/${id}.md`,
         ...(hasCode(job.track) ? { lldFolder: id } : {}),
         sources: initialWriterOut.sources,
         confidence: initialWriterOut.confidence,

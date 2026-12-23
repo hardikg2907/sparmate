@@ -38,7 +38,6 @@ export const PROMPT_VARS = {
   "judge-hld": ["problem_brief", "rubric"],
   "judge-lld": ["problem_brief", "rubric"],
   coach: ["problem_brief", "teaching_md", "scorecard_json", "chat_voice"],
-  scribe: ["teaching_md", "max_ops"],
   "brief-writer": ["section_list", "example_problem"],
   "brief-checker": ["example_problem"],
   checker: [],
@@ -186,10 +185,6 @@ export class PromptLoader {
 
   teachingMd(): Promise<string> {
     return this.readContent("teaching.md", "content/teaching.md");
-  }
-
-  notesTemplate(): Promise<string> {
-    return this.readContent("notes-template.md", "content/notes-template.md");
   }
 
   private async readContent(relative: string, label: string): Promise<string> {

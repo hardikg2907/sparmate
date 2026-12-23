@@ -8,7 +8,6 @@ order: 9
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Hotel/Movie Ticket Booking System"
-notesFile: notes/b3-ticket-booking.md
 lldFolder: ticket-booking
 sources:
   - title: "techinterview.org, Movie Ticket Booking LLD"

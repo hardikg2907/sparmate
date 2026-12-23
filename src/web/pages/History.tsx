@@ -124,7 +124,6 @@ function Row({ item, data, now, onDiscard }: { item: SessionHistoryItem; data: S
     MODE_LABEL[item.mode].toLowerCase(),
     item.level ? levelConfig(item.level).label.toLowerCase() : null,
     item.focus ? "gap practice" : null,
-    item.status === "debriefed" ? (item.notesSaved ? "notes saved" : "notes not saved") : null,
   ]
     .filter(Boolean)
     .join(", ");

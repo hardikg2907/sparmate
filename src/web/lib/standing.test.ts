@@ -26,7 +26,6 @@ const round = (over: Partial<SessionHistoryItem> = {}): SessionHistoryItem => ({
   status: "paused",
   verdict: null,
   pause: { reason: "away", timeLeftMs: 18 * 60_000 },
-  notesSaved: false,
   ...over,
 });
 const passed = { sessionId: "s", date: "2026-10-22", mode: "interview", verdict: "hire" } as const;

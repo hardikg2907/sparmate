@@ -18,7 +18,6 @@ function scored(id: string, day: number, scores: Record<string, number>, extra: 
     status: "debriefed",
     verdict: "lean_no_hire",
     pause: null,
-    notesSaved: false,
     scores: Object.entries(scores).map(([key, score]) => ({ id: key, name: key[0]!.toUpperCase() + key.slice(1).replace(/_/g, " "), score })),
     ...extra,
   };

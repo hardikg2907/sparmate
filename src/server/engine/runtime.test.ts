@@ -6,13 +6,11 @@ import { teachMessage } from "../../shared/gaps";
 import { phasePlan } from "../../shared/phases";
 import type { Problem } from "../../shared/problem";
 import type { ServerMsg } from "../../shared/protocol";
-import { DEFAULT_SETTINGS, type Proposal, type Session } from "../../shared/types";
+import { DEFAULT_SETTINGS, type Session } from "../../shared/types";
 import { APP_ROOT, type ServerConfig } from "./config";
 import { DriverError, type Conversation, type ConversationSetup, type Driver, type RoomTool, type UserTurn } from "./driver";
 import { createFakeDriver } from "./fake-driver";
 import { memoryLogger } from "./log";
-import { makeCustomRoot, type TempStudyDir } from "../study/__fixtures__/studyDir";
-import { planProposal } from "../study/bookkeeping";
 import { parseProblem } from "./problems";
 import type { PromptLoader } from "./prompts";
 import { AWAY_PAUSE_MS, SessionRuntime, type Peer, type RuntimeDeps } from "./runtime";
@@ -26,7 +24,6 @@ class MemoryStore {
   board: BoardFile = { version: 0, elements: [] };
   png: Buffer | null = null;
   code: string | null = null;
-  proposals = new Map<string, Proposal>();
   async save(s: Session) {
     this.saved = structuredClone(s);
   }
@@ -50,12 +47,6 @@ class MemoryStore {
   }
   async readFinalCode() {
     return this.code;
-  }
-  async saveProposal(_id: string, p: Proposal) {
-    this.proposals.set(p.id, p);
-  }
-  async loadProposal(_id: string, pid: string) {
-    return this.proposals.get(pid) ?? null;
   }
 }
 
@@ -96,7 +87,6 @@ function newSession(mode: Session["mode"]): Session {
     pins: [],
     focus: null,
     gapProgress: {},
-    studyNotes: null,
     code: null,
     sdk: { interviewerSessionId: null, coachSessionId: null },
     scorecard: null,
@@ -2047,74 +2037,6 @@ describe("an end the interviewer asked for in a failed turn", () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(session.status).toBe("live");
     expect(interviewerTexts(t.msgs).length).toBeGreaterThanOrEqual(3);
-    rt.dispose();
-  });
-});
-
-describe("saving study notes", () => {
-  const C2 = "### C2. Classic HLD Problems";
-  let study: TempStudyDir;
-  beforeEach(async () => {
-    study = await makeCustomRoot({ "TRACKER.md": `# Tracker\n\n${C2}\n- [ ] URL Shortener\n`, "REVIEW.md": "# Review\n" });
-  });
-  afterEach(async () => {
-    await study.cleanup();
-  });
-
-  it("saves a draft once when Save arrives twice", async () => {
-    const t = setup(createFakeDriver({ chunkDelayMs: 0 }), "interview", study.root);
-    const session = newSession("interview");
-    session.status = "debriefed";
-    session.transcript.push({ id: "c0", at: 0, wall: new Date().toISOString(), channel: "coach", role: "coach", text: "Let's start." });
-    const rt = new SessionRuntime(t.deps, session, await urlShortener());
-    await rt.init();
-    rt.attach(t.peer);
-    const proposal = await planProposal(
-      study.root,
-      session.id,
-      [{ kind: "tracker_update_bullet", section: C2, bullet: "URL Shortener", mark: "[~]", appendSuffix: "→ notes/c2-url-shortener.md · 2026-10-30" }],
-      t.deps.guard,
-    );
-    expect(proposal.ops.every((o) => o.blocked === null)).toBe(true);
-    await t.store.saveProposal(session.id, proposal);
-    const opIds = proposal.ops.map((o) => o.id);
-    await Promise.all([
-      rt.handle({ type: "bookkeeping.apply", proposalId: proposal.id, opIds }, t.peer),
-      rt.handle({ type: "bookkeeping.apply", proposalId: proposal.id, opIds }, t.peer),
-    ]);
-    expect(t.msgs.some((m) => m.type === "error")).toBe(false);
-    expect(t.msgs.filter((m) => m.type === "bookkeeping.applied")).toHaveLength(1);
-    // The second Save gets the saved draft back, so its page stops waiting.
-    expect(t.msgs.findLast((m) => m.type === "bookkeeping.proposal")).toMatchObject({ proposal: { id: proposal.id, status: "applied" } });
-    expect(t.store.proposals.get(proposal.id)?.status).toBe("applied");
-    expect(session.studyNotes).toMatchObject({ proposalId: proposal.id, status: "applied", appliedCount: 1 });
-    expect((await study.read("TRACKER.md")).match(/notes\/c2-url-shortener\.md/g)).toHaveLength(1);
-    rt.dispose();
-  });
-
-  it("keeps the time of the last save when a new draft starts", async () => {
-    const t = setup(createFakeDriver({ chunkDelayMs: 0 }), "interview", study.root);
-    const session = newSession("interview");
-    session.status = "debriefed";
-    session.scorecard = {
-      verdict: { sde2: "hire", senior: "lean_no_hire", confidence: "medium", summary: "s" },
-      dimensions: [],
-      steps: [],
-      strengths: [],
-      gaps: [],
-      timeline: [],
-      practiceTask: "p",
-      trackerMark: "[~]",
-      trackerMarkReason: "r",
-      lldScenarios: [],
-    };
-    session.studyNotes = { proposalId: "old", status: "applied", appliedCount: 2, savedAt: "2026-10-30T10:00:00.000Z" };
-    const rt = new SessionRuntime(t.deps, session, await urlShortener());
-    await rt.init();
-    rt.attach(t.peer);
-    await rt.handle({ type: "bookkeeping.draft" }, t.peer);
-    await vi.waitFor(() => expect(t.msgs.some((m) => m.type === "bookkeeping.proposal" || m.type === "error")).toBe(true));
-    expect(session.studyNotes).toMatchObject({ appliedCount: 0, savedAt: "2026-10-30T10:00:00.000Z" });
     rt.dispose();
   });
 });

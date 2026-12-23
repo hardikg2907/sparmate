@@ -132,29 +132,6 @@ function verify(claim: CheckerOutput["items"][number], e: CheckerEvidence): { so
   }
 }
 
-/** The checklist with what he covered and where, in step order, for the scribe. A step with no finished check reads "not checked", never "missing". */
-export function stepChecklistText(
-  phases: readonly { id: string; label: string }[],
-  checklist: Readonly<Record<string, readonly ChecklistItem[]>>,
-  checks: Readonly<Record<string, StepCheck>>,
-): string {
-  return phases
-    .flatMap((p) => {
-      const check = checks[p.id];
-      const items = checklist[p.id] ?? [];
-      if (!check || items.length === 0) return [];
-      if (check.status !== "done" || check.checkedAt === null) return [`[${p.label}]\n- not checked`];
-      const rows = items.map((i) => {
-        const got = check.items[i.id];
-        if (!got) return `- missing: ${i.label}`;
-        const where = got.source === "chat" ? `said "${got.quote}"` : whereText(got);
-        return `- ${got.state}: ${i.label} (${where}${got.detail ? `; lacks ${got.detail}` : ""})`;
-      });
-      return [[`[${p.label}]`, ...rows].join("\n")];
-    })
-    .join("\n\n");
-}
-
 function whereText(item: StepCheckItem): string {
   if (item.source === "board") return "on the board";
   if (item.source === "code") return "in the code";

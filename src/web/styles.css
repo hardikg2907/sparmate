@@ -52,10 +52,6 @@
   --chart-3: #b06f06;
   --chart-4: #7a3e9d;
   --chart-5: #0a7f99;
-  --diff-add: #e2f5e8;
-  --diff-del: #fde7e5;
-  --diff-add-text: #0f5a30;
-  --diff-del-text: #8f1d17;
 
   /* A quiet fill for a group inside another surface. */
   --sunken: #f7f7f7;
@@ -118,10 +114,6 @@
   --chart-3: #f7ad1b;
   --chart-4: #d09af0;
   --chart-5: #4fd0e0;
-  --diff-add: #10291a;
-  --diff-del: #341517;
-  --diff-add-text: #8fe0a8;
-  --diff-del-text: #ffb0b3;
 
   --sunken: #0f0f0f;
   --raised: #000000;
@@ -220,10 +212,6 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --color-diff-add: var(--diff-add);
-  --color-diff-del: var(--diff-del);
-  --color-diff-add-text: var(--diff-add-text);
-  --color-diff-del-text: var(--diff-del-text);
   --color-sunken: var(--sunken);
   --color-raised: var(--raised);
   --color-border-strong: var(--border-strong);

@@ -8,7 +8,6 @@ order: 12
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "E-commerce Checkout / Inventory"
-notesFile: notes/c2-ecommerce-checkout.md
 sources:
   - title: "Shopify Engineering: Scaling inventory reservations"
     url: "https://shopify.engineering/scaling-inventory-reservations"

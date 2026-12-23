@@ -8,7 +8,6 @@ order: 14
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "File Sync Service (Dropbox)"
-notesFile: notes/c2-file-sync.md
 sources:
   - title: "Hello Interview: Design Dropbox"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/dropbox"

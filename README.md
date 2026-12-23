@@ -16,7 +16,6 @@
 - **Pacing.** In interview mode every step has planned minutes. When they are used, a soft sound plays, the interviewer says one short line, and a button offers the next step. You decide when to move, and you can turn the sound off.
 - **A judge's debrief.** The judge scores the round against your target level and quotes your own words as evidence.
 - **A coach.** The coach teaches the gaps the judge found, using the teaching rules that ship with the app.
-- **Study-note drafts you approve.** The app drafts edits to your notes. You pick what to keep. Nothing is written before you click Save.
 - **Voice in and out.** Speak your answers and hear the interviewer's replies.
 - **A weekly plan.** Today picks the session for the day from your plan: a redo, a new problem, a DSA day or rest.
 - **DSA log.** Under Practice, a log counts your LeetCode solves from a day you choose, against your weekly goal. It reads your public profile through LeetCode's unofficial GraphQL endpoint, so it can change, and it needs no login.
@@ -135,19 +134,17 @@ All settings in `.env`:
 
 ## Where your data lives
 
-Sparmate keeps everything in one folder of its own, `~/.sparmate` by default. It never reads or writes any other folder on your machine. The study files are in its `study/` folder. You can open them in any editor. You can keep `~/.sparmate/study` in its own private git repository.
+Sparmate keeps everything in one folder of its own, `~/.sparmate` by default. It never reads or writes any other folder on your machine. Your code files are in its `study/` folder. You can open them in any editor. You can keep `~/.sparmate/study` in its own private git repository.
 
 | Path                 | What it is for                                                                                                                     |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `study/TRACKER.md`   | Your plan and progress. Each problem has a mark: `[ ]` not started, `[~]` taught but not yet recalled, `[x]` solved at the bar.    |
-| `study/REVIEW.md`    | Recall questions. The app adds new ones after a round, and the coach re-tests old ones.                                            |
-| `study/notes/`       | What you have learnt, one file per topic.                                                                                          |
 | `study/lld/`         | Your C++ attempts, as `lld/<problem>/attempt-<date>.cpp`. You can edit them in any editor and the page picks up the change.        |
 | `sessions/` and more | Session transcripts, boards, scores, settings, the drill schedule (`drills.json`), every drill attempt, logs and the usage ledger. |
+| `earlier-marks.json` | Marks of problems you practised outside the app, taken once from `study/TRACKER.md` if you had one at that time.                   |
 
-The coach teaching rules and the notes layout ship with the app, in `content/teaching.md` and `content/notes-template.md`. Your level in Settings is the only thing that calibrates the agents.
+The coach teaching rules ship with the app, in `content/teaching.md`. Your level in Settings is the only thing that calibrates the agents.
 
-**The app writes study files only when you click Save.** That covers `TRACKER.md`, `REVIEW.md` and `notes/`. It also refuses to write if a file changed after it drafted the edit. The two exceptions are the round data and the new `.cpp` file that an LLD round creates.
+**The app never edits your own files.** In the study folder it writes only the `.cpp` file that an LLD round creates and the code you type in it.
 
 ### Target level
 
@@ -164,18 +161,18 @@ Pick your target level in **Settings**: **Junior**, **Mid-level** (default), **S
 5. **Pause or end.** Pause when you must step away. A round also pauses about a minute after you close its tab. "Discard round" deletes a round that has no debrief. "End interview" ends the round and starts the debrief.
 6. **Debrief.** You get the verdict at your target and stretch levels, a score for each dimension with your own words quoted, and the gaps in order. You also get the time for each phase and each step's frame with what held and what is missing. For LLD, the tester's scenario results run against your code. "Reference answer" opens the model design.
 7. **Coach.** The chat on the right teaches the gaps one at a time. Push back if a score looks wrong.
-8. **Study notes.** "Draft study notes" proposes edits to `TRACKER.md`, `REVIEW.md` and `notes/`. Tick the ones you want and click Save.
+8. **Redo.** A problem that the debrief marks partly done comes back after a week. The gap grows when a redo scores better.
 
 ## Privacy and safety
 
 **Local only.** The server listens on `127.0.0.1`, so only your own machine can reach it. (The container route listens on all interfaces inside the container and publishes the port to your machine.)
 
-**A deny-list keeps names out of your study files.** Before the app saves study notes, it checks the text and the file names against a list of terms. The list has two sources:
+**A deny-list keeps names out of saved text.** The app removes listed terms from your own questions and from drill feedback. It checks them against a list of terms. The list has two sources:
 
 - the company name taken from the domain of your Claude account email, and the part of the address before the `@`
 - any terms you add to `~/.config/sparmate/denylist.txt`, one per line (lines that start with `#` are comments)
 
-A save that contains a listed term is refused. Log files redact listed terms. The list is built in memory and is never written anywhere. Every model prompt also tells the model not to mention your email or workplace.
+Log files redact listed terms. The list is built in memory and is never written anywhere. Every model prompt also tells the model not to mention your email or workplace.
 
 **The model sees none of your Claude Code setup.** The model subprocess starts with no setting sources, so it loads none of your Claude Code settings or `CLAUDE.md` files. It has no tools, except that the roles that research a custom problem can search and fetch web pages. Nothing answers permission prompts, so any other tool is denied.
 
@@ -197,14 +194,14 @@ Honest limits:
 
 Rounds use your Claude plan, like any Claude Code session. The default models are:
 
-| Role                                     | Model                     | Effort                           |
-| ---------------------------------------- | ------------------------- | -------------------------------- |
-| Interviewer and guide                    | Claude Opus 5.6           | low (so replies come in seconds) |
-| Judge and tester                         | Claude Opus 5.6           | high                             |
-| Coach                                    | Claude Opus 5.6           | medium                           |
-| Scribe (study notes and custom problems) | Claude Opus 5.6           | medium                           |
-| Step checker                             | Claude Sonnet 5.6 (fixed) | low                              |
-| Drill grader                             | Claude Sonnet 5.6         | medium                           |
+| Role                                 | Model                     | Effort                           |
+| ------------------------------------ | ------------------------- | -------------------------------- |
+| Interviewer and guide                | Claude Opus 5.6           | low (so replies come in seconds) |
+| Judge and tester                     | Claude Opus 5.6           | high                             |
+| Coach                                | Claude Opus 5.6           | medium                           |
+| Question writer (your own questions) | Claude Opus 5.6           | medium                           |
+| Step checker                         | Claude Sonnet 5.6 (fixed) | low                              |
+| Drill grader                         | Claude Sonnet 5.6         | medium                           |
 
 To spend less, open Settings and switch the interviewer and the coach to Claude Sonnet 5.6. Keep the judge on Opus if you want the sharpest scoring.
 
@@ -214,7 +211,7 @@ The **Usage** page (`/usage`, linked in the header) shows tokens, cost, duration
 
 Problem briefs live in `content/problems/hld/` and `content/problems/lld/`. A brief is the interviewer's private answer key. It holds:
 
-- a frontmatter block with `id`, `track`, `title`, `difficulty`, `tags` and a `tracker` entry that names the matching bullet in `TRACKER.md` (LLD briefs also name an `lldFolder`)
+- a frontmatter block with `id`, `track`, `title`, `difficulty`, `tags`, `order` and `tracker` (LLD briefs also name an `lldFolder`)
 - the opening prompt and the facts to reveal only when asked
 - the expected requirements, capacity math or entities, and a reference design
 - accepted alternatives, deep dives, curveballs or extensions
@@ -223,14 +220,14 @@ Problem briefs live in `content/problems/hld/` and `content/problems/lld/`. A br
 To add a problem:
 
 1. Copy a brief from the same track, such as `content/problems/lld/b3-lru-cache.md`, and change it. The file name must match `id`.
-2. Add the matching bullet to `study-kit/TRACKER.md`, and to your own `TRACKER.md` if you already have one.
+2. Give it an `order` that no other problem of its round type has, and set `tracker` to `null`.
 3. Check it:
 
    ```sh
    npx tsx scripts/check-problems.ts
    ```
 
-   Pass a file path to check one brief. The script checks the frontmatter, the required sections, the tracker bullet and the length.
+   Pass a file path to check one brief. The script checks the frontmatter, the required sections, the order and the length.
 
 **Practise any question.** The Library can also turn a pasted interview question into a custom problem. An agent uses web search to ground real numbers and architectures, and a second pass checks the claims against sources. A setup card shows the sources, the checks and any corrections before you start. Custom problems are stored in your data folder, not in `content/`.
 

@@ -8,7 +8,6 @@ order: 16
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Proximity Service (Yelp / nearby places)"
-notesFile: notes/c2-proximity-search.md
 sources:
   - title: "Hello Interview: Proximity search deep dive"
     url: "https://www.hellointerview.com/learn/system-design/deep-dives/proximity-search"

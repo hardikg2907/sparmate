@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { stepCodeText } from "../../shared/stepCode";
 import type { Session, TranscriptEntry } from "../../shared/types";
-import { checkerMessage, evidenceKey, mergeCheck, stepChecklistText, stepReadingText, type CheckerEvidence, type CheckerOutput } from "./checker";
+import { checkerMessage, evidenceKey, mergeCheck, stepReadingText, type CheckerEvidence, type CheckerOutput } from "./checker";
 import { publicPins, publicSteps } from "./public";
 
 const entry = (id: string, at: number, role: TranscriptEntry["role"], text: string): TranscriptEntry => ({
@@ -141,14 +141,6 @@ describe("mergeCheck", () => {
     );
   });
 
-  it("writes the checklist for the scribe with what was covered and where", () => {
-    const check = mergeCheck(undefined, { items: [claim("requirements-1", "covered", "chat", "Users create short links")] }, evidence(), 1);
-    const text = stepChecklistText([{ id: "requirements", label: "Requirements" }], { requirements: evidence().items }, { requirements: check });
-    expect(text).toBe(
-      '[Requirements]\n- covered: Create a short link (said "Users create short links")\n- missing: Redirect adds under 50 ms at p99\n- missing: 99.99% availability for redirects',
-    );
-  });
-
   it("ignores pure option-chip candidate entries in evidenceKey and chat quote verification, and marks them as events in checkerMessage", () => {
     const base = evidence({
       chat: [entry("a", 10_000, "interviewer", "Pick one option.")],
@@ -208,24 +200,6 @@ describe("mergeCheck", () => {
       quote: "A redirect should add under 50 ms at p99",
       detail: "",
     });
-  });
-});
-
-describe("checklist for a step that was not read", () => {
-  const phases = [{ id: "requirements", label: "Requirements" }];
-  const items = evidence().items;
-  const text = (status: "checking" | "done" | "failed", checkedAt: number | null) =>
-    stepChecklistText(phases, { requirements: items }, { requirements: { status, checkedAt, usedImage: false, items: {} } });
-
-  it("says a failed, running or unfinished check was not checked and lists nothing as missing", () => {
-    for (const out of [text("failed", null), text("checking", null), text("failed", 5), text("done", null)]) {
-      expect(out).toBe("[Requirements]\n- not checked");
-      expect(out).not.toContain("missing");
-    }
-  });
-
-  it("still lists missing items after a finished check", () => {
-    expect(text("done", 5)).toContain("- missing: Create a short link");
   });
 });
 

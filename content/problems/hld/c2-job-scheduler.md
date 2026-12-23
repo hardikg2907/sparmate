@@ -8,7 +8,6 @@ order: 9
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Distributed Job Scheduler"
-notesFile: notes/c2-job-scheduler.md
 sources:
   - title: "Google SRE book: Distributed Periodic Scheduling with Cron"
     url: "https://sre.google/sre-book/distributed-periodic-scheduling/"

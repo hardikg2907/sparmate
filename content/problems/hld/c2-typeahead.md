@@ -8,7 +8,6 @@ order: 13
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Typeahead / Autocomplete"
-notesFile: notes/c2-typeahead.md
 sources:
   - title: "Engineering at Meta: The life of a typeahead query"
     url: "https://engineering.fb.com/2010/05/17/web/the-life-of-a-typeahead-query/"

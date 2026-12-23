@@ -1,6 +1,6 @@
 import { matchUnsettledOptionTexts } from "../../shared/blocks";
 import type { ClientMsg, ServerMsg } from "../../shared/protocol";
-import type { Proposal, PublicSession, RunResult, TranscriptEntry } from "../../shared/types";
+import type { PublicSession, RunResult, TranscriptEntry } from "../../shared/types";
 import type { CompileDiagnostic } from "../../shared/types";
 import type { ServerHandler, SocketLike, SocketStatus } from "../backend";
 import type { LoadedSession, SessionSource } from "../session/types";
@@ -29,8 +29,6 @@ export interface FakeServerOptions {
   boardImageUrl: string;
   /** The session as it looks once the debrief is done. Without it, ending a round does nothing more. */
   debrief?: PublicSession;
-  proposal?: Proposal;
-  staleOnApply?: boolean;
   /** The interviewer reports this error as soon as the page connects. */
   agentError?: string;
   /** The socket never opens, as when the server is down. */
@@ -229,29 +227,6 @@ export class FakeServer {
         log("session.discard");
         this.emit({ type: "session.discarded" });
         break;
-      case "bookkeeping.draft":
-        log("bookkeeping.draft");
-        if (this.options.proposal) {
-          const proposal = this.options.proposal;
-          this.later(900, () => this.emit({ type: "bookkeeping.proposal", proposal }));
-        }
-        break;
-      case "bookkeeping.apply": {
-        log("bookkeeping.apply", { proposalId: msg.proposalId, opIds: msg.opIds });
-        this.later(500, () => {
-          if (this.options.staleOnApply) {
-            this.emit({
-              type: "bookkeeping.applied",
-              proposalId: msg.proposalId,
-              applied: [],
-              failed: msg.opIds.map((opId) => ({ opId, reason: "The file changed since the draft; draft again." })),
-            });
-          } else {
-            this.emit({ type: "bookkeeping.applied", proposalId: msg.proposalId, applied: msg.opIds, failed: [] });
-          }
-        });
-        break;
-      }
       case "board.png.result":
         log("board.png.result", { requestId: msg.requestId, bytes: msg.pngBase64?.length ?? 0, error: msg.error });
         break;

@@ -44,7 +44,6 @@ function round(over: Partial<SessionHistoryItem> = {}): SessionHistoryItem {
     status: "debriefed",
     verdict: "lean_no_hire",
     pause: null,
-    notesSaved: false,
     gaps: [
       { title: "Capacity math that changes the design", goodLooksLike: "Each number ends with a decision.", severity: "high", done: false },
       { title: "Pacing slipped during the deep dives", goodLooksLike: "Keep to the plan.", severity: "low", done: false },
@@ -267,7 +266,7 @@ describe("which problems a drill may use", () => {
     history = [];
     const example = stack.deps.problems.example("hld") as Problem;
     await mkdir(join(stack.data, "custom-problems"), { recursive: true });
-    const body = `---\nid: my-custom-hld\ntrack: hld\ntitle: My custom design\ndifficulty: medium\ntags: []\ntracker: null\nnotesFile: notes/my-custom-hld.md\n---\n\n${example.body}\n`;
+    const body = `---\nid: my-custom-hld\ntrack: hld\ntitle: My custom design\ndifficulty: medium\ntags: []\ntracker: null\n---\n\n${example.body}\n`;
     await writeFile(join(stack.data, "custom-problems", "my-custom-hld.md"), body);
     const summary = await service.summary();
     expect(summary.problems.map((p) => p.id)).toEqual(["my-custom-hld"]);

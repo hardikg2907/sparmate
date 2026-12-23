@@ -38,15 +38,12 @@ const SERVER_TYPES = [
   "code.run.result",
   "debrief.progress",
   "debrief.ready",
-  "bookkeeping.proposal",
-  "bookkeeping.applied",
   "session.discarded",
   "error",
 ] as const satisfies readonly ServerMsg["type"][];
 
 const CODE_DEBOUNCE_MS = 500;
 const RUN_GUARD_MS = 60_000;
-const NOTES_GUARD_MS = 240_000;
 // The server ends the round on its own clock, so the last work goes out a moment before the page's reaches zero.
 const TIME_UP_LEAD_MS = 1000;
 const NOT_CONNECTED = "Not connected yet. Try again in a moment.";
@@ -107,7 +104,6 @@ interface Io {
   latestBoard: { version: number; elements: readonly Record<string, unknown>[] } | null;
   fresh: boolean;
   runTimer: Timer | null;
-  notesTimer: Timer | null;
   boardListeners: Set<() => void>;
 }
 
@@ -193,7 +189,6 @@ export function useSessionController(source: SessionSource): SessionController {
       latestBoard: null,
       fresh: false,
       runTimer: null,
-      notesTimer: null,
       boardListeners: new Set(),
     };
   }
@@ -313,11 +308,6 @@ export function useSessionController(source: SessionSource): SessionController {
           if (io.runTimer) clearTimeout(io.runTimer);
           io.runTimer = null;
           break;
-        case "bookkeeping.proposal":
-        case "bookkeeping.applied":
-          if (io.notesTimer) clearTimeout(io.notesTimer);
-          io.notesTimer = null;
-          break;
         default:
           break;
       }
@@ -338,8 +328,7 @@ export function useSessionController(source: SessionSource): SessionController {
       socket.close();
       if (socketRef.current === socket) socketRef.current = null;
       if (io.runTimer) clearTimeout(io.runTimer);
-      if (io.notesTimer) clearTimeout(io.notesTimer);
-      io.runTimer = io.notesTimer = null;
+      io.runTimer = null;
       io.fresh = false;
     };
   }, [source, loaded, io]);
@@ -475,26 +464,6 @@ export function useSessionController(source: SessionSource): SessionController {
 
       openCoach() {
         send({ type: "coach.open" });
-      },
-
-      draftNotes() {
-        if (!send({ type: "bookkeeping.draft" })) return;
-        dispatch({ type: "notes-drafting" });
-        if (io.notesTimer) clearTimeout(io.notesTimer);
-        io.notesTimer = setTimeout(() => {
-          dispatch({ type: "notes-reset" });
-          dispatch({ type: "notice", message: "Drafting took too long. Try again." });
-        }, NOTES_GUARD_MS);
-      },
-
-      applyNotes(proposalId, opIds) {
-        if (!send({ type: "bookkeeping.apply", proposalId, opIds })) return;
-        dispatch({ type: "notes-applying" });
-        if (io.notesTimer) clearTimeout(io.notesTimer);
-        io.notesTimer = setTimeout(() => {
-          dispatch({ type: "notes-reset" });
-          dispatch({ type: "notice", message: "Saving took too long. Check the files before trying again." });
-        }, NOTES_GUARD_MS);
       },
 
       reconnect() {

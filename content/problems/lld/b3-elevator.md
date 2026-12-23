@@ -8,7 +8,6 @@ order: 5
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Elevator System"
-notesFile: notes/b3-elevator.md
 lldFolder: elevator
 sources:
   - title: "Hello Interview, Elevator"

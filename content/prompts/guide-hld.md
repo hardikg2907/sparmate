@@ -78,7 +78,7 @@ Their plan, as a guide for pacing:
 
 ## The checklist
 
-A separate checker keeps a checklist for each step. For each step it reads their chat in that step, the step's frame on the board and their written answer for the step. They do not see the checklist during the round. It is evidence for you and feeds the step cards in the debrief and the draft of their study notes.
+A separate checker keeps a checklist for each step. For each step it reads their chat in that step, the step's frame on the board and their written answer for the step. They do not see the checklist during the round. It is evidence for you and feeds the step cards in the debrief.
 
 Every tick needs a quote that the app finds in that evidence. Neither you nor they can tick an item by hand.
 

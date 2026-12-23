@@ -46,7 +46,6 @@ function session(overrides: Partial<Session> = {}): Session {
     pins: [],
     focus: null,
     gapProgress: {},
-    studyNotes: null,
     code: null,
     sdk: { interviewerSessionId: null, coachSessionId: null },
     scorecard: null,
@@ -118,6 +117,13 @@ describe("pause reason on load", () => {
     expect(store.history()[0]?.progress).toBe("done");
   });
 
+  it("loads a round saved with study notes", async () => {
+    const studyNotes = { proposalId: "p1", status: "applied", appliedCount: 2, savedAt: "2026-10-30T10:00:00.000Z" };
+    const loaded = await loadSaved({ status: "debriefed", studyNotes } as never);
+    expect(loaded?.id).toBe(ID);
+    expect(store.history()[0]).toMatchObject({ id: ID, status: "debriefed" });
+  });
+
   it("loads an old scorecard without steps with an empty steps array", async () => {
     const rawCard = {
       verdict: { sde2: "hire", senior: "hire", confidence: "high", summary: "Good." },
@@ -183,7 +189,6 @@ describe("remove", () => {
   it("deletes the whole folder and the history entry", async () => {
     await store.create(session());
     await store.writeBoard(ID, { version: 1, elements: [] });
-    await store.saveProposal(ID, { id: "p1" } as never);
     expect(store.history().map((h) => h.id)).toEqual([ID]);
 
     expect(await store.remove(ID)).toBe(true);
@@ -200,12 +205,11 @@ describe("remove", () => {
     expect(JSON.parse(await readFile(join(dir, OTHER, "session.json"), "utf8")).id).toBe(OTHER);
   });
 
-  it("ignores a save, a board write or a proposal that arrives after the removal", async () => {
+  it("ignores a save or a board write that arrives after the removal", async () => {
     await store.create(session());
     await store.remove(ID);
     await store.save(session());
     await store.writeBoard(ID, { version: 2, elements: [] });
-    await store.saveProposal(ID, { id: "p2" } as never);
     expect(await exists(join(dir, ID))).toBe(false);
     expect(store.history()).toEqual([]);
   });
@@ -239,15 +243,14 @@ describe("remove", () => {
 });
 
 describe("fields added later", () => {
-  it("loads a session saved without step answers, a focus or a notes record", async () => {
-    const { stepNotes: _a, stepNotesVersion: _b, stepSummaries: _e, focus: _c, studyNotes: _d, ...old } = session();
+  it("loads a session saved without step answers or a focus", async () => {
+    const { stepNotes: _a, stepNotesVersion: _b, stepSummaries: _e, focus: _c, ...old } = session();
     await mkdir(join(dir, ID), { recursive: true });
     await writeFile(join(dir, ID, "session.json"), JSON.stringify(old));
     const loaded = await store.load(ID);
     expect(loaded?.stepNotes).toEqual({});
     expect(loaded?.stepNotesVersion).toBe(0);
     expect(loaded?.focus).toBeNull();
-    expect(loaded?.studyNotes).toBeNull();
     expect(loaded?.stepSummaries).toEqual({});
   });
 
@@ -313,7 +316,7 @@ describe("fields added later", () => {
     expect(item.phaseTiming?.map((r) => r.actualMinutes)).toEqual([8, 6, 5, 20, 0]);
   });
 
-  it("hands the coach, the scribe and the debrief one scorecard, with the saved timing set against today's plan", () => {
+  it("hands the coach and the debrief one scorecard, with the saved timing set against today's plan", () => {
     const card = {
       verdict: { sde2: "hire" },
       summary: "kept as saved",
@@ -408,11 +411,9 @@ describe("fields added later", () => {
         startedAt: start.toISOString(),
         pausedMs: 60_000,
         pauseStartedAt: new Date(start.getTime() + 11 * 60_000).toISOString(),
-        studyNotes: { proposalId: "p1", status: "applied", appliedCount: 2, savedAt: start.toISOString() },
       }),
     );
     const [item] = store.history();
     expect(item?.pause).toEqual({ reason: "away", pausedAt: new Date(start.getTime() + 11 * 60_000).toISOString(), timeLeftMs: 35 * 60_000 });
-    expect(item?.notesSaved).toBe(true);
   });
 });

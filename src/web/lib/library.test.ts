@@ -17,7 +17,6 @@ const open = (problemId: string, extra: Partial<SessionHistoryItem> = {}): Sessi
   status: "paused",
   verdict: null,
   pause: null,
-  notesSaved: false,
   ...extra,
 });
 

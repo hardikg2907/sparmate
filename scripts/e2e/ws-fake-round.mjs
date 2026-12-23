@@ -3,10 +3,9 @@
 //   node scripts/e2e/ws-fake-round.mjs            uses PORT (4750-4799, not 4780), or a free port in that range when PORT is unset
 //   node scripts/e2e/ws-fake-round.mjs --keep     keeps the temp folder for inspection
 //
-// It copies TRACKER.md, REVIEW.md and lld/compile_flags.txt from the starter kit into the study folder inside a
-// fresh temp data folder, starts the server against it, drives an HLD round, an LLD round and a short guided
-// round over the WebSocket, drafts and applies the study notes, and checks the files changed exactly as planned.
-// The starter kit is only read, and its TRACKER.md hash is compared before and after.
+// It copies the starter kit into the study folder inside a fresh temp data folder, starts the server against it,
+// and drives an HLD round, an LLD round and a short guided round over the WebSocket. The starter kit is only read,
+// and its compiler flags are compared before and after.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -14,7 +13,6 @@ import http from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyPatch } from "diff";
 import WebSocket from "ws";
 import { pickFreePort } from "../lib/freePort.mjs";
 import { KIT_DIR, copyStudyKit } from "../lib/tempStudy.mjs";
@@ -206,29 +204,6 @@ async function runDebrief(c, label) {
   return { scorecard: ready.scorecard, stages, state: state.session, mark };
 }
 
-async function bookkeeping(c, studyDir, label) {
-  let mark = c.mark();
-  c.send({ type: "bookkeeping.draft" });
-  const { proposal } = await c.waitFor((m) => m.type === "bookkeeping.proposal", { since: mark, timeout: 30_000, label: `${label} proposal` });
-  const before = {};
-  for (const { file } of proposal.diffs) before[file] = await readFile(join(studyDir, file), "utf8").catch(() => null);
-  const opIds = proposal.ops.filter((o) => !o.blocked).map((o) => o.id);
-  mark = c.mark();
-  c.send({ type: "bookkeeping.apply", proposalId: proposal.id, opIds });
-  const applied = await c.waitFor((m) => m.type === "bookkeeping.applied", { since: mark, timeout: 20_000, label: `${label} applied` });
-  let exact = true;
-  const mismatches = [];
-  for (const { file, diff } of proposal.diffs) {
-    const expected = applyPatch(before[file] ?? "", diff);
-    const actual = await readFile(join(studyDir, file), "utf8").catch(() => null);
-    if (expected === false || expected !== actual) {
-      exact = false;
-      mismatches.push(file);
-    }
-  }
-  return { proposal, applied, exact, mismatches, opIds };
-}
-
 // ---------------------------------------------------------------------------
 // Scenes and code
 
@@ -352,15 +327,8 @@ async function prepare() {
   const data = join(root, "data");
   const study = join(data, "study");
   await mkdir(join(study, "lld"), { recursive: true });
-  await mkdir(join(study, "notes"), { recursive: true });
   await mkdir(data, { recursive: true });
   await copyStudyKit(study);
-  // An earlier attempt's notes file makes the scribe append to it instead of creating a new one.
-  await writeFile(
-    join(study, "notes", "b3-parking-lot.md"),
-    "# B3 — Parking Lot\n\n**Date:** 2026-10-25 · **Tracker:** B3 Parking Lot · **Status:** [~]\n\n## What to fix next time\n\n- Write the exit flow first.\n",
-    "utf8",
-  );
   await writeFile(join(root, "claude.json"), JSON.stringify({ oauthAccount: { emailAddress: "test.person@examplecorp.dev" } }));
   await writeFile(join(root, "denylist.txt"), "secretterm\n");
   return { root, study, data };
@@ -668,32 +636,10 @@ async function hldRound(dirs) {
   const coachReply = await c.waitFor((m) => m.type === "chat.message" && m.entry.channel === "coach" && m.entry.role === "coach", { since: mark, label: "coach reply" });
   check("coach answers on the coach channel", coachReply.entry.text.length > 20);
 
-  const notesPath = join(dirs.study, "notes", "c2-url-shortener.md");
-  const notesBefore = await readFile(notesPath, "utf8").catch(() => null);
-  const bk = await bookkeeping(c, dirs.study, "HLD");
-  const kinds = bk.proposal.ops.map((o) => o.op.kind);
-  check(
-    "scribe drafts tracker, log, review and a new notes file",
-    ["tracker_update_bullet", "tracker_append_session_log_row", "review_append_entry", "notes_create"].every((k) => kinds.includes(k)) && notesBefore === null,
-    kinds.join(","),
-  );
-  check("every drafted op applied", bk.applied.applied.length === bk.opIds.length && bk.applied.failed.length === 0, JSON.stringify(bk.applied.failed));
-  check("files changed exactly as the diffs planned", bk.exact, bk.mismatches.join(","));
-  const tracker = await readFile(join(dirs.study, "TRACKER.md"), "utf8");
-  check("tracker bullet now carries the mark and suffix", tracker.includes(`- [~] URL Shortener → notes/c2-url-shortener.md · ${today()}`));
-
   const history = await api.get("/api/sessions");
   check(
     "history lists the session with its verdict",
     history.json.some((h) => h.id === id && h.verdict === "lean_no_hire" && h.status === "debriefed"),
-  );
-  const savedSession = await api.get(`/api/sessions/${id}`);
-  check(
-    "the saved state of the study notes survives and shows in history",
-    savedSession.json.studyNotes?.status === "applied" &&
-      savedSession.json.studyNotes.appliedCount === bk.opIds.length &&
-      history.json.find((h) => h.id === id)?.notesSaved === true,
-    JSON.stringify(savedSession.json.studyNotes),
   );
   const problems = await api.get("/api/problems");
   const shortener = problems.json.find((p) => p.id === "c2-url-shortener");
@@ -772,10 +718,6 @@ async function lldRound(dirs) {
   const frozen = await api.get(`/api/sessions/${id}/code`);
   check("after the round, the code endpoint shows the frozen copy", frozen.json?.content === v2);
 
-  const bk = await bookkeeping(c, dirs.study, "LLD");
-  const kinds = bk.proposal.ops.map((o) => o.op.kind);
-  check("scribe appends to the existing parking lot notes", kinds.includes("notes_append") && !kinds.includes("notes_create"), kinds.join(","));
-  check("LLD files changed exactly as the diffs planned", bk.exact && bk.applied.failed.length === 0, `${bk.mismatches.join(",")} ${JSON.stringify(bk.applied.failed)}`);
   c.close();
 }
 
@@ -1092,7 +1034,7 @@ async function restartMidRound(dirs, server) {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  const kitTrackerHash = sha(await readFile(join(KIT_DIR, "TRACKER.md")));
+  const kitFlagsHash = sha(await readFile(join(KIT_DIR, "lld", "compile_flags.txt")));
   const dirs = await prepare();
   process.stdout.write(`temp folder: ${dirs.root}\n`);
   let server = startServer(dirs);
@@ -1151,8 +1093,8 @@ async function main() {
     );
   } finally {
     for (const s of started) await stopServer(s);
-    const after = sha(await readFile(join(KIT_DIR, "TRACKER.md")));
-    check("the starter kit TRACKER.md did not change", after === kitTrackerHash);
+    const after = sha(await readFile(join(KIT_DIR, "lld", "compile_flags.txt")));
+    check("the starter kit compiler flags did not change", after === kitFlagsHash);
     // A server this script did not start still uses these folders; its owner removes them.
     if (!KEEP && !TARGET_EXISTING) await rm(dirs.root, { recursive: true, force: true });
   }

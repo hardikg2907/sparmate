@@ -42,7 +42,7 @@ const ROLES = [
   { key: "interviewer", label: "Interviewer", hint: "Runs the round and the guide" },
   { key: "judge", label: "Judge", hint: "Scores the round" },
   { key: "coach", label: "Coach", hint: "Teaches the gaps" },
-  { key: "scribe", label: "Study notes", hint: "Drafts tracker and notes edits" },
+  { key: "scribe", label: "Question writer", hint: "Prepares your own questions" },
   { key: "grader", label: "Drill grader", hint: "Scores drill answers and asks the follow-ups" },
 ] as const;
 
@@ -467,12 +467,7 @@ export function SettingsView({ settings, studyDir, testMode, onSave, onApplyThem
             </Field>
           </Section>
 
-          <Section
-            id="folder"
-            title="Sparmate data"
-            help="Sparmate keeps your tracker, review log, notes and attempts in its own folder. Edits are written here, only after you approve them."
-            refFor={register}
-          >
+          <Section id="folder" title="Sparmate data" help="Sparmate keeps your code files in its own folder." refFor={register}>
             <Field label="Folder">
               <code className="block break-all font-mono text-meta text-foreground">{studyDir}</code>
             </Field>

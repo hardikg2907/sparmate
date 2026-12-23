@@ -227,7 +227,6 @@ export const fixtureHistory: SessionHistoryItem[] = [
     status: "debriefed",
     verdict: "lean_no_hire",
     pause: null,
-    notesSaved: false,
     scores: SCORES(2, 3),
     gaps: [{ title: "Name the state transitions before coding", goodLooksLike: "A transition table is written before any method body.", severity: "medium", done: false }],
   },
@@ -241,7 +240,6 @@ export const fixtureHistory: SessionHistoryItem[] = [
     status: "failed",
     verdict: null,
     pause: null,
-    notesSaved: false,
   },
   {
     id: "20261017-0915-c2-url-shortener-k3x9",
@@ -255,7 +253,6 @@ export const fixtureHistory: SessionHistoryItem[] = [
     verdict: "lean_no_hire",
     readiness: "not_yet",
     pause: null,
-    notesSaved: false,
     scores: SCORES(1, 2),
     phaseTiming: TIMING,
     gaps: [
@@ -273,7 +270,6 @@ export const fixtureHistory: SessionHistoryItem[] = [
     status: "debriefed",
     verdict: "hire",
     pause: null,
-    notesSaved: true,
     scores: SCORES(3, 3),
     phaseTiming: TIMING,
     gaps: [],
@@ -289,7 +285,6 @@ export const fixtureHistory: SessionHistoryItem[] = [
     verdict: "strong_hire",
     readiness: "ready",
     pause: null,
-    notesSaved: true,
     scores: SCORES(2, 3),
     gaps: [],
   },
@@ -310,7 +305,6 @@ export const fixtureOpenRounds: SessionHistoryItem[] = [
     status: "paused",
     verdict: null,
     pause: { reason: "user", pausedAt: pausedAfter(RECENT, 43), timeLeftMs: 77 * 60_000 },
-    notesSaved: false,
     clock: clock(RECENT, 43, 120, true),
   },
   {
@@ -323,7 +317,6 @@ export const fixtureOpenRounds: SessionHistoryItem[] = [
     status: "paused",
     verdict: null,
     pause: { reason: "away", pausedAt: pausedAfter(OLD, 27), timeLeftMs: 18 * 60_000 },
-    notesSaved: false,
     clock: clock(OLD, 27, 45, true),
   },
 ];

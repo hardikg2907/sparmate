@@ -28,7 +28,7 @@ export interface ServerConfig {
   port: number;
   appRoot: string;
   dataDir: string;
-  /** The app-owned folder inside the data folder that holds TRACKER.md, REVIEW.md, notes/ and lld/. */
+  /** The app-owned folder inside the data folder that holds the code files under lld/. */
   studyDir: string;
   contentDir: string;
   webDist: string;

@@ -8,7 +8,6 @@ order: 7
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "Video Streaming (YouTube/Netflix)"
-notesFile: notes/c2-video-streaming.md
 sources:
   - title: "Hello Interview: Design YouTube"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/youtube"

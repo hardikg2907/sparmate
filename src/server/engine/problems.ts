@@ -58,6 +58,8 @@ export function parseProblem(text: string, file: string, custom: boolean): Probl
   } catch (err) {
     throw new ProblemFileError(`Frontmatter is not valid YAML: ${(err as Error).message}`);
   }
+  // Question files saved by older versions carry this key, which nothing reads.
+  if (typeof raw === "object" && raw !== null) delete (raw as Record<string, unknown>).notesFile;
   const parsed = ProblemMetaSchema.safeParse(raw);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ");

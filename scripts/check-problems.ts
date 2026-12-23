@@ -1,19 +1,16 @@
-// Validates problem files: frontmatter, required sections, tracker bullet present in TRACKER.md, id matches file name,
-// an "Expect:" in every numbered Curveballs or Extensions entry not marked "(already seen)", and at least two
+// Validates problem files: frontmatter, required sections, id matches file name, an order no other problem of the round
+// type has, an "Expect:" in every numbered Curveballs or Extensions entry not marked "(already seen)", at least two
 // checklist items in every step whose items come from the brief, no hire-bar item that restates an Extra, and at most
 // 3 core functional and 4 core non-functional requirements in a system design brief.
 // Usage: npx tsx scripts/check-problems.ts [file ...]   (no arguments: every file under content/problems)
-// Bullets are checked against study-kit/TRACKER.md.
 import { readFile, readdir } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseProblem } from "../src/server/engine/problems";
 import { BRIEF_STEPS, deriveChecklist, MIN_BRIEF_STEP_ITEMS } from "../src/shared/checklist";
-import { findBullet } from "../src/server/study/tracker";
 import { extrasHireBarClashes, hldCoreLimitIssues } from "../src/server/engine/problem-lint";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const trackerDir = join(appRoot, "study-kit");
 
 async function listProblemFiles(): Promise<string[]> {
   const out: string[] = [];
@@ -47,7 +44,6 @@ function entriesWithoutExpect(section: string): string[] {
 }
 
 const files = process.argv.length > 2 ? process.argv.slice(2).map((f) => resolve(f)) : await listProblemFiles();
-const tracker = await readFile(join(trackerDir, "TRACKER.md"), "utf8");
 let failures = 0;
 const taken = new Map<string, string>();
 // Every built-in is read, so a run on one file still sees an order another file already uses.
@@ -72,9 +68,6 @@ for (const file of files) {
     if (p.meta.order === undefined) problems.push("no order");
     else if (other) problems.push(`order ${p.meta.order} is already used by ${other}`);
     else taken.set(slot, basename(file));
-    if (p.meta.tracker && !findBullet(tracker, p.meta.tracker.section, p.meta.tracker.bullet)) {
-      problems.push(`tracker bullet "${p.meta.tracker.bullet}" not found under "${p.meta.tracker.section}"`);
-    }
     if (p.meta.track === "lld" && !p.meta.lldFolder) problems.push("LLD problem has no lldFolder");
     const words = p.body.split(/\s+/).length;
     if (words < 900) problems.push(`body is thin (${words} words); the fixtures run 1,600 to 2,000`);

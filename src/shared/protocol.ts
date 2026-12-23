@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ROUND_TYPE_IDS, type Track } from "./roundTypes";
-import type { CompileDiagnostic, Proposal, PublicSession, RunResult, Scorecard, TranscriptEntry } from "./types";
+import type { CompileDiagnostic, PublicSession, RunResult, Scorecard, TranscriptEntry } from "./types";
 
 // One WebSocket per open session page: ws://<host>/ws/session/<sessionId>
 // The first client message must be "hello" with the CSRF token from GET /api/bootstrap.
@@ -14,7 +14,6 @@ export const LIMITS = {
   pngBase64Bytes: 6_000_000,
   messagesPerSecond: 25,
   pinNoteChars: 200,
-  proposalOps: 50,
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -65,12 +64,6 @@ export const ClientMsgSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("session.end") }),
   z.strictObject({ type: z.literal("debrief.retry") }),
   z.strictObject({ type: z.literal("coach.open") }),
-  z.strictObject({ type: z.literal("bookkeeping.draft") }),
-  z.strictObject({
-    type: z.literal("bookkeeping.apply"),
-    proposalId: z.string().min(1).max(64),
-    opIds: z.array(z.string().min(1).max(64)).max(LIMITS.proposalOps),
-  }),
 ]);
 export type ClientMsg = z.infer<typeof ClientMsgSchema>;
 
@@ -94,8 +87,6 @@ export type ServerMsg =
   | { type: "code.run.result"; result: RunResult }
   | { type: "debrief.progress"; stage: "collecting" | "testing" | "judging" | "checking" | "done"; detail?: string }
   | { type: "debrief.ready"; scorecard: Scorecard }
-  | { type: "bookkeeping.proposal"; proposal: Proposal }
-  | { type: "bookkeeping.applied"; proposalId: string; applied: string[]; failed: { opId: string; reason: string }[] }
   | { type: "session.discarded" }
   | { type: "error"; code: string; message: string };
 
@@ -117,7 +108,7 @@ export interface SetupCheck {
 export interface BootstrapResponse {
   csrfToken: string;
   version: string;
-  studyDir: string; // the app-owned folder bookkeeping writes to, shown in settings
+  studyDir: string; // the app-owned folder that holds the code files, shown in settings
   fakeAgent: boolean; // true when SPARMATE_FAKE_AGENT=1 (UI testing without model calls)
   setup: SetupCheck[]; // prerequisites, so the home page can say what is still missing
 }

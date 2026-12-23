@@ -10,7 +10,7 @@ const SECTION = "### C2. Classic HLD Problems";
 
 function problem(id: string, bullet: string, custom = false): Problem {
   return {
-    meta: { id, track: "hld", title: bullet, difficulty: "easy", tags: [], tracker: { section: SECTION, bullet }, notesFile: `notes/${id}.md` },
+    meta: { id, track: "hld", title: bullet, difficulty: "easy", tags: [], tracker: { section: SECTION, bullet } },
     sections: {},
     body: "",
     file: `/x/${id}.md`,

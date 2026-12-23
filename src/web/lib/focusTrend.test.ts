@@ -13,7 +13,6 @@ function round(n: number, depth: number | null, mode: "interview" | "guided" = "
     status: "debriefed",
     verdict: null,
     pause: null,
-    notesSaved: false,
     scores: depth === null ? [{ id: "other", name: "Other", score: 2 }] : [{ id: "depth", name: "Depth", score: depth }],
   };
 }

@@ -8,7 +8,6 @@ order: 3
 tracker:
   section: "### B3. Applied Practice — Classic LLD Problems"
   bullet: "Vending Machine"
-notesFile: notes/b3-vending-machine.md
 lldFolder: vending-machine
 sources:
   - title: "techinterview.org, Vending Machine LLD"

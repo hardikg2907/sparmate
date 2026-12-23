@@ -8,7 +8,6 @@ order: 5
 tracker:
   section: "### C2. Classic HLD Problems"
   bullet: "News Feed (Twitter/Instagram)"
-notesFile: notes/c2-news-feed.md
 sources:
   - title: "Hello Interview: Design Facebook News Feed"
     url: "https://www.hellointerview.com/learn/system-design/problem-breakdowns/fb-news-feed"

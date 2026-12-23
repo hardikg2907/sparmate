@@ -455,7 +455,7 @@ async function discardLld(dirs) {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  const trackerHash = sha(await readFile(join(KIT_DIR, "TRACKER.md")));
+  const kitFlagsHash = sha(await readFile(join(KIT_DIR, "lld", "compile_flags.txt")));
   const dirs = await prepare();
   process.stdout.write(`temp folder: ${dirs.root}\n`);
   const server = startServer(dirs);
@@ -464,7 +464,8 @@ async function main() {
     const boot = await waitForServer(server);
     TOKEN = boot.json.csrfToken;
     check("server starts in fake mode", boot.json.fakeAgent === true);
-    for (const f of ["TRACKER.md", "REVIEW.md"]) studyBefore[f] = sha(await readFile(join(dirs.study, f)));
+    await writeFile(join(dirs.study, "mine.md"), "my own file\n");
+    studyBefore["mine.md"] = sha(await readFile(join(dirs.study, "mine.md")));
 
     for (const [name, fn] of [
       ["interview pause", () => userPause("interview")],
@@ -481,14 +482,12 @@ async function main() {
       }
     }
 
-    const same = [];
-    for (const f of ["TRACKER.md", "REVIEW.md"]) same.push(sha(await readFile(join(dirs.study, f))) === studyBefore[f]);
-    check("TRACKER.md and REVIEW.md in the study folder were not touched by any discard", same.every(Boolean));
+    check("the candidate's own file in the study folder was not touched by any discard", sha(await readFile(join(dirs.study, "mine.md"))) === studyBefore["mine.md"]);
     const log = await readFile(join(dirs.data, "logs", "server.log"), "utf8").catch(() => "");
     check("server log holds no token and no deny-listed term", log.length > 0 && !log.includes(TOKEN) && !/secretterm|examplecorp/i.test(log));
   } finally {
     await stopServer(server);
-    check("the starter kit TRACKER.md did not change", sha(await readFile(join(KIT_DIR, "TRACKER.md"))) === trackerHash);
+    check("the starter kit compiler flags did not change", sha(await readFile(join(KIT_DIR, "lld", "compile_flags.txt"))) === kitFlagsHash);
     if (!KEEP) await rm(dirs.root, { recursive: true, force: true });
   }
 
