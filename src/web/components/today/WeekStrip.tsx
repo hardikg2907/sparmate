@@ -3,6 +3,7 @@ import type { DayKind } from "../../../shared/week";
 import type { DayState, WeekDay, WeekSummary } from "../../lib/weekDays";
 import { CheckIcon } from "../icons";
 import { cn } from "../ui";
+import { DAY_ICON } from "./Tile";
 
 export const KIND_LABEL: Record<DayKind, string> = { hld: "HLD", lld: "LLD", dsa: "DSA", redo: "Redo", rest: "Rest" };
 
@@ -41,33 +42,37 @@ function summaryText({ done, known }: WeekSummary): string {
 export function WeekStrip({ summary }: { summary: WeekSummary }) {
   return (
     <>
-      <ol aria-label="This week's plan" title={summaryText(summary)} className="grid grid-cols-7 text-meta tabular-nums max-md:w-full md:flex md:gap-0.5">
-        {summary.days.map((day) => (
-          <li
-            key={day.name}
-            aria-current={day.isToday ? "date" : undefined}
-            className={cn(
-              "flex min-w-0 flex-col items-center px-1 py-1 md:flex-row md:gap-1.5 md:px-2.5",
-              day.isToday ? "font-semibold text-foreground" : day.done ? "text-success" : "text-muted-foreground",
-            )}
-          >
-            {day.isToday ? (
-              <>
-                <span aria-hidden="true">Today</span>
-                <span className="sr-only">{day.name}</span>
-              </>
-            ) : (
-              <span>{day.name}</span>
-            )}
-            <span
-              className={cn("font-medium", day.isToday && "font-semibold underline decoration-2 underline-offset-[6px]", day.state === "missed" && "line-through decoration-1")}
+      <ol aria-label="This week's plan" title={summaryText(summary)} className="grid grid-cols-7 text-meta tabular-nums max-md:w-full md:-mr-2.5 md:flex md:gap-0.5">
+        {summary.days.map((day) => {
+          const Icon = DAY_ICON[day.kind];
+          return (
+            <li
+              key={day.name}
+              aria-current={day.isToday ? "date" : undefined}
+              className={cn(
+                "flex min-w-0 flex-col items-center rounded-lg px-1 py-1 md:flex-row md:gap-1.5 md:px-2.5 md:py-1.5",
+                day.isToday ? "bg-muted font-semibold text-foreground" : day.done ? "text-success" : "text-muted-foreground",
+              )}
             >
-              {KIND_LABEL[day.kind]}
-            </span>
-            {day.done ? <Tick day={day} /> : null}
-            <span className="sr-only">{stateText(day)}</span>
-          </li>
-        ))}
+              {day.done ? null : (
+                <span aria-hidden="true" className="max-lg:hidden">
+                  <Icon size={14} />
+                </span>
+              )}
+              {day.isToday ? (
+                <>
+                  <span aria-hidden="true">Today</span>
+                  <span className="sr-only">{day.name}</span>
+                </>
+              ) : (
+                <span>{day.name}</span>
+              )}
+              <span className={cn("font-medium", day.isToday && "font-semibold", day.state === "missed" && "line-through decoration-1")}>{KIND_LABEL[day.kind]}</span>
+              {day.done ? <Tick day={day} /> : null}
+              <span className="sr-only">{stateText(day)}</span>
+            </li>
+          );
+        })}
       </ol>
       <p className="sr-only">{summaryText(summary)}</p>
     </>

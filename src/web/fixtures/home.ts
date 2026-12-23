@@ -306,6 +306,7 @@ export const fixtureOpenRounds: SessionHistoryItem[] = [
     verdict: null,
     pause: { reason: "user", pausedAt: pausedAfter(RECENT, 43), timeLeftMs: 77 * 60_000 },
     clock: clock(RECENT, 43, 120, true),
+    at: { step: "thin_slice", visited: ["clarify", "entities", "behaviour", "skeleton", "thin_slice"] },
   },
   {
     id: "20261009-2015-c2-chat-system-m5p8",
@@ -318,6 +319,7 @@ export const fixtureOpenRounds: SessionHistoryItem[] = [
     verdict: null,
     pause: { reason: "away", pausedAt: pausedAfter(OLD, 27), timeLeftMs: 18 * 60_000 },
     clock: clock(OLD, 27, 45, true),
+    at: { step: "design", visited: ["requirements", "entities", "api", "design"] },
   },
 ];
 

@@ -22,7 +22,7 @@ export function redoDueText(dueOn: string | null, now: Date, due = true): string
   return days < 7 ? `Due since ${weekday(parseDay(dueOn))}` : `Due since ${dayMonth(dueOn)}`;
 }
 
-/** The plan panel's line for a problem with no saved round. A redo then comes from an imported mark, and the line says so. */
+/** Today's line for a problem with no saved round. A redo then comes from an imported mark, and the line says so. */
 export function untriedText(problem: Pick<ProblemSummary, "progress" | "redoDueOn">): string {
   if (problem.progress !== "partly") return "No earlier try of this problem.";
   const marked = problem.redoDueOn ? addDays(problem.redoDueOn, -REDO_AFTER_DAYS) : null;

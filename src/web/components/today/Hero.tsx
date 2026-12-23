@@ -1,27 +1,30 @@
 import { useState, type ReactNode } from "react";
 import type { DsaResponse } from "../../../shared/dsa";
-import { phasePlan, type Mode } from "../../../shared/phases";
-import { largestOverrun, type TodayHero, type UnfinishedRound } from "../../../shared/today";
+import type { Mode } from "../../../shared/phases";
+import { localDay, type TodayHero, type UnfinishedRound } from "../../../shared/today";
 import type { ProblemSummary, SessionHistoryItem } from "../../../shared/types";
-import { DEFAULT_WEEKLY_PLAN, WEEKDAYS } from "../../../shared/week";
+import { DEFAULT_WEEKLY_PLAN, WEEKDAYS, weekStart, type DayKind } from "../../../shared/week";
 import type { PageContext } from "../../pages/context";
 import { shortDay, weekday, wholeMinutes } from "../../lib/dates";
 import { MODE_LABEL } from "../../lib/format";
-import { redoDueText } from "../../lib/redoDue";
+import { redoDueText, untriedText } from "../../lib/redoDue";
 import { openStanding } from "../../lib/standing";
 import { startKey, type StudyData } from "../../lib/useStudyData";
 import { VERDICT_LABEL } from "../../lib/verdict";
 import { Link, drillPath } from "../../router";
-import { ExternalIcon, WarnIcon } from "../icons";
+import { CheckIcon, ClockIcon, ExternalIcon, ListIcon, PauseIcon, PlayFilledIcon } from "../icons";
 import { StandingPill } from "../StandingPill";
-import { GUIDED_HINT, INTERVIEW_HINT, TRACK_TITLE_SHORT } from "../study";
+import { GUIDED_HINT, INTERVIEW_HINT, TRACK_TITLE_SHORT, TrackIcon } from "../study";
 import { Button, Segmented, Skeleton, cn } from "../ui";
 import { minutesFor } from "./minutes";
 import { SetupChecklist, type SetupStep } from "./SetupChecklist";
+import { SideList, StepPlan } from "./SideRows";
+import { DAY_ICON, Tile } from "./Tile";
 import { KIND_LABEL } from "./WeekStrip";
 import type { GymDrillRow } from "../../../shared/drills";
 
 const LEETCODE_URL = "https://leetcode.com/problemset/";
+const DAY_TITLE: Record<DayKind, string> = { ...TRACK_TITLE_SHORT, dsa: "DSA", redo: "Redo", rest: "Rest" };
 /** A longer title at the largest size wraps into a wall of letters. */
 const SHORT_TITLE_CHARS = 24;
 
@@ -30,16 +33,40 @@ function StartBar({ children }: { children: ReactNode }) {
   return <div className="today-start">{children}</div>;
 }
 
-/** The one block of the page: a grey line, a large title, the question, and what to do about it. */
-function Block({ kicker, title, children, actions }: { kicker?: ReactNode; title: string; children?: ReactNode; actions: ReactNode }) {
+/** The panel every state of the page's one job sits in. */
+export const HERO_PANEL = "wash rounded-2xl border border-border p-5 sm:p-9";
+
+/** The one block of the page: what kind of thing it is, a large title, the question, what to do, and its steps beside it. */
+function Block({
+  icon,
+  kicker,
+  title,
+  side,
+  children,
+  actions,
+}: {
+  icon: ReactNode;
+  kicker?: ReactNode;
+  title: string;
+  /** Sits right of the title, and under the actions where there is no room. */
+  side?: ReactNode;
+  children?: ReactNode;
+  actions: ReactNode;
+}) {
   return (
-    <section aria-labelledby="hero-title">
-      {kicker ? <p className="mb-1.5 text-ui text-muted-foreground">{kicker}</p> : null}
-      <h1 id="hero-title" className={cn("text-balance text-display font-bold text-foreground", title.length <= SHORT_TITLE_CHARS && "sm:text-mega")}>
-        {title}
-      </h1>
-      {children}
-      <div className="mt-7 flex flex-wrap items-center gap-x-2.5 gap-y-3 max-sm:[&_.btn]:min-h-10">{actions}</div>
+    <section aria-labelledby="hero-title" className={cn(HERO_PANEL, "grid items-center gap-x-16 gap-y-8", side && "lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]")}>
+      <div className="flex h-full min-w-0 flex-col">
+        <div className="mb-5 flex items-center gap-3">
+          <Tile>{icon}</Tile>
+          {kicker ? <p className="text-body text-muted-foreground">{kicker}</p> : null}
+        </div>
+        <h1 id="hero-title" className={cn("text-balance text-display font-bold text-foreground", title.length <= SHORT_TITLE_CHARS && "sm:text-mega")}>
+          {title}
+        </h1>
+        {children}
+        <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-3 pt-7 max-sm:[&_.btn]:min-h-10">{actions}</div>
+      </div>
+      {side ? <div className="min-w-0">{side}</div> : null}
     </section>
   );
 }
@@ -52,12 +79,12 @@ function Question({ text }: { text: string | undefined }) {
   return text ? <Line className="sm:text-[19px] sm:leading-7">“{text}”</Line> : null;
 }
 
-/** Pushed to the far side of the action row, and flush with the text edge once it wraps under it. */
-const QUIET_END = "text-muted-foreground max-sm:-ml-3.5 sm:-mr-3.5 sm:ml-auto";
+/** The quiet last action of the row, flush with the text edge once it wraps under it. */
+const QUIET_END = "text-muted-foreground max-sm:-ml-3.5";
 
 function lastTryText(problem: ProblemSummary): string {
   const last = problem.lastAttempt;
-  if (!last) return "";
+  if (!last) return untriedText(problem);
   if (last.mode === "guided" && last.readiness)
     return last.readiness === "ready" ? "Your last try was ready for interview mode." : "Your last try was not yet ready for interview mode.";
   return last.verdict ? `Your last result was "${VERDICT_LABEL[last.verdict]}".` : "";
@@ -65,22 +92,23 @@ function lastTryText(problem: ProblemSummary): string {
 
 type ProblemPick = Extract<TodayHero, { kind: "problem" }>;
 
-function ProblemHero({ hero, data, ctx, now, onSeePlan }: { hero: ProblemPick; data: StudyData; ctx: PageContext; now: Date; onSeePlan: (mode: Mode) => void }) {
+function ProblemHero({ hero, data, ctx, now }: { hero: ProblemPick; data: StudyData; ctx: PageContext; now: Date }) {
   const { problem } = hero;
   const [mode, setMode] = useState<Mode>(hero.mode);
   const minutes = minutesFor(problem.track, ctx.settings.durations);
   const attempt = data.history?.find((h) => h.id === problem.lastAttempt?.sessionId);
-  const planned = new Map(phasePlan(problem.track, minutes).map((p) => [p.id, p.minutes]));
-  const overrun = largestOverrun(attempt?.phaseTiming, planned);
-  const last = lastTryText(problem);
+  const last = hero.reason === "redo" || problem.lastAttempt ? lastTryText(problem) : "";
   return (
     <Block
-      kicker={`${TRACK_TITLE_SHORT[problem.track]}, ${problem.difficulty}`}
+      icon={<TrackIcon track={problem.track} size={18} />}
+      kicker={`${TRACK_TITLE_SHORT[problem.track]}, ${problem.difficulty}, ${mode === "guided" ? "no clock" : `${minutes} min`}`}
       title={problem.title}
+      side={<StepPlan track={problem.track} minutes={minutes} last={attempt?.phaseTiming} />}
       actions={
         <>
           <StartBar>
             <Button size="lg" variant="default" busy={data.starting === startKey(problem.id, mode)} disabled={data.starting !== null} onClick={() => data.start(problem.id, mode)}>
+              <PlayFilledIcon size={14} />
               Start round
             </Button>
           </StartBar>
@@ -94,31 +122,25 @@ function ProblemHero({ hero, data, ctx, now, onSeePlan }: { hero: ProblemPick; d
               { value: "guided", label: MODE_LABEL.guided, title: GUIDED_HINT },
             ]}
           />
-          <p className="text-ui text-muted-foreground sm:ml-2">{mode === "guided" ? "No clock. Stop at any step." : `${minutes} min, then a debrief`}</p>
-          <span className="flex flex-wrap items-center gap-x-1 max-sm:basis-full sm:contents">
-            <Button variant="ghost" className="text-muted-foreground max-sm:-ml-3.5 sm:ml-auto" onClick={() => onSeePlan(mode)}>
-              See the plan
-            </Button>
-            <Button asChild variant="ghost" className="text-muted-foreground sm:-mr-3.5">
-              <Link href="/practice">Pick another problem</Link>
-            </Button>
-          </span>
+          <Button asChild variant="ghost" className={QUIET_END}>
+            <Link href="/practice">Pick another problem</Link>
+          </Button>
         </>
       }
     >
       <Question text={problem.summary} />
-      {hero.reason === "redo" ? (
+      {last ? (
         <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-ui text-muted-foreground">
-          <StandingPill standing={{ kind: "redo", label: redoDueText(hero.dueOn, now).replace(/^(Due|No)/, (word) => `Redo ${word.toLowerCase()}`) }} />
-          {last}
-        </p>
-      ) : null}
-      {overrun ? (
-        <p className="mt-3 flex items-start gap-2 text-ui text-muted-foreground">
-          <WarnIcon size={16} className="mt-0.5 shrink-0 text-warning" />
+          {hero.reason === "redo" ? (
+            <StandingPill standing={{ kind: "redo", label: redoDueText(hero.dueOn, now).replace(/^(Due|No)/, (word) => `Redo ${word.toLowerCase()}`) }} />
+          ) : null}
           <span>
-            Watch {overrun.label.toLowerCase()}: <b className="font-semibold text-warning">{Math.round(overrun.actualMinutes)} min</b> last time, against a plan of{" "}
-            {overrun.plannedMinutes}.
+            {last}{" "}
+            {attempt?.status === "debriefed" ? (
+              <Link href={`/session/${attempt.id}`} className="whitespace-nowrap text-primary-text underline underline-offset-4">
+                Open the debrief
+              </Link>
+            ) : null}
           </span>
         </p>
       ) : null}
@@ -126,11 +148,10 @@ function ProblemHero({ hero, data, ctx, now, onSeePlan }: { hero: ProblemPick; d
   );
 }
 
-function clockText(round: UnfinishedRound): string {
-  if (round.usedMs === null) return "Time used was not recorded";
-  const used = wholeMinutes(round.usedMs);
-  const { item } = round;
-  return item.mode === "guided" || !item.clock ? `${used} min used` : `${used} of ${Math.round(item.clock.durationMs / 60_000)} min used`;
+/** What is left of an open round, or what it has used when it has no limit. */
+function clockText(round: UnfinishedRound, now: Date): string {
+  if (round.item.mode === "guided") return round.usedMs === null ? "No clock" : `${wholeMinutes(round.usedMs)} min used`;
+  return openStanding(round.item, now).label;
 }
 
 function ResumeHero({ round, data, now, onDiscard }: { round: UnfinishedRound; data: StudyData; now: Date; onDiscard: (item: SessionHistoryItem) => void }) {
@@ -138,13 +159,22 @@ function ResumeHero({ round, data, now, onDiscard }: { round: UnfinishedRound; d
   const busy = data.working !== null;
   return (
     <Block
+      icon={<TrackIcon track={item.track} size={18} />}
       kicker={`${TRACK_TITLE_SHORT[item.track]}, ${MODE_LABEL[item.mode].toLowerCase()}`}
       title={item.title}
+      side={
+        item.clock ? (
+          <StepPlan track={item.track} minutes={Math.round(item.clock.durationMs / 60_000)} at={item.at} here={item.status === "paused" ? "Paused here" : "You are here"} />
+        ) : undefined
+      }
       actions={
         <>
           <StartBar>
             <Button asChild size="lg" variant="default">
-              <Link href={`/session/${item.id}`}>Resume</Link>
+              <Link href={`/session/${item.id}`}>
+                <PlayFilledIcon size={14} />
+                Resume
+              </Link>
             </Button>
           </StartBar>
           {round.canDebrief ? (
@@ -159,11 +189,9 @@ function ResumeHero({ round, data, now, onDiscard }: { round: UnfinishedRound; d
       }
     >
       <Question text={data.problems?.find((p) => p.id === item.problemId)?.summary} />
-      <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-ui text-muted-foreground">
-        <StandingPill standing={openStanding(item, now)} />
-        <span>
-          {item.pause ? `Paused ${shortDay(item.pause.pausedAt ?? item.createdAt)}` : `Started ${shortDay(item.createdAt)}`}, {clockText(round)}.
-        </span>
+      <p className="mt-4 flex items-center gap-2 text-body text-foreground">
+        {item.pause ? <PauseIcon size={16} className="text-primary-text" /> : <ClockIcon size={16} className="text-primary-text" />}
+        {clockText(round, now)}, {item.pause ? `paused ${shortDay(item.pause.pausedAt ?? item.createdAt)}` : `started ${shortDay(item.createdAt)}`}
       </p>
     </Block>
   );
@@ -204,19 +232,35 @@ export interface HeroProps {
   dsa: DsaResponse | null;
   dsaLoading: boolean;
   due: readonly GymDrillRow[];
-  next: { days: number; kind: keyof typeof KIND_LABEL } | null;
-  onSeePlan: (mode: Mode) => void;
+  /** The next planned days after today, soonest first. */
+  upcoming: readonly { days: number; kind: DayKind }[];
   onDiscard: (item: SessionHistoryItem) => void;
 }
 
-export function Hero({ hero, data, ctx, now, dsa, dsaLoading, due, next, onSeePlan, onDiscard }: HeroProps) {
-  if (hero.kind === "problem") return <ProblemHero key={hero.problem.id} hero={hero} data={data} ctx={ctx} now={now} onSeePlan={onSeePlan} />;
+export function Hero({ hero, data, ctx, now, dsa, dsaLoading, due, upcoming, onDiscard }: HeroProps) {
+  if (hero.kind === "problem") return <ProblemHero key={hero.problem.id} hero={hero} data={data} ctx={ctx} now={now} />;
   if (hero.kind === "resume") return <ResumeHero round={hero.round} data={data} now={now} onDiscard={onDiscard} />;
 
   if (hero.kind === "dsa") {
     const { gap } = hero;
+    const read = dsa !== null && (dsa.status === "ok" || dsa.status === "stale");
+    const solved = read ? dsa.recent.filter((s) => localDay(new Date(s.solvedAt)) >= localDay(weekStart(now))).slice(0, 4) : [];
     return (
       <Block
+        icon={<DAY_ICON.dsa size={18} />}
+        side={
+          solved.length > 0 ? (
+            <SideList
+              title="Solved this week"
+              rows={solved.map((s) => ({
+                id: s.slug,
+                icon: <CheckIcon size={15} className="text-success" />,
+                label: s.title,
+                fact: s.difficulty ? s.difficulty[0]!.toUpperCase() + s.difficulty.slice(1).toLowerCase() : "",
+              }))}
+            />
+          ) : undefined
+        }
         kicker={`DSA, ${ctx.settings.dsaWeeklyGoal} mediums a week`}
         title="Solve on LeetCode"
         actions={
@@ -258,9 +302,22 @@ export function Hero({ hero, data, ctx, now, dsa, dsaLoading, due, next, onSeePl
 
   if (hero.kind === "rest") {
     const first = due[0];
-    const date = next ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + next.days) : null;
+    const next = upcoming[0];
+    const dayName = (days: number) => (days === 1 ? "Tomorrow" : weekday(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days)));
     return (
       <Block
+        icon={<DAY_ICON.rest size={18} />}
+        side={
+          next ? (
+            <SideList
+              title="Coming up"
+              rows={upcoming.map(({ days, kind }) => {
+                const Icon = DAY_ICON[kind];
+                return { id: String(days), icon: <Icon size={15} />, label: DAY_TITLE[kind], fact: dayName(days) };
+              })}
+            />
+          ) : undefined
+        }
         title="Rest day"
         actions={
           <>
@@ -277,7 +334,7 @@ export function Hero({ hero, data, ctx, now, dsa, dsaLoading, due, next, onSeePl
       >
         <Line>
           No round is planned today.
-          {next && date ? ` Next up is ${KIND_LABEL[next.kind]}, ${next.days === 1 ? "tomorrow" : `on ${weekday(date)}`}.` : null}
+          {next ? ` Next up is ${KIND_LABEL[next.kind]}, ${next.days === 1 ? "tomorrow" : `on ${dayName(next.days)}`}.` : null}
         </Line>
       </Block>
     );
@@ -285,6 +342,7 @@ export function Hero({ hero, data, ctx, now, dsa, dsaLoading, due, next, onSeePl
 
   return (
     <Block
+      icon={<ListIcon size={18} />}
       title="Nothing to practise yet"
       actions={
         <>
@@ -361,7 +419,7 @@ export function FirstRunHero({ pick, data, ctx }: { pick: TodayHero; data: Study
     },
   ];
   return (
-    <section aria-labelledby="hero-title">
+    <section aria-labelledby="hero-title" className={HERO_PANEL}>
       <SetupChecklist steps={steps} />
     </section>
   );

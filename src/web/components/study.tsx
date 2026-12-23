@@ -1,9 +1,9 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 import type { Mode, Track } from "../../shared/phases";
 import { hasCode } from "../../shared/roundTypes";
-import { MODE_LABEL, TRACK_TITLE } from "../lib/format";
+import { TRACK_TITLE } from "../lib/format";
 import { CodeIcon, CompassIcon, InfoIcon, MicIcon, NetworkIcon } from "./icons";
-import { Segmented, TooltipContent, TooltipRoot, TooltipTrigger, cn } from "./ui";
+import { TooltipContent, TooltipRoot, TooltipTrigger, cn } from "./ui";
 
 export const GUIDED_HINT = "Step by step, with feedback and hints, no timer pressure. The problem always comes back as a redo.";
 export const INTERVIEW_HINT = "A timed round. The interviewer answers questions and pushes deeper, and gives no hints. Scored at the end.";
@@ -59,39 +59,3 @@ export function TrackChip({ track, onMesh }: { track: Track; onMesh?: boolean })
 
 export const TRACK_TITLE_SHORT: Record<Track, string> = { hld: "System design", lld: "Machine coding" };
 export { TRACK_TITLE };
-
-export function ModeSwitch({ value, onChange, disabled }: { value: Mode; onChange: (mode: Mode) => void; disabled?: boolean }) {
-  return (
-    <Segmented
-      label="Mode"
-      value={value}
-      disabled={disabled}
-      className="flex w-full [&>*]:flex-1 [&>*]:justify-center"
-      options={[
-        { value: "interview", label: MODE_LABEL.interview, icon: <MicIcon size={14} />, title: INTERVIEW_HINT },
-        { value: "guided", label: MODE_LABEL.guided, icon: <CompassIcon size={14} />, title: GUIDED_HINT },
-      ]}
-      onChange={onChange}
-    />
-  );
-}
-
-/** Label over value in its own slot, in a row of slots divided by a hairline. Nothing is joined with dots. */
-export function Facts({ items, className, onMesh }: { items: { label: ReactNode; value: ReactNode }[]; className?: string; onMesh?: boolean }) {
-  return (
-    <dl
-      className={cn(
-        "grid w-full auto-cols-fr grid-flow-col divide-x divide-border rounded-xl sm:inline-grid sm:w-auto sm:auto-cols-auto",
-        onMesh ? "mesh-tile" : "bg-sunken ring-1 ring-inset ring-border",
-        className,
-      )}
-    >
-      {items.map((item, index) => (
-        <div key={index} className="min-w-0 px-3 py-3 sm:px-5 sm:py-3.5">
-          <dt className="text-meta text-muted-foreground">{item.label}</dt>
-          <dd className="mt-0.5 flex items-center gap-2 text-body font-semibold text-foreground sm:text-lead">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}

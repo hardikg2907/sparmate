@@ -7,16 +7,19 @@ import { shortDay } from "../../lib/dates";
 import { redoCardTitle } from "../../lib/redoLabel";
 import { redoDueText } from "../../lib/redoDue";
 import { openStanding, shortTitle } from "../../lib/standing";
-import { StandingPill } from "../StandingPill";
+import { ClockIcon, PauseIcon, RedoIcon, TargetIcon } from "../icons";
 import { TRACK_TITLE_SHORT } from "../study";
 import { Button, SectionTitle } from "../ui";
 import { minutesFor } from "./minutes";
+import { Tile } from "./Tile";
 
 interface Row {
   id: string;
+  icon: ReactNode;
+  tone: "accent" | "warn";
   title: string;
   detail: ReactNode;
-  fact: ReactNode;
+  fact: string;
   href: string;
   action: string;
   /** Says which thing the action is for, because the same word repeats down the list. */
@@ -48,6 +51,8 @@ export function AlsoWaiting({
     const when = item.pause ? `paused ${shortDay(item.pause.pausedAt ?? item.createdAt)}` : `started ${shortDay(item.createdAt)}`;
     rows.push({
       id: "round",
+      icon: item.pause ? <PauseIcon size={17} /> : <ClockIcon size={17} />,
+      tone: "accent",
       title: shortTitle(item.title),
       detail: (
         <>
@@ -62,7 +67,7 @@ export function AlsoWaiting({
           ) : null}
         </>
       ),
-      fact: <StandingPill standing={openStanding(item, now)} />,
+      fact: openStanding(item, now).label,
       href: `/session/${item.id}`,
       action: "Resume",
       name: `Resume ${item.title}`,
@@ -74,6 +79,8 @@ export function AlsoWaiting({
     const minutes = drills.reduce((sum, d) => sum + d.minutes, 0);
     rows.push({
       id: "drills",
+      icon: <TargetIcon size={17} />,
+      tone: "warn",
       title: `${drills.length} ${drills.length === 1 ? "drill" : "drills"} due`,
       detail: `First: ${drill.gapTitle}`,
       fact: `About ${minutes} min`,
@@ -90,6 +97,8 @@ export function AlsoWaiting({
     const due = redo.dueOn ? `, ${redoDueText(redo.dueOn, now).replace(/^Due/, "due")}` : "";
     rows.push({
       id: "redos",
+      icon: <RedoIcon size={17} />,
+      tone: "warn",
       title: redoCardTitle(redos.length, heroIsRedo),
       detail: `${shortTitle(redo.problem.title)}${redos.length > 1 ? " first" : ""}${due}`,
       fact: redos.length > 1 && same ? `${each} min each` : `${each} min`,
@@ -105,17 +114,20 @@ export function AlsoWaiting({
       <SectionTitle id="waiting-title">Also waiting</SectionTitle>
       <ul className="divide-y divide-border tabular-nums">
         {rows.map((row) => (
-          <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2 sm:min-h-[50px] sm:grid-cols-[200px_minmax(0,1fr)_140px_92px] sm:py-1.5">
-            <span className="min-w-0 text-body font-medium text-foreground max-sm:col-start-1">{row.title}</span>
-            <span className="min-w-0 text-ui text-muted-foreground max-sm:col-start-1">{row.detail}</span>
-            <span className="text-ui text-muted-foreground max-sm:col-start-1">{row.fact}</span>
-            <span className="justify-self-end max-sm:col-start-2 max-sm:row-span-3 max-sm:row-start-1">
-              <Button asChild size="sm" className="max-sm:h-10">
-                <Link href={row.href} aria-label={row.name}>
-                  {row.action}
-                </Link>
-              </Button>
-            </span>
+          <li key={row.id} className="flex items-center gap-3.5 py-3">
+            <Tile tone={row.tone}>{row.icon}</Tile>
+            <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <p className="text-body font-semibold text-foreground">{row.title}</p>
+                <p className="text-ui text-muted-foreground">{row.detail}</p>
+              </div>
+              <p className="shrink-0 text-ui text-muted-foreground">{row.fact}</p>
+            </div>
+            <Button asChild size="sm" className="shrink-0 max-sm:h-10 sm:min-w-[76px]">
+              <Link href={row.href} aria-label={row.name}>
+                {row.action}
+              </Link>
+            </Button>
           </li>
         ))}
       </ul>

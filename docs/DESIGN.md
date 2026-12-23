@@ -123,10 +123,13 @@ Old addresses redirect in place (`LEGACY_PATHS` in `src/web/router.tsx`).
 
 ### Today
 
-The date and the week on one line, then one block: type and difficulty, the problem as the largest text, the opening
-question, Start, and the switch between Interview and Guided. The block also handles an unfinished round, a due redo, a
-DSA day, a rest day and the first run. "Also waiting" lists at most three rows: an unfinished round, drills, redos. More
-waiting work changes the numbers in a row and never adds one. Everything else belongs to Practice or Progress.
+The date and the week on one line, then one panel in the wash: an icon tile with the type, the difficulty and the
+length, the problem as the largest text, the opening question, Start, and the switch between Interview and Guided. The
+steps of the round with their minutes stand on the right, or under the actions on a narrow screen. A second try adds the
+minutes of the last one, and a paused round ticks the steps worked on and marks where it stopped. The panel also handles
+a DSA day (what was solved this week), a rest day (the next planned days) and the first run. "Also waiting" lists at most
+three rows, each with an icon tile: an unfinished round, drills, redos. More waiting work changes the numbers in a row
+and never adds one. Everything else belongs to Practice or Progress.
 
 ### Practice
 

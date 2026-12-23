@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { DsaResponse } from "../../shared/dsa";
 import type { GymSummary } from "../../shared/drills";
-import type { Mode } from "../../shared/phases";
 import { isAttempt, selectToday } from "../../shared/today";
 import type { SessionHistoryItem } from "../../shared/types";
 import { ConfirmModal } from "../components/ConfirmModal";
@@ -10,8 +9,7 @@ import { WarnIcon } from "../components/icons";
 import { PageShell } from "../components/PageShell";
 import { SetupCard } from "../components/SetupCard";
 import { AlsoWaiting } from "../components/today/AlsoWaiting";
-import { FirstRunHero, Hero } from "../components/today/Hero";
-import { PlanPanel } from "../components/today/PlanPanel";
+import { FirstRunHero, HERO_PANEL, Hero } from "../components/today/Hero";
 import { WeekStrip } from "../components/today/WeekStrip";
 import { Alert, Button, Skeleton } from "../components/ui";
 import { longDate } from "../lib/dates";
@@ -20,7 +18,7 @@ import { useStudyData, type StudyData } from "../lib/useStudyData";
 import { useDsa } from "../lib/useDsa";
 import { useGym } from "../lib/useGym";
 import { useNow } from "../lib/useNow";
-import { daysUntilNextPlanned, weekDays } from "../lib/weekDays";
+import { nextPlannedDays, weekDays } from "../lib/weekDays";
 import type { PageContext } from "./context";
 
 /** An error on a page with no boxes is a red line, not a tinted panel. */
@@ -45,7 +43,6 @@ export function TodayView({
   const now = fixedNow ?? liveNow;
   const { problems, history, error } = data;
   const [confirm, setConfirm] = useState<SessionHistoryItem | null>(null);
-  const [planMode, setPlanMode] = useState<Mode | null>(null);
   const plan = ctx.settings.weeklyPlan;
 
   const pick = useMemo(
@@ -65,8 +62,8 @@ export function TodayView({
   );
 
   return (
-    <PageShell testMode={ctx.testMode} className="page-wash max-w-none sm:pt-11">
-      <div className="reveal-children mx-auto max-w-[920px]">
+    <PageShell testMode={ctx.testMode} className="page-wash max-w-none sm:pt-9">
+      <div className="reveal-children mx-auto max-w-[1120px]">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <p className="text-ui text-muted-foreground">{longDate(now)}</p>
           <WeekStrip summary={week} />
@@ -99,7 +96,7 @@ export function TodayView({
         {!pick && !error ? (
           <TodaySkeleton />
         ) : pick ? (
-          <div className="today-grid space-y-14 pt-10 sm:space-y-[72px] sm:pt-[76px]">
+          <div className="today-grid space-y-9 pt-5 sm:space-y-10">
             {firstRun ? (
               <FirstRunHero pick={pick.hero} data={data} ctx={ctx} />
             ) : (
@@ -112,8 +109,7 @@ export function TodayView({
                   dsa={dsa}
                   dsaLoading={dsaLoading}
                   due={due}
-                  next={daysUntilNextPlanned(plan, now)}
-                  onSeePlan={setPlanMode}
+                  upcoming={nextPlannedDays(plan, now, 4)}
                   onDiscard={setConfirm}
                 />
                 <AlsoWaiting
@@ -129,10 +125,6 @@ export function TodayView({
           </div>
         ) : null}
       </div>
-
-      {planMode && pick?.hero.kind === "problem" ? (
-        <PlanPanel hero={{ ...pick.hero, mode: planMode }} history={history ?? []} data={data} durations={ctx.settings.durations} onClose={() => setPlanMode(null)} />
-      ) : null}
 
       {confirm ? (
         <ConfirmModal
@@ -170,12 +162,12 @@ export function TodayPage({ ctx }: { ctx: PageContext }) {
 /** The shape of the block that is coming, so the page does not jump when it lands. */
 function TodaySkeleton() {
   return (
-    <div role="status" className="space-y-4 pt-10 sm:pt-[76px]">
+    <div role="status" className={`mt-5 space-y-5 ${HERO_PANEL}`}>
       <span className="sr-only">Loading today's session…</span>
-      <Skeleton className="h-4 w-40" />
+      <Skeleton className="size-9" />
       <Skeleton className="h-12 w-72 max-w-full" />
       <Skeleton className="h-5 w-[28rem] max-w-full" />
-      <Skeleton className="mt-7 h-11 w-64" />
+      <Skeleton className="h-11 w-64" />
     </div>
   );
 }
