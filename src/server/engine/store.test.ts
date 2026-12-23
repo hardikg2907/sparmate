@@ -50,7 +50,7 @@ function session(overrides: Partial<Session> = {}): Session {
     code: null,
     sdk: { interviewerSessionId: null, coachSessionId: null },
     scorecard: null,
-    models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5" },
+    models: { interviewer: "claude-opus-5-6", judge: "claude-opus-5-6" },
     ...overrides,
   };
 }
@@ -94,6 +94,11 @@ describe("pause reason on load", () => {
     expect((await loadSaved({ status: "paused", pauseReason: "away" }))?.pauseReason).toBe("away");
     expect((await loadSaved({ status: "paused", pauseReason: "nonsense" }))?.pauseReason).toBe("restart");
     expect((await loadSaved({ status: "debriefed", pauseReason: "user" }))?.pauseReason).toBeNull();
+  });
+
+  it("loads a session saved with replaced models under their successors", async () => {
+    const loaded = await loadSaved({ models: { interviewer: "claude-sonnet-5-5", judge: "claude-opus-5-5" } });
+    expect(loaded?.models).toEqual({ interviewer: "claude-sonnet-5-6", judge: "claude-opus-5-6" });
   });
 
   it("loads an old scorecard without steps with an empty steps array", async () => {

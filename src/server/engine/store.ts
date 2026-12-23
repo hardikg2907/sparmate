@@ -4,7 +4,7 @@ import { basename, dirname, join } from "node:path";
 import { levelConfig } from "../../shared/levels";
 import { withCurrentPlan } from "../../shared/phases";
 import { notesWereSaved } from "../../shared/studyNotes";
-import type { Proposal, Session, SessionHistoryItem } from "../../shared/types";
+import { currentModelId, type Proposal, type Session, type SessionHistoryItem } from "../../shared/types";
 import { resolveInside } from "../study/files";
 import { writeFileAtomic } from "./fsutil";
 import type { Logger } from "./log";
@@ -104,6 +104,7 @@ function withDefaults(s: Session): Session {
   s.focus ??= null;
   s.gapProgress ??= {};
   s.studyNotes ??= null;
+  if (s.models) s.models = { interviewer: currentModelId(s.models.interviewer), judge: currentModelId(s.models.judge) };
   const cfg = levelConfig(s.level);
   s.level = cfg.id;
   if (s.scorecard && !s.scorecard.steps) s.scorecard.steps = [];

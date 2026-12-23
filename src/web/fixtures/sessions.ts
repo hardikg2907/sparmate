@@ -238,7 +238,7 @@ export function buildSession(o: BuildOptions): PublicSession {
     studyNotes: null,
     code: o.track === "lld" ? { path: "lld/parking-lot/attempt-2026-10-30.cpp", version: 9, lastRun: o.status === "live" ? LLD_FAILED_RUN : LLD_GOOD_RUN } : null,
     scorecard: null,
-    models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5" },
+    models: { interviewer: "claude-opus-5-6", judge: "claude-opus-5-6" },
     clock: {
       startedAt,
       pausedMs: 0,

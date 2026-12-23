@@ -6,10 +6,17 @@ import { DrillTypeSchema, type DrillType } from "./drills";
 import { LIMITS } from "./protocol";
 import { DAY_KINDS, DEFAULT_DSA_GOAL, DEFAULT_WEEKLY_PLAN, DSA_GOAL_MAX, DSA_GOAL_MIN, LEETCODE_USERNAME_PATTERN, isPastOrToday } from "./week";
 
-export const MODEL_IDS = ["claude-opus-5-5", "claude-sonnet-5-5"] as const;
+export const MODEL_IDS = ["claude-opus-5-6", "claude-sonnet-5-6"] as const;
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 export type ModelId = (typeof MODEL_IDS)[number];
 export type Effort = (typeof EFFORTS)[number];
+
+/** Saved files can still name a replaced model, and calls made for them must use its successor. */
+const SUCCESSORS: ReadonlyMap<unknown, ModelId> = new Map([
+  ["claude-opus-5-5", "claude-opus-5-6"],
+  ["claude-sonnet-5-5", "claude-sonnet-5-6"],
+]);
+export const currentModelId = <T>(id: T): T | ModelId => SUCCESSORS.get(id) ?? id;
 
 // ---------------------------------------------------------------------------
 // Settings (data/settings.json)
@@ -21,7 +28,7 @@ export const SettingsSchema = z.strictObject({
     coach: z.enum(MODEL_IDS),
     scribe: z.enum(MODEL_IDS),
     // Drills arrived after the first settings files, so a file without a grader loads with the default.
-    grader: z.enum(MODEL_IDS).default("claude-sonnet-5-5"),
+    grader: z.enum(MODEL_IDS).default("claude-sonnet-5-6"),
   }),
   effort: z.strictObject({
     interviewer: z.enum(EFFORTS),
@@ -53,7 +60,7 @@ export const SettingsSchema = z.strictObject({
 export type Settings = z.infer<typeof SettingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
-  models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5", coach: "claude-opus-5-5", scribe: "claude-opus-5-5", grader: "claude-sonnet-5-5" },
+  models: { interviewer: "claude-opus-5-6", judge: "claude-opus-5-6", coach: "claude-opus-5-6", scribe: "claude-opus-5-6", grader: "claude-sonnet-5-6" },
   effort: { interviewer: "low", judge: "high", coach: "medium", scribe: "medium", grader: "medium" },
   durations: { hld: 45, lld: 120 },
   level: DEFAULT_LEVEL,

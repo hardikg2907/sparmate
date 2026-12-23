@@ -1,7 +1,14 @@
 import { readFile } from "node:fs/promises";
-import { DEFAULT_SETTINGS, SettingsSchema, type Settings } from "../../shared/types";
+import { DEFAULT_SETTINGS, SettingsSchema, currentModelId, type Settings } from "../../shared/types";
 import { writeFileAtomic } from "./fsutil";
 import type { Logger } from "./log";
+
+// One unknown model ID would fail the whole parse and reset every other setting.
+function withCurrentModels(saved: unknown): unknown {
+  const models = (saved as { models?: unknown } | null)?.models;
+  if (typeof models !== "object" || models === null) return saved;
+  return { ...(saved as object), models: Object.fromEntries(Object.entries(models).map(([role, id]) => [role, currentModelId(id)])) };
+}
 
 export class SettingsStore {
   private current: Settings = structuredClone(DEFAULT_SETTINGS);
@@ -13,7 +20,7 @@ export class SettingsStore {
 
   async load(): Promise<Settings> {
     try {
-      const parsed = SettingsSchema.safeParse(JSON.parse(await readFile(this.path, "utf8")));
+      const parsed = SettingsSchema.safeParse(withCurrentModels(JSON.parse(await readFile(this.path, "utf8"))));
       if (parsed.success) this.current = parsed.data;
       else this.log.warn("settings.json does not match the settings format; using defaults");
     } catch (err) {

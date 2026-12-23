@@ -1137,7 +1137,7 @@ async function main() {
     const checkerLines = usageLines.map((l) => JSON.parse(l)).filter((u) => u.role === "checker");
     check(
       "checker calls are on the usage ledger, on Sonnet",
-      checkerLines.length > 0 && checkerLines.every((u) => u.model === "claude-sonnet-5-5"),
+      checkerLines.length > 0 && checkerLines.every((u) => u.model === "claude-sonnet-5-6"),
       `${checkerLines.length} checker calls`,
     );
 

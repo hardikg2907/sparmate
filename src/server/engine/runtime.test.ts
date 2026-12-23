@@ -100,7 +100,7 @@ function newSession(mode: Session["mode"]): Session {
     code: null,
     sdk: { interviewerSessionId: null, coachSessionId: null },
     scorecard: null,
-    models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5" },
+    models: { interviewer: "claude-opus-5-6", judge: "claude-opus-5-6" },
   };
 }
 

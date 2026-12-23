@@ -172,7 +172,8 @@ with an app-owned queue, `includePartialMessages: true` (text deltas become `cha
 brief-writer) use a single user message (an async iterable of one message when an image is attached) and
 `persistSession: false`.
 
-Model ids are exact strings: `claude-opus-5-5`, `claude-sonnet-5-5`. Defaults are in `DEFAULT_SETTINGS`.
+Model ids are exact strings: `claude-opus-5-6`, `claude-sonnet-5-6`. Defaults are in `DEFAULT_SETTINGS`. A saved
+settings file or session that names `claude-opus-5-5` or `claude-sonnet-5-5` loads with the 5.6 successor.
 
 Structured output: build the JSON Schema with `z.toJSONSchema(...)` from the zod schemas in
 `src/shared/types.ts` and drop the root `$schema` key (the CLI rejects zod's draft 2020-12 URI; `oneOf`,
@@ -191,8 +192,8 @@ the zod schema in code. Never trust model JSON without the zod parse.
 | scribe | when the user clicks "Draft study notes" | one-shot | none | `ScribeOutputSchema` structured |
 | brief-writer | custom problem preparation | one-shot | WebSearch (<= 8), WebFetch (<= 6) | `{ meta: { title, difficulty, tags }, body, sources, confidence }` structured |
 | brief-checker | custom problem verification | one-shot | WebFetch, WebSearch (<= 3) | `{ body, corrections, unconfirmed? }` structured |
-| grader | when the candidate submits, or replies in, a drill (section 12.1) | one-shot, default `claude-sonnet-5-5` at effort `medium`, set in Settings `models.grader` and `effort.grader` | none | `{ scores, wentWell, improve, yourLine, strong }` structured, checked and trimmed by the server; the server derives the outcome from the scores. The interviewer questions of a dialogue drill use the same role and the prompt `drill-follow-up`, and return `{ question }` or `{ another, question }`, checked and cleaned by the server |
-| checker | when the round leaves a step, when the round ends, on a guided step check, and when the guide re-reads a step (section 5.11) | one-shot, always `claude-sonnet-5-5` at effort `low` | none (a frame PNG attached as an image block when needed) | `{ items[{ id, state, source, quote, detail }] }` structured, verified and stored in `Session.stepChecks` |
+| grader | when the candidate submits, or replies in, a drill (section 12.1) | one-shot, default `claude-sonnet-5-6` at effort `medium`, set in Settings `models.grader` and `effort.grader` | none | `{ scores, wentWell, improve, yourLine, strong }` structured, checked and trimmed by the server; the server derives the outcome from the scores. The interviewer questions of a dialogue drill use the same role and the prompt `drill-follow-up`, and return `{ question }` or `{ another, question }`, checked and cleaned by the server |
+| checker | when the round leaves a step, when the round ends, on a guided step check, and when the guide re-reads a step (section 5.11) | one-shot, always `claude-sonnet-5-6` at effort `low` | none (a frame PNG attached as an image block when needed) | `{ items[{ id, state, source, quote, detail }] }` structured, verified and stored in `Session.stepChecks` |
 
 Tool definitions (zod input schemas, every input validated, size-capped):
 
@@ -1319,7 +1320,7 @@ control reachable by keyboard; visible focus; contrast at WCAG AA. No external f
 
 ## 13. Content: prompts and rubrics (PROMPTS agent)
 
-Files in section 5.3. Write for Claude Opus 5.5: direct, specific, with the reason behind each rule, no
+Files in section 5.3. Write for Claude Opus 5.6: direct, specific, with the reason behind each rule, no
 shouting. Every role prompt:
 - States the role.
 - Says never to mention the user's email address, employer or any company, product or service names from

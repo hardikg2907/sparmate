@@ -1767,7 +1767,7 @@ export class SessionRuntime {
         return { model: settings.models.coach, effort: settings.effort.coach };
       case "checker":
         // It matches his words against a short list, and it runs after every pause, so the small model is enough.
-        return { model: "claude-sonnet-5-5" as const, effort: "low" as const };
+        return { model: "claude-sonnet-5-6" as const, effort: "low" as const };
       default:
         return { model: settings.models.scribe, effort: settings.effort.scribe };
     }

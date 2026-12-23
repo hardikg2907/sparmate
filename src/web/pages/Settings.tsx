@@ -20,8 +20,8 @@ import { guardNavigation, navigate, useHash } from "../router";
 import type { PageContext } from "./context";
 
 // Typed as records so a model or effort added to the settings schema is a compile error until it has a label.
-const MODEL_LABEL: Record<ModelId, string> = { "claude-opus-5-5": "Opus 5.5", "claude-sonnet-5-5": "Sonnet 5.5" };
-const MODEL_HINT: Record<ModelId, string> = { "claude-opus-5-5": "Most capable", "claude-sonnet-5-5": "Faster, high quality" };
+const MODEL_LABEL: Record<ModelId, string> = { "claude-opus-5-6": "Opus 5.6", "claude-sonnet-5-6": "Sonnet 5.6" };
+const MODEL_HINT: Record<ModelId, string> = { "claude-opus-5-6": "Most capable", "claude-sonnet-5-6": "Faster, high quality" };
 const EFFORT_LABEL: Record<Effort, string> = { low: "Low", medium: "Medium", high: "High", xhigh: "Extra high", max: "Max" };
 const MODEL_OPTIONS = (Object.keys(MODEL_LABEL) as ModelId[]).map((id) => ({ value: id, label: MODEL_LABEL[id], hint: MODEL_HINT[id] }));
 const EFFORT_OPTIONS = (Object.keys(EFFORT_LABEL) as Effort[]).map((value) => ({ value, label: EFFORT_LABEL[value] }));

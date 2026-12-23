@@ -48,7 +48,7 @@ const usageRow = (attemptId: string, cost: number): UsageRecord => ({
   drillAttemptId: attemptId,
   drillKind: "capacity",
   role: "grader",
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   effort: "low",
   inputTokens: 10,
   outputTokens: 10,

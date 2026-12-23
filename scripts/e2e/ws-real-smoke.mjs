@@ -18,7 +18,7 @@ import { memoryLogger } from "../../src/server/engine/log.ts";
 import { toApiSchema, toCompatSchema } from "../../src/server/engine/schemas.ts";
 import { ScorecardSchema, ScribeOutputSchema } from "../../src/shared/types.ts";
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-opus-5-6";
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 const GRAPH =
   'Nodes:\n- [Load balancer] (kind: load_balancer)\n- [Redirect service] (kind: service)\n- [Redis] (kind: cache)\nEdges:\n- [Load balancer] -> [Redirect service]\n- [Redirect service] -> [Redis] "GET code"';

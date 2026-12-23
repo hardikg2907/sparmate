@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -26,6 +26,20 @@ describe("SettingsStore", () => {
     const store = new SettingsStore(file, memoryLogger());
     const loaded = await store.load();
     expect(loaded.level).toBe("mid");
+  });
+
+  it("moves replaced model IDs to their successors and keeps every other setting", async () => {
+    const file = await tempFile();
+    const kept = { ...DEFAULT_SETTINGS, theme: "light" as const, level: "staff" as const, weeklyPlan: [...DEFAULT_SETTINGS.weeklyPlan].reverse(), leetcodeUsername: "someone" };
+    const opus = "claude-opus-5-5";
+    const sonnet = "claude-sonnet-5-5";
+    const saved = JSON.stringify({ ...kept, models: { interviewer: sonnet, judge: opus, coach: sonnet, scribe: opus, grader: sonnet } });
+    await writeFile(file, saved, "utf8");
+
+    const loaded = await new SettingsStore(file, memoryLogger()).load();
+    const next = { interviewer: "claude-sonnet-5-6", judge: "claude-opus-5-6", coach: "claude-sonnet-5-6", scribe: "claude-opus-5-6", grader: "claude-sonnet-5-6" };
+    expect(loaded).toEqual({ ...kept, models: next });
+    expect(await readFile(file, "utf8")).toBe(saved);
   });
 
   it("saves and reloads a non-default target level", async () => {

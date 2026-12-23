@@ -160,7 +160,7 @@ export const fixtureUsage: UsageSummaryResponse = {
     { role: "scribe", ...cost(0.95, 22, 30_000, 9_000, 200_000) },
   ],
   byModel: [
-    { model: "claude-opus-5-5", ...cost(15.8, 168, 520_000, 150_000, 4_100_000) },
-    { model: "claude-sonnet-5-5", ...cost(1.75, 46, 120_000, 32_000, 800_000) },
+    { model: "claude-opus-5-6", ...cost(15.8, 168, 520_000, 150_000, 4_100_000) },
+    { model: "claude-sonnet-5-6", ...cost(1.75, 46, 120_000, 32_000, 800_000) },
   ],
 };

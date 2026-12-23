@@ -479,7 +479,7 @@ describe("grader setting", () => {
     const { grader: _m, ...models } = DEFAULT_SETTINGS.models;
     const { grader: _e, ...effort } = DEFAULT_SETTINGS.effort;
     const parsed = SettingsSchema.parse({ ...DEFAULT_SETTINGS, models, effort });
-    expect(parsed.models.grader).toBe("claude-sonnet-5-5");
+    expect(parsed.models.grader).toBe("claude-sonnet-5-6");
     expect(parsed.effort.grader).toBe("medium");
   });
 });

@@ -188,7 +188,7 @@ describe("POST /api/gym/submit", () => {
     const wrapped = wrapDriverWithLedger(createFakeDriver({ chunkDelayMs: 0 }), { record: (r: { role: string }) => records.push(r) } as never);
     await wrapped.runOnce({
       role: "grader",
-      model: "claude-sonnet-5-5",
+      model: "claude-sonnet-5-6",
       effort: "medium",
       systemPrompt: async () => "",
       tools: [],

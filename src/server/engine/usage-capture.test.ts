@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SDKResultMessage } from "@anthropic-ai/claude-agent-sdk";
-import { extractConversationStats, extractModel, extractOneShotStats, extractTokenCounts } from "./usage-capture";
+import { estimateCostUsd, extractConversationStats, extractModel, extractOneShotStats, extractTokenCounts } from "./usage-capture";
 
 function mockResult(overrides: Partial<SDKResultMessage> = {}): SDKResultMessage {
   return {
@@ -20,7 +20,7 @@ function mockResult(overrides: Partial<SDKResultMessage> = {}): SDKResultMessage
       cache_creation_input_tokens: 800,
     },
     modelUsage: {
-      "claude-opus-5-5": {
+      "claude-opus-5-6": {
         inputTokens: 1500,
         outputTokens: 300,
         cacheReadInputTokens: 400,
@@ -34,10 +34,20 @@ function mockResult(overrides: Partial<SDKResultMessage> = {}): SDKResultMessage
   } as unknown as SDKResultMessage;
 }
 
+describe("list prices", () => {
+  it("prices current models and the replaced ones that saved records name", () => {
+    const million = { inputTokens: 1e6, outputTokens: 1e6, cacheReadTokens: 1e6, cacheCreationTokens: 1e6 };
+    for (const v of ["5-5", "5-6"]) {
+      expect(estimateCostUsd(`claude-opus-${v}`, million)).toBeCloseTo(32.2);
+      expect(estimateCostUsd(`claude-sonnet-${v}`, million)).toBeCloseTo(16.1);
+    }
+  });
+});
+
 describe("usage extraction from SDK result messages", () => {
   it("extracts model name from modelUsage or falls back to configured model", () => {
     const withModel = mockResult();
-    expect(extractModel(withModel, "fallback-model")).toBe("claude-opus-5-5");
+    expect(extractModel(withModel, "fallback-model")).toBe("claude-opus-5-6");
 
     const withoutModel = mockResult({ modelUsage: {} });
     expect(extractModel(withoutModel, "fallback-model")).toBe("fallback-model");
@@ -47,20 +57,20 @@ describe("usage extraction from SDK result messages", () => {
     const msg = mockResult({
       modelUsage: {
         "claude-haiku-5-5": { inputTokens: 50, outputTokens: 5, costUSD: 0.0001 },
-        "claude-opus-5-5": { inputTokens: 1500, outputTokens: 300, costUSD: 0.04 },
+        "claude-opus-5-6": { inputTokens: 1500, outputTokens: 300, costUSD: 0.04 },
       } as any,
     });
-    expect(extractModel(msg, "claude-opus-5-5")).toBe("claude-opus-5-5");
+    expect(extractModel(msg, "claude-opus-5-6")).toBe("claude-opus-5-6");
   });
 
   it("picks the costliest model in modelUsage when the requested model is absent", () => {
     const msg = mockResult({
       modelUsage: {
         "claude-haiku-5-5": { inputTokens: 50, outputTokens: 5, costUSD: 0.0001 },
-        "claude-opus-5-5": { inputTokens: 1500, outputTokens: 300, costUSD: 0.04 },
+        "claude-opus-5-6": { inputTokens: 1500, outputTokens: 300, costUSD: 0.04 },
       } as any,
     });
-    expect(extractModel(msg, "alias-not-listed")).toBe("claude-opus-5-5");
+    expect(extractModel(msg, "alias-not-listed")).toBe("claude-opus-5-6");
   });
 
   describe("per-turn usage extraction", () => {
@@ -110,7 +120,7 @@ describe("usage extraction from SDK result messages", () => {
       expect(stats.outputTokens).toBe(300);
       expect(stats.cacheReadTokens).toBe(400);
       expect(stats.cacheCreationTokens).toBe(800);
-      expect(stats.model).toBe("claude-opus-5-5");
+      expect(stats.model).toBe("claude-opus-5-6");
       expect(stats.durationMs).toBeGreaterThanOrEqual(400);
       expect(nextCumulativeCost).toBe(0.05);
     });
@@ -125,7 +135,7 @@ describe("usage extraction from SDK result messages", () => {
       expect(stats.outputTokens).toBe(300);
       expect(stats.cacheReadTokens).toBe(400);
       expect(stats.cacheCreationTokens).toBe(800);
-      expect(stats.model).toBe("claude-opus-5-5");
+      expect(stats.model).toBe("claude-opus-5-6");
       expect(stats.durationMs).toBeGreaterThanOrEqual(200);
     });
   });

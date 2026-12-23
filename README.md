@@ -198,14 +198,14 @@ Rounds use your Claude plan, like any Claude Code session. The default models ar
 
 | Role                                     | Model                     | Effort                           |
 | ---------------------------------------- | ------------------------- | -------------------------------- |
-| Interviewer and guide                    | Claude Opus 5.5           | low (so replies come in seconds) |
-| Judge and tester                         | Claude Opus 5.5           | high                             |
-| Coach                                    | Claude Opus 5.5           | medium                           |
-| Scribe (study notes and custom problems) | Claude Opus 5.5           | medium                           |
-| Step checker                             | Claude Sonnet 5.5 (fixed) | low                              |
-| Drill grader                             | Claude Sonnet 5.5         | medium                           |
+| Interviewer and guide                    | Claude Opus 5.6           | low (so replies come in seconds) |
+| Judge and tester                         | Claude Opus 5.6           | high                             |
+| Coach                                    | Claude Opus 5.6           | medium                           |
+| Scribe (study notes and custom problems) | Claude Opus 5.6           | medium                           |
+| Step checker                             | Claude Sonnet 5.6 (fixed) | low                              |
+| Drill grader                             | Claude Sonnet 5.6         | medium                           |
 
-To spend less, open Settings and switch the interviewer and the coach to Claude Sonnet 5.5. Keep the judge on Opus if you want the sharpest scoring.
+To spend less, open Settings and switch the interviewer and the coach to Claude Sonnet 5.6. Keep the judge on Opus if you want the sharpest scoring.
 
 The **Usage** page (`/usage`, linked in the header) shows tokens, cost, duration and role for every model call, with daily charts and breakdowns by problem, round, role and model. A Drills section shows what grading cost, and each problem splits round cost from drill cost. Each round has its own row, with its cost, and the row links to its debrief. A discarded round keeps its row and cost, marked as discarded, with no link. Costs are API-equivalent prices. When the SDK does not report a cost, the app prices the call from its tokens, and the page shows a "≈" next to totals that include such estimates.
 

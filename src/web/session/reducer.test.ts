@@ -43,7 +43,7 @@ function session(overrides: Partial<PublicSession> = {}): PublicSession {
     board: { version: 3, graphText: "Nodes:\n- [A] (kind: service)\nWarnings: node [A] has no connections", updatedAt: null },
     code: null,
     scorecard: null,
-    models: { interviewer: "claude-opus-5-5", judge: "claude-opus-5-5" },
+    models: { interviewer: "claude-opus-5-6", judge: "claude-opus-5-6" },
     clock: {
       startedAt: new Date(T0).toISOString(),
       pausedMs: 0,
