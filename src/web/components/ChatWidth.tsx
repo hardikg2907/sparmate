@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
 const KEY = "sparmate-chat-width";
 const MIN = 300;
 const MAX = 640;
-const DEFAULT = 380;
+const DEFAULT = 360;
 const STEP = 24;
 
 function clamp(value: number): number {

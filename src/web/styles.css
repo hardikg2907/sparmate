@@ -492,7 +492,7 @@ body {
 
 /* ------------------------------------------------------------------------------------------------------
  * Motion. A page arrives in one short, staggered sequence: sections rise in, meters fill, counts run up.
- * After that only the plan needle, the typing dots and the spinner move on their own.
+ * After that only the typing dots and the spinner move on their own.
  * All of it stops under prefers-reduced-motion; static gradients stay.
  * ---------------------------------------------------------------------------------------------------- */
 
@@ -746,17 +746,9 @@ body {
 }
 
 /* Time past the plan is striped so it reads as "over" without colour alone. */
-.plan-over {
-  background: repeating-linear-gradient(-45deg, var(--warning-fill) 0 4px, var(--warning-soft) 4px 7px);
-}
 .plan-over-solid {
   background: repeating-linear-gradient(-45deg, var(--warning-soft) 0 6px, color-mix(in srgb, var(--warning-fill) 28%, var(--warning-soft)) 6px 10px);
   box-shadow: inset 0 0 0 1px var(--warning-fill);
-}
-.plan-needle {
-  transition: left 0.25s linear;
-  background: var(--foreground);
-  box-shadow: 0 0 0 2px var(--background);
 }
 .shadow-float {
   box-shadow: var(--shadow-float);
@@ -790,34 +782,37 @@ body {
 .room-header {
   position: relative;
   z-index: 2;
-}
-.room-header__bar {
-  position: relative;
   background: var(--background);
-}
-.room-chip {
-  display: inline-flex;
-  align-items: center;
-  font-size: var(--text-meta);
-  line-height: var(--text-meta--line-height);
-  color: var(--muted-foreground);
-}
-.room-chip[data-mode="guided"] {
-  color: var(--primary-text);
+  box-shadow: inset 0 -1px 0 var(--border);
 }
 
-/* The fill grows by scale, not width, so a tick of the clock never re-lays out the step bar. */
-.room-progress {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
+/* The plan under the header: decoration only, so it stays thin and grey. */
+.step-line {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+  height: 3px;
+}
+.step-line > span {
+  flex-basis: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--border);
+}
+.step-line > span > span {
+  display: block;
+  height: 100%;
+  background: var(--border-strong);
   transform-origin: left center;
   transition: transform 0.3s var(--ease-out-quick);
-  background: var(--border-strong);
 }
-.room-progress[data-current] {
-  background: var(--foreground);
+.step-line > span[data-current] > span {
+  background: var(--muted-foreground);
 }
+.step-line > span[data-over] > span {
+  background: var(--warning-fill);
+}
+
 .room-ring__fg {
   transition: stroke-dashoffset 0.24s var(--ease-out-quick);
 }
@@ -827,39 +822,12 @@ body {
 }
 
 .room-toolbar {
-  position: relative;
   background: var(--background);
   box-shadow: inset 0 -1px 0 var(--border);
-}
-.room-tab::after {
-  background: var(--foreground);
-}
-
-.ir-palette {
-  background: var(--background);
-  box-shadow: inset -1px 0 0 var(--border);
-}
-.ir-palette__item {
-  transition:
-    background-color 0.15s,
-    scale 0.15s;
-}
-.ir-palette__item:enabled:hover {
-  background-color: var(--muted);
-}
-.ir-palette__item:enabled:active {
-  scale: 0.98;
-}
-.ir-palette__item .ir-swatch {
-  transition: transform 0.18s var(--ease-out-quick);
-}
-.ir-palette__item:enabled:hover .ir-swatch {
-  transform: scale(1.08);
 }
 
 .room-side {
   background: var(--background);
-  box-shadow: inset 1px 0 0 var(--border);
 }
 /* The console below the editor. */
 .room-console {
@@ -867,31 +835,7 @@ body {
   box-shadow: inset 0 1px 0 var(--border);
 }
 
-/* Chat. The candidate's own replies sit in a quiet fill; the other side is a plain transcript. */
-.chat-head {
-  position: relative;
-  background: var(--background);
-}
-.chat-bubble {
-  background: var(--muted);
-}
-.chat-avatar {
-  background: var(--btn-primary);
-  color: var(--btn-primary-foreground);
-}
-.chat-rule-l {
-  background: var(--border);
-}
-.chat-rule-r {
-  background: var(--border);
-}
-.chat-extension {
-  position: relative;
-  overflow: hidden;
-}
-.status-dot {
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent);
-}
+/* Chat. */
 .composer {
   background: var(--background);
   transition:
@@ -904,20 +848,6 @@ body {
 }
 .composer:has(textarea:disabled) {
   background: var(--muted);
-}
-.composer-foot {
-  background: var(--background);
-}
-
-.room-checklist {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  max-height: 42%;
-  margin: 8px 8px 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
 }
 
 /* Pins sit over the canvas; only the pins themselves take the pointer, so drawing under them still works. */
@@ -1081,16 +1011,6 @@ body {
   animation: none;
 }
 
-/* The room's rules come after the shared reduced-motion block, so their hover and press movement is turned off here. */
-@media (prefers-reduced-motion: reduce) {
-  .ir-palette__item:enabled:hover .ir-swatch {
-    transform: none;
-  }
-  .ir-palette__item:enabled:active {
-    scale: none;
-  }
-}
-
 /* A row that scrolls sideways without a visible bar, for the main links on a narrow screen. */
 .no-scrollbar {
   scrollbar-width: none;
@@ -1133,31 +1053,7 @@ body {
   }
 }
 
-/* Room top bar, work bar and chat extras. */
-
-.plan-seg {
-  position: relative;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--muted);
-  color: var(--faint);
-  transition: background-color 0.15s;
-}
-.plan-seg:hover:not(:disabled) {
-  background: var(--accent);
-}
-.plan-seg[data-done] {
-  background: var(--accent);
-  color: var(--muted-foreground);
-}
-.plan-seg[data-current] {
-  padding: 0;
-  box-shadow: inset 0 0 0 1px var(--foreground);
-}
-.plan-seg:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
+/* Room work bar. */
 
 /* A small segmented switch for the work bar. */
 .seg {
@@ -1199,10 +1095,6 @@ body {
   .seg__item {
     padding: 0 8px;
   }
-  /* The mode chip gives way to the title on a phone. */
-  .room-chip {
-    display: none;
-  }
 }
 
 /* Hold to end: the fill grows across the button while the pointer stays down, and eases back when it lets go early. */
@@ -1220,45 +1112,10 @@ body {
   transition: transform 1.2s linear;
 }
 
-/* The pace chip lights once, with a single ring that grows and fades, when the round first falls behind. */
-.delta-chip {
-  position: relative;
-}
-.delta-chip[data-pulse]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1px solid var(--warning-fill);
-  pointer-events: none;
-  animation: delta-pulse 1.1s ease-out 1 both;
-}
-@keyframes delta-pulse {
-  from {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-}
-
 /* The pause cover dims and blurs the work area; the top bar above it stays sharp. */
 .pause-cover {
   background: color-mix(in srgb, var(--background) 72%, transparent);
   backdrop-filter: blur(10px);
-}
-
-.speech-note {
-  background: var(--primary-soft);
-}
-.step-needs {
-  background: var(--background);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.step-checklist__row {
-  background: var(--muted);
 }
 
 /* Highlights a code range referenced by a chat anchor without selecting text that a keypress would overwrite. */
@@ -1272,8 +1129,5 @@ body {
   .end-hold[data-holding] .end-hold__fill {
     transition-duration: 1.2s !important;
     transition-timing-function: steps(4, end) !important;
-  }
-  .delta-chip[data-pulse]::after {
-    animation: none;
   }
 }

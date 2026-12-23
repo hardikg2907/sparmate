@@ -1,5 +1,4 @@
-// One table drives both the palette swatches and the elements that land on the board,
-// so a swatch always shows what an insert will draw.
+// What the dock offers and the elements that land on the board come from one table.
 
 export type ShapeKind =
   | "client"
@@ -33,14 +32,14 @@ export interface ShapeSpec {
   shape: "rectangle" | "ellipse" | "diamond";
   width: number;
   height: number;
-  /** Mid-tone stroke and a light tint: Excalidraw's dark theme inverts both and keeps them readable. */
+  /** A mid-tone stroke on a plain fill: Excalidraw's dark theme inverts both and keeps them readable. */
   stroke: string;
   fill: string;
   fillStyle: FillStyle;
   strokeStyle: StrokeStyle;
   strokeWidth: number;
   rounded: boolean;
-  /** 0 draws clean lines (class boxes); 1 keeps Excalidraw's hand-drawn look. */
+  /** 0 draws clean lines; 1 keeps Excalidraw's hand-drawn look. */
   roughness: 0 | 1;
   fontSize: number;
   /** Class-like boxes hold code, so they use a monospace face and top-left text. */
@@ -67,7 +66,7 @@ function box(partial: Partial<ShapeSpec> & Pick<ShapeSpec, "kind" | "title" | "d
     strokeStyle: "solid",
     strokeWidth: 2,
     rounded: true,
-    roughness: 1,
+    roughness: 0,
     fontSize: 20,
     codeLabel: false,
     ...partial,
@@ -75,27 +74,27 @@ function box(partial: Partial<ShapeSpec> & Pick<ShapeSpec, "kind" | "title" | "d
 }
 
 export const HLD_SHAPES: readonly ShapeSpec[] = [
-  box({ kind: "client", title: "Client", defaultLabel: "Client", stroke: "#495057", fill: "#e9ecef", width: 150 }),
+  box({ kind: "client", title: "Client", defaultLabel: "Client", stroke: "#495057", fill: "#ffffff", width: 150 }),
   box({
     kind: "load_balancer",
     title: "Load balancer",
     defaultLabel: "Load balancer",
     stroke: "#e8590c",
-    fill: "#ffd8a8",
+    fill: "#ffffff",
     shape: "diamond",
     width: 210,
     height: 112,
     rounded: false,
     fontSize: 16,
   }),
-  box({ kind: "api_gateway", title: "API gateway", defaultLabel: "API gateway", stroke: "#6741d9", fill: "#d0bfff", rounded: false, strokeWidth: 4 }),
-  box({ kind: "service", title: "Service", defaultLabel: "Service", stroke: "#1971c2", fill: "#a5d8ff" }),
-  box({ kind: "worker", title: "Worker", defaultLabel: "Worker", stroke: "#0c8599", fill: "#99e9f2", strokeStyle: "dotted", width: 150 }),
-  box({ kind: "database", title: "Database", defaultLabel: "Database", stroke: "#2f9e44", fill: "#b2f2bb", shape: "ellipse", width: 160, height: 96, rounded: false }),
-  box({ kind: "cache", title: "Cache", defaultLabel: "Cache", stroke: "#e03131", fill: "#ffc9c9", shape: "ellipse", width: 130, height: 72, rounded: false }),
-  box({ kind: "queue", title: "Queue", defaultLabel: "Queue", stroke: "#f08c00", fill: "#ffec99", strokeStyle: "dashed", width: 240, height: 56, rounded: false }),
+  box({ kind: "api_gateway", title: "API gateway", defaultLabel: "API gateway", stroke: "#6741d9", fill: "#ffffff", rounded: false, strokeWidth: 4 }),
+  box({ kind: "service", title: "Service", defaultLabel: "Service", stroke: "#1971c2", fill: "#ffffff" }),
+  box({ kind: "worker", title: "Worker", defaultLabel: "Worker", stroke: "#0c8599", fill: "#ffffff", strokeStyle: "dotted", width: 150 }),
+  box({ kind: "database", title: "Database", defaultLabel: "Database", stroke: "#2f9e44", fill: "#ffffff", shape: "ellipse", width: 160, height: 96, rounded: false }),
+  box({ kind: "cache", title: "Cache", defaultLabel: "Cache", stroke: "#e03131", fill: "#ffffff", shape: "ellipse", width: 130, height: 72, rounded: false }),
+  box({ kind: "queue", title: "Queue", defaultLabel: "Queue", stroke: "#f08c00", fill: "#ffffff", strokeStyle: "dashed", width: 240, height: 56, rounded: false }),
   box({ kind: "object_storage", title: "Object storage", defaultLabel: "Object storage", stroke: "#099268", fill: "#96f2d7", fillStyle: "hachure" }),
-  box({ kind: "cdn", title: "CDN", defaultLabel: "CDN", stroke: "#3b5bdb", fill: "#bac8ff", shape: "ellipse", strokeStyle: "dashed", width: 160, height: 72, rounded: false }),
+  box({ kind: "cdn", title: "CDN", defaultLabel: "CDN", stroke: "#3b5bdb", fill: "#ffffff", shape: "ellipse", strokeStyle: "dashed", width: 160, height: 72, rounded: false }),
   box({ kind: "search_index", title: "Search index", defaultLabel: "Search index", stroke: "#c2255c", fill: "#fcc2d7", fillStyle: "cross-hatch", rounded: false }),
   box({ kind: "external", title: "External system", defaultLabel: "External system", stroke: "#868e96", fill: "transparent", strokeStyle: "dashed", rounded: false }),
 ];
@@ -117,9 +116,9 @@ function codeBox(kind: ShapeKind, title: string, stroke: string, fill: string, d
 }
 
 export const LLD_SHAPES: readonly ShapeSpec[] = [
-  codeBox("class", "Class", "#1971c2", "#a5d8ff", ["ClassName", RULE, "field: Type", RULE, "method()"].join("\n"), 124),
-  codeBox("interface", "Interface", "#6741d9", "#d0bfff", ["«interface»", "InterfaceName", RULE, "", RULE, "method()"].join("\n"), 148),
-  codeBox("enum", "Enum", "#f08c00", "#ffec99", ["«enum»", "EnumName", RULE, "VALUE_A", "VALUE_B"].join("\n"), 124),
+  codeBox("class", "Class", "#1971c2", "#ffffff", ["ClassName", RULE, "field: Type", RULE, "method()"].join("\n"), 124),
+  codeBox("interface", "Interface", "#6741d9", "#ffffff", ["«interface»", "InterfaceName", RULE, "", RULE, "method()"].join("\n"), 148),
+  codeBox("enum", "Enum", "#f08c00", "#ffffff", ["«enum»", "EnumName", RULE, "VALUE_A", "VALUE_B"].join("\n"), 124),
 ];
 
 export const ARROW_SPECS: readonly ArrowSpec[] = [

@@ -118,6 +118,9 @@ function reducedMotion(): boolean {
 const STYLE_PANEL_WIDTH = 232;
 /** Below this width Excalidraw docks the panel elsewhere, so the view keeps the whole width. */
 const STYLE_PANEL_MIN_WIDTH = 720;
+/** The component dock floats over the left edge of the canvas. */
+const DOCK_WIDTH = 56;
+const DOT_GAP = 22;
 
 function showStepOn(api: ExcalidrawImperativeAPI, step: string | null, animate: boolean): void {
   const elements = api.getSceneElements();
@@ -132,7 +135,7 @@ function showStepOn(api: ExcalidrawImperativeAPI, step: string | null, animate: 
   api.scrollToContent(target, {
     fitToViewport: true,
     // Excalidraw's style panel opens on the left once a shape or tool is picked, and would cover the first frame.
-    canvasOffsets: { left: api.getAppState().width >= STYLE_PANEL_MIN_WIDTH ? STYLE_PANEL_WIDTH : 0 },
+    canvasOffsets: { left: api.getAppState().width >= STYLE_PANEL_MIN_WIDTH ? STYLE_PANEL_WIDTH : DOCK_WIDTH },
     viewportZoomFactor: frame && drawn.length === 0 ? 0.92 : 0.9,
     // Without a cap a single small box would open at several hundred percent.
     maxZoom: 1,
@@ -192,6 +195,8 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
   const [initialData] = useState<ExcalidrawInitialDataState>(() => ({
     elements: [...(seeded.current ? newStepFrames(track) : []), ...(initialElements as unknown as readonly ExcalidrawElement[])],
     scrollToContent: true,
+    // The page draws the dotted paper behind the canvas. Images exported for the judge set their own white.
+    appState: { viewBackgroundColor: "transparent" },
   }));
   const scene = useRef<SceneState>({ loaded: false, lastHash: 0, latest: [], dirty: false, timer: null, version: initialVersion });
 
@@ -217,6 +222,29 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
       current = false;
     };
   }, []);
+
+  // Excalidraw places the pointer from where it last measured the canvas, which the side panes move.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!api || !el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => api.refresh());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [api]);
+
+  // The dots move and scale with the drawing, or the paper would slide under it.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!api || !el) return;
+    const place = (scrollX: number, scrollY: number, zoom: number) => {
+      // Far out, the dots would crowd into a grey wash.
+      const gap = DOT_GAP * (zoom < 0.5 ? zoom * 4 : Math.max(zoom, 1));
+      el.style.setProperty("--dot-gap", `${gap}px`);
+      el.style.setProperty("--dot-x", `${scrollX * zoom}px`);
+      el.style.setProperty("--dot-y", `${scrollY * zoom}px`);
+    };
+    return api.onScrollChange((scrollX, scrollY, zoom) => place(scrollX, scrollY, zoom.value));
+  }, [api]);
 
   const flush = useCallback(() => {
     const s = scene.current;
@@ -348,7 +376,7 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
         const { targets } = resolution;
         current.scrollToContent(targets, {
           fitToViewport: true,
-          canvasOffsets: { left: current.getAppState().width >= STYLE_PANEL_MIN_WIDTH ? STYLE_PANEL_WIDTH : 0 },
+          canvasOffsets: { left: current.getAppState().width >= STYLE_PANEL_MIN_WIDTH ? STYLE_PANEL_WIDTH : DOCK_WIDTH },
           viewportZoomFactor: 0.45,
           maxZoom: 1,
           animate: !reducedMotion(),
@@ -399,23 +427,22 @@ function BoardSession({ initialElements, initialVersion, track, theme, readOnly 
 
   return (
     <div ref={wrapRef} className="ir-board">
-      {!readOnly && (
-        <BoardPalette
-          track={track}
-          theme={theme}
-          disabled={!ready}
-          onInsertShape={(kind: ShapeKind, fromMouse) => {
-            insertShape(kind);
-            if (fromMouse) focusCanvas();
-          }}
-          onInsertArrow={(preset, fromMouse) => {
-            insertArrow(preset);
-            if (fromMouse) focusCanvas();
-          }}
-        />
-      )}
       <div className="ir-board__canvas">
         <div className="ir-board__canvas-inner">
+          {!readOnly && (
+            <BoardPalette
+              track={track}
+              disabled={!ready}
+              onInsertShape={(kind: ShapeKind, fromMouse) => {
+                insertShape(kind);
+                if (fromMouse) focusCanvas();
+              }}
+              onInsertArrow={(preset, fromMouse) => {
+                insertArrow(preset);
+                if (fromMouse) focusCanvas();
+              }}
+            />
+          )}
           <Excalidraw excalidrawAPI={setApi} initialData={initialData} theme={theme} viewModeEnabled={readOnly} aiEnabled={false} UIOptions={UI_OPTIONS} onChange={handleChange}>
             <MainMenu>
               <MainMenu.DefaultItems.SaveAsImage />

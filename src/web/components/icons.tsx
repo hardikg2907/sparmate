@@ -47,6 +47,19 @@ import {
   Waypoints,
   X,
   type LucideIcon,
+  Archive,
+  Box,
+  CircleDashed,
+  Cloud,
+  Cog,
+  Database,
+  Globe,
+  Layers,
+  Monitor,
+  Server,
+  Split,
+  TextSearch,
+  Zap,
 } from "lucide-react";
 
 interface IconProps {
@@ -107,6 +120,20 @@ export const EnterIcon = icon(CornerDownLeft);
 export const MenuIcon = icon(Menu);
 export const BookIcon = icon(BookOpen);
 export const ChecksIcon = icon(ListChecks);
+
+export const ClientIcon = icon(Monitor);
+export const BalancerIcon = icon(Split);
+export const ServiceIcon = icon(Server);
+export const WorkerIcon = icon(Cog);
+export const DatabaseIcon = icon(Database);
+export const CacheIcon = icon(Zap);
+export const QueueIcon = icon(Layers);
+export const StorageIcon = icon(Archive);
+export const CdnIcon = icon(Cloud);
+export const SearchIndexIcon = icon(TextSearch);
+export const ExternalSystemIcon = icon(Globe);
+export const ClassIcon = icon(Box);
+export const InterfaceIcon = icon(CircleDashed);
 
 export function PlayFilledIcon({ size = 16, className }: IconProps) {
   return <Play size={size} strokeWidth={1.75} fill="currentColor" aria-hidden="true" focusable="false" className={`shrink-0 ${className ?? ""}`} />;

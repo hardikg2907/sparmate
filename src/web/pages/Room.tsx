@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import type { AnchorTarget } from "../../shared/blocks";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { stripBlockMarkers, type AnchorTarget } from "../../shared/blocks";
 import { Board } from "../board/Board";
 import { CodeEditor, type CodeReveal } from "../code/CodeEditor";
 import { Console } from "../code/Console";
@@ -9,34 +9,51 @@ import { ConfirmModal } from "../components/ConfirmModal";
 import { DiscardNote } from "../components/DiscardNote";
 import { GraphPanel } from "../components/GraphPanel";
 import { EndInterviewButton } from "../components/EndInterviewButton";
-import { ArrowLeftIcon, CheckIcon, CopyIcon, InfoIcon, PauseIcon, PlayIcon, SpinnerIcon, TrashIcon, WarnIcon } from "../components/icons";
+import {
+  ArrowLeftIcon,
+  BookIcon,
+  CheckIcon,
+  CopyIcon,
+  CrossIcon,
+  InfoIcon,
+  PauseIcon,
+  PlayIcon,
+  SpinnerIcon,
+  TrashIcon,
+  VolumeIcon,
+  VolumeXIcon,
+  WarnIcon,
+} from "../components/icons";
+import { Markdown } from "../components/Markdown";
 import { ConnectionBanner, MessageBanners } from "../components/Notices";
 import { OverflowMenu, type MenuItem } from "../components/OverflowMenu";
-import { PlanTrack } from "../components/PlanTrack";
+import { StepLine, StepList, shortClock } from "../components/PlanTrack";
 import { StepChecklist, StepNeeds } from "../components/StepChecklist";
 import { StepVerdictNote } from "../components/StepVerdictNote";
 import { Timer } from "../components/Timer";
-import { Banner, Button, Badge, EmptyState, Segmented, Tooltip, cn, toast } from "../components/ui";
+import { Banner, Button, EmptyState, Popover, PopoverContent, PopoverTrigger, Segmented, Tooltip, cn, toast } from "../components/ui";
 import { phasesFor } from "../../shared/phases";
 import { evidenceStepFor } from "../../shared/stepFrames";
-import { isTimedRound, planDelta, type PlanDelta } from "../lib/plan";
+import { armChime, playChime, useStepSound } from "../lib/chime";
+import { NO_CUE, isTimedRound, nudgeIds, observeStep, stepPace } from "../lib/plan";
 import { revealFor } from "../lib/reveal";
 import { phaseSpentMs } from "../lib/timing";
 import { useRoundMs } from "../hooks/useClock";
 import { useDelayed } from "../hooks/useDelayed";
 import { useMediaQuery } from "../hooks/useMediaQuery";
-import { MODE_LABEL, TRACK_LABEL, TRACK_TITLE, formatClock } from "../lib/format";
+import { MODE_LABEL, TRACK_TITLE, formatClock } from "../lib/format";
 import { ERROR_PAUSE_TEXT, pauseText } from "../lib/pause";
 import { activateRoomAnchor } from "../lib/roomAnchor";
 import { Link, navigate } from "../router";
 import type { SessionController } from "../session/types";
 import type { PublicSession } from "../../shared/types";
+import { hasCode } from "../../shared/roundTypes";
 import type { Theme } from "../theme";
 
 type Tab = "code" | "diagram";
 
-// The guided step actions sit just above the composer as small pills.
-const CHIP = "h-7 rounded-full px-3 text-meta";
+// The guided step actions sit just above the composer.
+const GUIDED_ACTION = "h-7 px-2.5 text-meta max-md:h-10";
 
 interface RoomViewProps {
   ctl: SessionController;
@@ -48,7 +65,7 @@ interface RoomViewProps {
 export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
   const { state, actions } = ctl;
   const guided = session.mode === "guided";
-  const lld = session.track === "lld";
+  const lld = hasCode(session.track);
   const paused = session.status === "paused";
   // After time is up the round is frozen while the interviewer closes it; the debrief page takes over next.
   const ended = session.status === "ended";
@@ -71,6 +88,9 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
   const chatLocked = errored || paused || ended;
   const connected = state.connection === "open";
   const speaker = guided ? "Guide" : "Interviewer";
+  const timed = isTimedRound(session);
+  const [problemOpen, setProblemOpen] = useState(false);
+  const nudges = useMemo(() => (timed ? nudgeIds(session.transcript) : new Set<string>()), [timed, session.transcript]);
   const leaveNeedsConfirm = session.status === "live" && !guided;
 
   const jumpTo = (line: number, column: number) => {
@@ -144,6 +164,11 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
     else actions.setPhase(phase);
   };
 
+  const toggleProblem = () => {
+    setPhoneView("work");
+    setProblemOpen((open) => !open);
+  };
+
   const errorCount = state.code?.diagnostics.filter((d) => d.severity === "error").length ?? 0;
   const warningCount = state.graph.warnings.length;
 
@@ -183,6 +208,8 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
         offsetMs={state.clockOffsetMs}
         connected={connected}
         frozen={ended}
+        problemOpen={problemOpen}
+        onProblem={toggleProblem}
         onLeave={() => (leaveNeedsConfirm ? setConfirm("leave") : navigate("/"))}
         onEnd={() => setConfirm("end")}
         onEndNow={actions.end}
@@ -197,7 +224,7 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
       {ended ? <EndedBanner connected={connected} onStart={actions.retryDebrief} /> : null}
       <MessageBanners state={state} actions={actions} />
 
-      <div className="flex shrink-0 justify-center border-b border-border/70 px-3 py-1.5 md:hidden">
+      <div className="flex shrink-0 justify-center border-b border-border px-3 py-1.5 md:hidden">
         <Segmented
           label="Room view"
           size="sm"
@@ -217,9 +244,9 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
           inert={pauseCover !== null || workHidden}
           aria-hidden={pauseCover !== null || workHidden}
         >
-          <div className="room-toolbar flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 max-md:py-1.5 md:h-9 md:flex-nowrap">
-            <PhaseGoal session={session} />
-            <div className="flex shrink-0 items-center gap-2">
+          <div className="room-toolbar flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5 md:pl-5 lg:h-[46px] lg:flex-nowrap lg:py-0">
+            <StepPrompt session={session} offsetMs={state.clockOffsetMs} onMove={selectPhase} />
+            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-1.5 lg:shrink-0 lg:flex-nowrap">
               {lld ? <WorkTabs tab={tab} onChange={setTab} errorCount={errorCount} /> : null}
               {boardShown ? (
                 <BoardViews
@@ -241,8 +268,9 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
               ) : null}
               {lld && tab === "code" ? (
                 <Button
+                  variant="default"
                   size="sm"
-                  className="h-7 min-w-20"
+                  className="min-w-20 max-md:h-10"
                   onClick={() => {
                     if (!state.code?.running) actions.runCode();
                   }}
@@ -252,12 +280,12 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
                 >
                   {state.code?.running ? (
                     <>
-                      <SpinnerIcon size={12} />
+                      <SpinnerIcon size={14} />
                       Running…
                     </>
                   ) : (
                     <>
-                      <PlayIcon size={12} />
+                      <PlayIcon size={14} />
                       Run
                     </>
                   )}
@@ -266,8 +294,9 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 overflow-clip">
-            <div className="relative min-h-0 min-w-0 flex-1 bg-background overflow-clip">
+          <div className="relative flex min-h-0 flex-1 overflow-clip">
+            {problemOpen ? <ProblemPane session={session} onClose={() => setProblemOpen(false)} /> : null}
+            <div className="relative min-h-0 min-w-0 flex-1 overflow-clip bg-background">
               <Pane active={!lld || tab === "diagram"} id="pane-diagram" labelledBy={lld ? "tab-diagram" : undefined}>
                 {state.board ? (
                   <Board
@@ -291,18 +320,6 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
                 <Pane active={tab === "code"} id="pane-code" labelledBy="tab-code" column>
                   {state.code ? (
                     <>
-                      {attemptPath ? (
-                        <div className="flex h-7 shrink-0 items-center gap-2 border-b border-border/70 px-3 text-meta text-muted-foreground">
-                          <span className="shrink-0">Your file</span>
-                          <code className="min-w-0 flex-1 truncate text-left font-mono [direction:rtl]" title={attemptPath}>
-                            <bdi>{attemptPath}</bdi>
-                          </code>
-                          <Button variant="ghost" size="sm" className="h-6 shrink-0 gap-1 px-1.5 text-meta" onClick={copyAttemptPath}>
-                            <CopyIcon size={12} />
-                            Copy
-                          </Button>
-                        </div>
-                      ) : null}
                       <div className="relative min-h-0 flex-1">
                         <div className="absolute inset-0 [&>*]:h-full [&>*]:w-full">
                           <CodeEditor
@@ -316,7 +333,7 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
                           />
                         </div>
                       </div>
-                      <div className="room-console h-56 shrink-0 max-md:h-28 overflow-clip [&>*]:h-full">
+                      <div className="room-console flex max-h-56 shrink-0 flex-col overflow-clip max-md:max-h-28">
                         <Console
                           lastRun={state.code.lastRun}
                           running={state.code.running}
@@ -324,6 +341,8 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
                           onJumpTo={jumpTo}
                           disabled={!connected || ended}
                           showRun={false}
+                          path={attemptPath}
+                          onCopyPath={copyAttemptPath}
                         />
                       </div>
                     </>
@@ -354,6 +373,8 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
             <ChatPanel
               heading={speaker}
               speaker={speaker}
+              hideHeading
+              nudges={nudges}
               items={ctl.chat.interview}
               agent={agent}
               showTimes
@@ -367,8 +388,8 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
                     : chatLocked
                       ? "Resume to continue the round."
                       : guided
-                        ? "Reply to the guide…"
-                        : "Reply to the interviewer…"
+                        ? "Reply to the guide"
+                        : "Reply to the interviewer"
               }
               empty={guided ? "The guide starts with the first step in a moment." : "The interviewer opens the conversation in a moment."}
               onSend={(text) => actions.sendChat("interview", text)}
@@ -381,18 +402,17 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
                   <>
                     <Button
                       size="sm"
-                      variant="outline"
-                      className={CHIP}
+                      className={GUIDED_ACTION}
                       onClick={nextStep ? () => actions.setPhase(nextStep.id) : actions.guidedFeedback}
                       disabled={agent.state === "thinking" || chatLocked || !connected}
                     >
-                      <CheckIcon size={13} className="text-primary-text" />
+                      <CheckIcon size={13} />
                       {nextStep ? "Move on" : "Check this step"}
                     </Button>
-                    <Button size="sm" variant="outline" className={CHIP} onClick={actions.guidedHint} disabled={agent.state === "thinking" || chatLocked || !connected}>
+                    <Button size="sm" className={GUIDED_ACTION} onClick={actions.guidedHint} disabled={agent.state === "thinking" || chatLocked || !connected}>
                       Hint
                     </Button>
-                    <Button size="sm" variant="outline" className={CHIP} onClick={actions.guidedStuck} disabled={agent.state === "thinking" || chatLocked || !connected}>
+                    <Button size="sm" className={GUIDED_ACTION} onClick={actions.guidedStuck} disabled={agent.state === "thinking" || chatLocked || !connected}>
                       I&apos;m stuck
                     </Button>
                     {session.hints.length > 0 ? (
@@ -459,14 +479,16 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
 }
 
 /**
- * The top bar: title, plan track, pace, clock and the round's actions. The plan track and the clock are the only
- * parts that follow the time, so the timer ticking every quarter second re-renders this and nothing else on the page.
+ * The top bar and the step line under it. They and the step prompt are the only parts that follow the time, so the
+ * clock ticking every quarter second re-renders them and nothing else on the page.
  */
 function RoomHeader({
   session,
   offsetMs,
   connected,
   frozen,
+  problemOpen,
+  onProblem,
   onLeave,
   onEnd,
   onEndNow,
@@ -481,6 +503,8 @@ function RoomHeader({
   connected: boolean;
   /** The round is over: nothing in the header can change it any more. */
   frozen: boolean;
+  problemOpen: boolean;
+  onProblem: () => void;
   onLeave: () => void;
   onEnd: () => void;
   onEndNow: () => void;
@@ -493,20 +517,34 @@ function RoomHeader({
   const roundMs = useRoundMs(session, offsetMs);
   const paused = session.status === "paused";
   const guided = session.mode === "guided";
+  const timed = isTimedRound(session);
+  const phone = useMediaQuery("(width < 48rem)");
   const spent = phaseSpentMs(session.phaseHistory, session.phasePlan[0]?.id, session.phase, roundMs);
-  const delta = frozen ? null : planDelta(session.phasePlan, session.phase, roundMs, isTimedRound(session));
-  const passed = new Set(
-    Object.entries(session.stepVerdicts ?? {})
-      .filter(([, v]) => v.verdict === "pass")
-      .map(([id]) => id),
-  );
+  const passed = guided
+    ? new Set(
+        Object.entries(session.stepVerdicts ?? {})
+          .filter(([, v]) => v.verdict === "pass")
+          .map(([id]) => id),
+      )
+    : undefined;
+  const [soundOn, toggleSound] = useStepSound();
+  const announcement = useStepCue(session, roundMs, soundOn);
+  const soundName = soundOn ? "Step sound on" : "Step sound off";
+
   const menu: MenuItem[] = [];
+  // A phone has no room for these in the bar.
+  if (phone) {
+    menu.push({ label: paused ? "Resume" : "Pause", icon: paused ? <PlayIcon size={14} /> : <PauseIcon size={14} />, disabled: !connected, onSelect: paused ? onResume : onPause });
+    menu.push({ label: problemOpen ? "Hide the problem" : "Problem", icon: <BookIcon size={14} />, onSelect: onProblem });
+    if (timed)
+      menu.push({ label: soundOn ? "Turn step sound off" : "Turn step sound on", icon: soundOn ? <VolumeXIcon size={14} /> : <VolumeIcon size={14} />, onSelect: toggleSound });
+  }
   if (onCopyPath) menu.push({ label: "Copy path", icon: <CopyIcon size={14} />, onSelect: onCopyPath });
   menu.push({ label: "Discard round", icon: <TrashIcon size={14} />, danger: true, disabled: !connected, onSelect: onDiscard });
 
   return (
-    <header className="room-header shrink-0">
-      <div className="room-header__bar flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 px-3 max-md:py-1.5 md:h-[52px] md:flex-nowrap">
+    <>
+      <header className="room-header flex h-[52px] shrink-0 items-center gap-1.5 px-2 md:px-3.5">
         <Tooltip content="Back to Today">
           <Link
             href="/"
@@ -515,98 +553,196 @@ function RoomHeader({
               event.preventDefault();
               onLeave();
             }}
-            className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground max-md:size-10"
           >
             <ArrowLeftIcon size={16} />
           </Link>
         </Tooltip>
-        <h1 className="min-w-0 truncate text-lead font-bold tracking-tight max-md:flex-1 md:max-w-[20ch] lg:max-w-[28ch]" title={session.title}>
+        <h1 className="min-w-0 truncate text-body font-bold md:max-w-[28ch]" title={session.title}>
           {session.title}
         </h1>
-        <span className="room-chip tint shrink-0 max-md:hidden" data-mode={session.mode} title={TRACK_TITLE[session.track]}>
-          {TRACK_LABEL[session.track]} {MODE_LABEL[session.mode].toLowerCase()}
+        <span className="ml-1 shrink-0 text-ui text-muted-foreground max-lg:hidden" title={TRACK_TITLE[session.track]}>
+          {MODE_LABEL[session.mode]}
         </span>
-        <div className="flex min-w-0 items-center gap-3 max-md:order-5 max-md:basis-full md:flex-1">
-          <PlanTrack
-            plan={session.phasePlan}
-            track={session.track}
-            currentPhase={session.phase}
-            spent={spent}
-            roundMs={roundMs}
-            passed={guided ? passed : undefined}
-            onSelect={onSelectPhase}
-            disabled={frozen}
-          />
-          {guided ? (
-            <span className="shrink-0 text-meta text-muted-foreground max-lg:hidden" aria-live="polite" title={`${passed.size} of ${session.phasePlan.length} steps passed`}>
-              <span className="font-semibold tabular-nums text-foreground">
-                {passed.size}/{session.phasePlan.length}
-              </span>{" "}
-              passed
-            </span>
-          ) : null}
-          {delta ? <DeltaChip delta={delta} /> : null}
-        </div>
-        <div className="max-md:order-3">
-          <Timer mode={session.mode} roundMs={roundMs} durationMs={session.clock.durationMs} status={session.status} />
-        </div>
-        <div className="flex shrink-0 items-center gap-1 max-md:order-6 max-md:basis-full max-md:justify-between">
-          <Tooltip content={paused ? "Resume the round" : "Pause the clock"}>
-            <Button variant={paused ? "default" : "outline"} size="sm" onClick={paused ? onResume : onPause} disabled={!connected || frozen}>
-              {paused ? <PlayIcon size={13} /> : <PauseIcon size={13} />}
-              {paused ? "Resume" : "Pause"}
+        <span className="min-w-0 flex-1" />
+        <TimeButton session={session} roundMs={roundMs} spent={spent} passed={passed} frozen={frozen} onSelect={onSelectPhase} />
+        <span className="min-w-0 flex-1" />
+        <Timer timed={timed} roundMs={roundMs} durationMs={session.clock.durationMs} className="mr-2 max-lg:sr-only" />
+        {passed ? (
+          <span className="mr-2 whitespace-nowrap text-ui tabular-nums text-muted-foreground max-lg:sr-only" aria-live="polite">
+            {passed.size} of {session.phasePlan.length} passed
+          </span>
+        ) : null}
+        <Button variant="ghost" size="sm" className={cn("max-md:hidden", problemOpen && "bg-muted text-foreground")} aria-pressed={problemOpen} onClick={onProblem}>
+          <BookIcon size={16} />
+          <span className="max-lg:sr-only">Problem</span>
+        </Button>
+        {timed ? (
+          <Tooltip content={soundName}>
+            <Button variant="ghost" size="icon-sm" className="max-md:hidden" aria-label={soundName} aria-pressed={soundOn} onClick={toggleSound}>
+              {soundOn ? <VolumeIcon size={16} /> : <VolumeXIcon size={16} />}
             </Button>
           </Tooltip>
-          <EndInterviewButton onConfirm={onEnd} onHoldEnd={onEndNow} disabled={frozen} />
-        </div>
-        <div className="max-md:order-4">
-          <OverflowMenu label="More round actions" disabled={frozen} items={menu} />
-        </div>
-      </div>
-    </header>
+        ) : null}
+        <Tooltip content={paused ? "Resume the round" : "Pause the clock"}>
+          <Button size="sm" className="ml-1 max-md:hidden" onClick={paused ? onResume : onPause} disabled={!connected || frozen}>
+            {paused ? <PlayIcon size={14} /> : <PauseIcon size={14} />}
+            {paused ? "Resume" : "Pause"}
+          </Button>
+        </Tooltip>
+        <EndInterviewButton onConfirm={onEnd} onHoldEnd={onEndNow} disabled={frozen} />
+        <OverflowMenu label="More round actions" disabled={frozen} items={menu} />
+      </header>
+      <StepLine plan={session.phasePlan} currentPhase={session.phase} spent={spent} roundMs={roundMs} timed={timed} />
+      <span className="sr-only" role="status">
+        {announcement}
+      </span>
+    </>
   );
 }
 
-/**
- * Says how the round stands against its plan: the time past the planned end of the phase he is in, or a quiet
- * "On plan". Turning behind lights it once with a single soft ring.
- */
-function DeltaChip({ delta }: { delta: PlanDelta }) {
-  const behind = delta.kind === "behind";
-  const wasBehind = useRef(behind);
-  const [pulse, setPulse] = useState(false);
-  useEffect(() => {
-    if (behind && !wasBehind.current) setPulse(true);
-    if (!behind) setPulse(false);
-    wasBehind.current = behind;
-  }, [behind]);
+/** Plays the end-of-step sound and words the same news for a screen reader, once for each step. */
+function useStepCue(session: PublicSession, roundMs: number, soundOn: boolean): string {
+  const state = useRef(NO_CUE);
+  const [said, setSaid] = useState("");
+  const timed = isTimedRound(session);
+
+  useEffect(() => (timed ? armChime() : undefined), [timed]);
+
+  const running = session.status === "live";
+  const announce = useEffectEvent(() => {
+    const pace = timed ? stepPace(session.phasePlan, session.phase, roundMs) : null;
+    const result = observeStep(state.current, { step: session.phase, pace, running });
+    state.current = result.state;
+    if (result.cue) {
+      if (soundOn) playChime();
+      const label = session.phasePlan.find((p) => p.id === session.phase)?.label ?? session.phase;
+      setSaid(`The planned time for ${label} is used. ${pace?.next?.label} is next.`);
+    } else if (running && !result.state.over) {
+      setSaid("");
+    }
+  });
+  useEffect(() => announce(), [roundMs, session.phase, running]);
+
+  return said;
+}
+
+/** The time of the step the person is in, and the way to every other step. */
+function TimeButton({
+  session,
+  roundMs,
+  spent,
+  passed,
+  frozen,
+  onSelect,
+}: {
+  session: PublicSession;
+  roundMs: number;
+  spent: Record<string, number>;
+  passed?: ReadonlySet<string>;
+  frozen: boolean;
+  onSelect: (phase: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const timed = isTimedRound(session);
+  const pace = timed ? stepPace(session.phasePlan, session.phase, roundMs) : null;
+  const over = pace !== null && pace.overMs > 0 && pace.next !== null && !frozen;
+  const label = session.phasePlan.find((p) => p.id === session.phase)?.label ?? session.phase;
   return (
-    <span
-      className={cn("delta-chip flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-meta font-semibold", behind ? "bg-warning-soft text-warning" : "text-faint")}
-      data-pulse={pulse || undefined}
-      onAnimationEnd={() => setPulse(false)}
-      title={behind ? "Time past the planned end of the phase you are in" : "Within the planned time for the phase you are in"}
-    >
-      {behind ? (
-        <>
-          <span aria-hidden="true" className="status-dot size-1.5 shrink-0 rounded-full bg-warning-fill text-warning-fill" />
-          <span className="font-mono tabular-nums">{formatClock(delta.ms)}</span> behind plan
-        </>
-      ) : (
-        "On plan"
-      )}
-    </span>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" className="flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-3 transition-colors hover:bg-muted aria-expanded:bg-muted max-md:h-10 max-md:px-2">
+          <span className={cn("text-[22px] font-bold leading-none tracking-tight tabular-nums", over && "text-warning")}>
+            {!timed ? shortClock(roundMs) : over ? `+${shortClock(pace.overMs)}` : shortClock(pace?.leftMs ?? 0)}
+          </span>
+          <span className="sr-only">{!timed ? " elapsed, " : over ? " over the planned time, " : " left in this step, "}</span>
+          <span className="max-w-[18ch] truncate text-ui text-muted-foreground max-md:sr-only">{label}</span>
+          <span className="sr-only">. Show all steps</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[300px] max-w-[calc(100vw-1rem)] rounded-xl p-1.5"
+        aria-label="Steps"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[aria-current="step"]')?.focus();
+        }}
+      >
+        <StepList
+          plan={session.phasePlan}
+          track={session.track}
+          currentPhase={session.phase}
+          spent={spent}
+          roundMs={roundMs}
+          timed={timed}
+          passed={passed}
+          disabled={frozen}
+          onSelect={(phase) => {
+            setOpen(false);
+            onSelect(phase);
+          }}
+        />
+        <p className="border-t border-border px-2.5 pb-1 pt-2 text-meta text-muted-foreground lg:hidden">
+          {passed
+            ? `${passed.size} of ${session.phasePlan.length} passed`
+            : timed
+              ? `${shortClock(Math.max(0, session.clock.durationMs - roundMs))} left in the round`
+              : `${shortClock(roundMs)} elapsed`}
+        </p>
+      </PopoverContent>
+    </Popover>
   );
 }
 
-/** What the current phase must produce, in the candidate's own method, so the next step never has to be recalled. */
-function PhaseGoal({ session }: { session: PublicSession }) {
+/** What the current step must produce, or, once its time is used, the way on to the next one. The app never moves him. */
+function StepPrompt({ session, offsetMs, onMove }: { session: PublicSession; offsetMs: number; onMove: (phase: string) => void }) {
+  const roundMs = useRoundMs(session, offsetMs);
+  const pace = isTimedRound(session) && session.status !== "ended" ? stepPace(session.phasePlan, session.phase, roundMs) : null;
+  if (pace?.next && pace.overMs > 0) {
+    const next = pace.next;
+    return (
+      <div className="flex min-w-0 flex-1 items-center gap-3 max-lg:basis-full">
+        <Button variant="default" size="sm" className="max-md:h-10" onClick={() => onMove(next.id)}>
+          Go to {next.label}
+        </Button>
+        <p className="min-w-0 text-ui text-muted-foreground lg:truncate">
+          or finish this thought first.{pace.nextLeftMs >= 60_000 ? ` ${next.label} now has ${shortClock(pace.nextLeftMs)}` : null}
+        </p>
+      </div>
+    );
+  }
   const phase = phasesFor(session.track).find((p) => p.id === session.phase);
   if (!phase) return <span className="min-w-0 flex-1" />;
   return (
-    <p className="min-w-0 flex-1 truncate text-ui max-md:basis-full" title={`${phase.label}: ${phase.goal}`}>
-      <span className="font-semibold text-foreground">{phase.label}.</span> <span className="text-muted-foreground">{phase.goal}.</span>
+    <p className="min-w-0 flex-1 truncate text-ui text-muted-foreground max-lg:basis-full" title={phase.goal}>
+      {phase.goal}
     </p>
+  );
+}
+
+/** What the interviewer opened with and what this step asks, from what the page already holds. */
+function ProblemPane({ session, onClose }: { session: PublicSession; onClose: () => void }) {
+  const opening = session.transcript.find((e) => e.channel === "interview" && e.role === "interviewer" && !e.hidden);
+  const phase = phasesFor(session.track).find((p) => p.id === session.phase);
+  return (
+    <aside
+      aria-label="Problem"
+      className="w-[330px] shrink-0 overflow-y-auto border-r border-border bg-background p-5 max-md:absolute max-md:inset-0 max-md:z-40 max-md:w-full max-md:border-r-0"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-lead font-bold">{session.title}</h2>
+        <Button variant="ghost" size="icon-sm" className="-mr-2 -mt-1 max-md:size-10" aria-label="Close the problem" onClick={onClose}>
+          <CrossIcon size={16} />
+        </Button>
+      </div>
+      {opening ? <Markdown text={stripBlockMarkers(opening.text)} className="mt-2 text-ui" /> : null}
+      {phase ? (
+        <>
+          <h3 className="mt-6 text-ui font-bold">{phase.label}</h3>
+          <p className="mt-1 text-ui text-muted-foreground">{phase.goal}</p>
+        </>
+      ) : null}
+    </aside>
   );
 }
 
@@ -631,7 +767,7 @@ function BoardViews({
   onGraph: () => void;
 }) {
   return (
-    <div role="group" aria-label="Board view" className="seg flex h-7 items-center">
+    <div role="group" aria-label="Board view" className="seg flex h-8 items-center max-md:h-10">
       <Tooltip content={`Bring the ${stepLabel} frame into view`}>
         <button
           type="button"
@@ -657,16 +793,9 @@ function BoardViews({
           </>
         }
       >
-        <button type="button" className="seg__item flex items-center gap-1.5" data-active={graphOpen || undefined} aria-pressed={graphOpen} onClick={onGraph}>
+        <button type="button" className="seg__item" data-active={graphOpen || undefined} aria-pressed={graphOpen} onClick={onGraph}>
           Interviewer&apos;s view
-          {warningCount > 0 ? (
-            <span className="rounded-full bg-warning-soft px-1.5 font-mono text-meta leading-4 text-warning">
-              <span aria-hidden="true">{warningCount}</span>
-              <span className="sr-only">
-                , {warningCount} {warningCount === 1 ? "warning" : "warnings"}
-              </span>
-            </span>
-          ) : null}
+          {warningCount > 0 ? `, ${warningCount} ${warningCount === 1 ? "note" : "notes"}` : null}
         </button>
       </Tooltip>
     </div>
@@ -708,35 +837,18 @@ function PauseCover({
   }, [connected]);
   return (
     // The board under the cover is inert and still while paused, so the blur costs nothing while he works.
-    <div className="pause-cover absolute inset-0 z-40 flex items-center justify-center p-6 animate-in fade-in-0 duration-300">
-      <div
-        role={tone === "bad" ? "alert" : "status"}
-        className={cn(
-          "flex w-full max-w-md flex-col items-center gap-3 text-center animate-in fade-in-0 zoom-in-[0.95] duration-[260ms] ease-out-quick",
-          tone === "bad" && "rounded-xl border border-border bg-card bg-linear-to-b from-raised to-card to-40% px-8 py-8 surface-float",
-        )}
-      >
+    <div className="pause-cover absolute inset-0 z-50 flex items-center justify-center p-6 animate-in fade-in-0 duration-300">
+      <div role={tone === "bad" ? "alert" : "status"} className="flex w-full max-w-md flex-col items-center gap-3 text-center">
         {tone === "bad" ? (
           <>
-            <span className="flex size-12 items-center justify-center rounded-full bg-destructive-soft text-destructive" aria-hidden="true">
-              <WarnIcon size={22} />
-            </span>
-            <h2 className="text-title font-bold">{title}</h2>
+            <h2 className="text-title font-bold text-destructive">{title}</h2>
             <p className="text-body text-muted-foreground">{body}</p>
           </>
         ) : (
-          <h2 className="sr-only">Paused</h2>
+          <h2 className="text-title font-bold">Paused</h2>
         )}
-        <Button
-          ref={button}
-          id="pause-action"
-          variant="default"
-          size="lg"
-          className={cn("min-w-40", tone === "warn" ? "h-16 min-w-56 rounded-xl text-lead" : "mt-2")}
-          onClick={onAction}
-          disabled={!connected}
-        >
-          {tone === "bad" ? null : <PlayIcon size={20} />}
+        <Button ref={button} id="pause-action" variant="default" size="lg" className="mt-2 min-w-40" onClick={onAction} disabled={!connected}>
+          {tone === "bad" ? null : <PlayIcon size={18} />}
           {action}
         </Button>
         {tone === "warn" && session ? <PausedAt session={session} offsetMs={offsetMs ?? 0} /> : null}
@@ -751,7 +863,7 @@ function PausedAt({ session, offsetMs }: { session: PublicSession; offsetMs: num
   const roundMs = useRoundMs(session, offsetMs);
   const away = session.pauseReason === "away" || session.pauseReason === "restart";
   return (
-    <p className="text-body font-medium text-foreground">
+    <p className="text-ui text-muted-foreground">
       {away ? `${pauseText(session.pauseReason)} ` : null}You paused <span className="font-mono tabular-nums">{formatClock(roundMs)}</span> into the round. The clock is stopped.
     </p>
   );
@@ -789,7 +901,7 @@ function WorkTabs({ tab, onChange, errorCount }: { tab: Tab; onChange: (tab: Tab
     document.getElementById(`tab-${next}`)?.focus();
   };
   return (
-    <div role="tablist" aria-label="Work area" onKeyDown={onKeyDown} className="seg flex h-7 items-center">
+    <div role="tablist" aria-label="Work area" onKeyDown={onKeyDown} className="seg flex h-8 items-center max-md:h-10">
       {tabs.map((item) => (
         <button
           key={item.id}
@@ -805,7 +917,7 @@ function WorkTabs({ tab, onChange, errorCount }: { tab: Tab; onChange: (tab: Tab
           data-active={tab === item.id || undefined}
         >
           {item.label}
-          {item.id === "code" && errorCount > 0 ? <Badge tone="bad">{errorCount === 1 ? "1 error" : `${errorCount} errors`}</Badge> : null}
+          {item.id === "code" && errorCount > 0 ? <span className="text-destructive">{errorCount === 1 ? "1 error" : `${errorCount} errors`}</span> : null}
         </button>
       ))}
     </div>
@@ -818,6 +930,7 @@ function EndedBanner({ connected, onStart }: { connected: boolean; onStart: () =
   return (
     <Banner
       tone="info"
+      className="border-b border-border bg-background text-muted-foreground"
       actions={
         waitedLong ? (
           <Button size="sm" variant="default" onClick={onStart} disabled={!connected}>

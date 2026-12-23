@@ -42,8 +42,9 @@ export function EndInterviewButton({ onConfirm, onHoldEnd, disabled }: { onConfi
       </span>
       <Tooltip content={HINT}>
         <Button
-          variant="ghost"
-          className={cn("end-hold relative touch-none overflow-hidden text-destructive hover:bg-destructive-soft hover:text-destructive")}
+          variant="outline"
+          size="sm"
+          className={cn("end-hold relative touch-none overflow-hidden text-destructive hover:bg-destructive-soft max-md:h-10 max-md:px-2")}
           data-holding={holding || undefined}
           disabled={disabled}
           aria-describedby={hintId}

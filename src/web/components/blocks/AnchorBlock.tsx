@@ -45,7 +45,7 @@ export function AnchorBlock({ block, onAnchor }: AnchorBlockProps) {
 
   if (!onAnchor) {
     return (
-      <div className="flex w-full items-start gap-2.5 rounded-md border border-border bg-raised/60 px-3 py-2 text-left">
+      <div className="flex w-full items-start gap-2.5 rounded-md border border-border px-3 py-2 text-left">
         {badge}
         {body}
       </div>
@@ -56,7 +56,7 @@ export function AnchorBlock({ block, onAnchor }: AnchorBlockProps) {
     <button
       type="button"
       onClick={() => onAnchor(block.target)}
-      className="group flex w-full items-start justify-between gap-2.5 rounded-md border border-border bg-raised/60 px-3 py-2 text-left transition-colors hover:border-primary/40 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex w-full items-start justify-between gap-2.5 rounded-md border border-border px-3 py-2 text-left transition-colors hover:border-border-strong hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <span className="flex min-w-0 flex-1 items-start gap-2.5">
         {badge}

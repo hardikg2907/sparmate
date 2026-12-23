@@ -44,6 +44,17 @@ export function runSummary(run: NonNullable<RunResult["run"]>): RunSummary {
   return { text: `Exit code ${run.exitCode}`, tone: run.exitCode === 0 ? "ok" : "fail" };
 }
 
+/** The status line in two parts: the verdict, set strong, and the facts behind it. */
+export function statusParts(lastRun: RunResult | null, running: boolean): { head: string; detail: string } {
+  if (running || !lastRun) return { head: statusLine(lastRun, running), detail: "" };
+  if (!lastRun.compile.ok) {
+    const counts = compileSummary(lastRun.compile).replace(/^Compile failed:? ?/, "");
+    return { head: "Did not compile.", detail: [counts, formatDuration(lastRun.compile.durationMs)].filter(Boolean).join(", ") };
+  }
+  if (!lastRun.run) return { head: compileSummary(lastRun.compile), detail: formatDuration(lastRun.compile.durationMs) };
+  return { head: runSummary(lastRun.run).text, detail: `in ${formatDuration(lastRun.run.durationMs)}` };
+}
+
 /** One line for the status area, which screen readers announce when a run ends. */
 export function statusLine(lastRun: RunResult | null, running: boolean): string {
   if (running) return "Running…";

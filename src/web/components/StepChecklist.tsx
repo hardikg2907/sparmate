@@ -35,16 +35,16 @@ function ItemList({ items }: { items: readonly PublicStepItem[] }) {
 export function StepChecklist({ step }: { step: PublicStepCheck | undefined }) {
   if (!step || step.total === 0) return null;
   return (
-    <Collapsible className="step-checklist group/checklist shrink-0 max-md:hidden border-b border-border px-3 py-2">
-      <CollapsibleTrigger className="step-checklist__row flex h-8 w-full items-center justify-between rounded-md px-3 text-ui font-semibold">
+    <Collapsible className="group/checklist shrink-0 max-md:hidden border-b border-border px-5 pb-2">
+      <CollapsibleTrigger className="flex h-8 w-full items-center justify-between rounded-md text-ui font-medium text-muted-foreground hover:text-foreground">
         <span>Checklist</span>
-        <span className="flex items-center gap-1.5 font-mono text-meta tabular-nums text-muted-foreground">
+        <span className="flex items-center gap-1.5 text-meta tabular-nums text-muted-foreground">
           {step.covered} of {step.total}
           <ChevronDownIcon size={14} className="-rotate-90 transition-transform duration-200 group-data-[state=open]/checklist:rotate-0" />
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="px-3 pb-1 pt-2.5">
+        <div className="pb-1 pt-2">
           {step.items.length > 0 ? (
             <ItemList items={step.items} />
           ) : (
@@ -60,7 +60,7 @@ export function StepChecklist({ step }: { step: PublicStepCheck | undefined }) {
 export function StepNeeds({ label, goal, step }: { label: string; goal: string; step: PublicStepCheck | undefined }) {
   const items = step?.items ?? [];
   return (
-    <section aria-label={`What ${label} needs`} className="step-needs rounded-lg px-3.5 py-3 text-ui">
+    <section aria-label={`What ${label} needs`} className="border-t border-border pt-3 text-ui">
       <h3 className="font-bold text-foreground">What this step needs</h3>
       <p className="mt-1 text-muted-foreground">{goal}.</p>
       {items.length > 0 ? (

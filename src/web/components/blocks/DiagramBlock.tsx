@@ -69,7 +69,7 @@ export function DiagramBlock({ block }: DiagramBlockProps) {
   }, [width, height]);
 
   return (
-    <figure className="m-0 rounded-lg border border-border bg-raised/60 p-3">
+    <figure className="m-0 rounded-lg border border-border p-3">
       {block.title ? <figcaption className="mb-2 text-meta font-semibold text-muted-foreground">{block.title}</figcaption> : null}
       {/* `hidden` omits the summary from linear page reading while still supplying `aria-describedby` per WAI-ARIA. */}
       <div id={descId} hidden>

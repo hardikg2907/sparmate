@@ -5,7 +5,7 @@ export interface Rect {
   h: number;
 }
 
-/** Excalidraw's own controls over the canvas: the top toolbar, the menu button, the shape properties panel, zoom, undo and redo, and help. */
+/** The component dock and Excalidraw's own controls over the canvas: the top toolbar, the menu button, the shape properties panel, zoom, undo and redo, and help. */
 export const BOARD_CONTROLS = [
   ".App-toolbar",
   ".main-menu-trigger",
@@ -14,6 +14,7 @@ export const BOARD_CONTROLS = [
   ".undo-redo-buttons",
   ".help-icon",
   ".layer-ui__wrapper__top-right > *",
+  ".ir-palette",
 ].join(", ");
 
 /**

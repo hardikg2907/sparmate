@@ -10,7 +10,7 @@ afterEach(() => {
 function render(): string {
   return renderToStaticMarkup(
     <TooltipProvider>
-      <BoardPalette track="hld" theme="light" disabled={false} onInsertShape={() => {}} onInsertArrow={() => {}} />
+      <BoardPalette track="hld" disabled={false} onInsertShape={() => {}} onInsertArrow={() => {}} />
     </TooltipProvider>,
   );
 }
@@ -26,10 +26,11 @@ describe("BoardPalette collapse", () => {
     expect(html).toContain('data-kind="client"');
     expect(html).toContain('aria-label="Hide the palette"');
     expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain("Client</span>");
     expect(html).not.toContain("inert");
   });
 
-  it("opens as a slim rail with its shapes out of reach when the browser saved it collapsed", () => {
+  it("opens folded with its shapes out of reach when the browser saved it collapsed", () => {
     stubStorage("1");
     const html = render();
     expect(html).toContain("ir-palette--collapsed");
