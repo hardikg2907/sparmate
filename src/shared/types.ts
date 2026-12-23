@@ -337,6 +337,8 @@ export interface SessionHistoryItem {
   clock?: { startedAt: string; pausedMs: number; pauseStartedAt: string | null; durationMs: number };
   /** A short round practising one gap. It is not an attempt at the problem, so no clock or score counts it. */
   focus?: boolean;
+  /** Open rounds only: the step the round is on, and every step it has been on. */
+  at?: { step: string; visited: string[] };
   /** Scored rounds only. */
   progress?: ProblemProgress;
   /** Scored rounds only. */

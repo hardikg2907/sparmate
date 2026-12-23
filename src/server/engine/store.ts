@@ -2,11 +2,12 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, realpath, rm, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { levelConfig } from "../../shared/levels";
-import { withCurrentPlan } from "../../shared/phases";
+import { phasesFor, withCurrentPlan } from "../../shared/phases";
 import { currentModelId, type Session, type SessionHistoryItem } from "../../shared/types";
 import { resolveInside } from "../study/files";
 import { writeFileAtomic } from "./fsutil";
 import type { Logger } from "./log";
+import { computeReadiness } from "./readiness";
 
 export const SESSION_ID = /^\d{8}-\d{4}-[a-z0-9][a-z0-9-]{1,80}-[a-z0-9]{4}$/;
 
@@ -77,6 +78,7 @@ export function summarize(s: Session): SessionSummary {
     readiness: s.scorecard?.readiness?.call ?? null,
     pause: pauseSummary(s),
     focus: s.focus !== null && s.focus !== undefined,
+    ...(s.status === "live" || s.status === "paused" ? { at: { step: s.phase, visited: [...new Set(s.phaseHistory.map((p) => p.phase))] } } : {}),
     clock: { startedAt: s.startedAt, pausedMs: s.pausedMs, pauseStartedAt: s.pauseStartedAt, durationMs: s.durationMs },
     ...scoredParts(s),
   };
@@ -105,6 +107,8 @@ function withDefaults(s: Session): Session {
   const cfg = levelConfig(s.level);
   s.level = cfg.id;
   if (s.scorecard && !s.scorecard.steps) s.scorecard.steps = [];
+  // A gap round was once held to every step of the round, so its saved call can say "not yet" for steps it never had.
+  if (s.scorecard?.readiness && s.focus?.source?.step) s.scorecard.readiness = computeReadiness(s, phasesFor(s.track));
   // Rounds judged before the level was a setting were judged at the default bar.
   if (s.scorecard) {
     if (!s.scorecard.verdict.targetLevel?.trim()) s.scorecard.verdict.targetLevel = cfg.targetLabel;

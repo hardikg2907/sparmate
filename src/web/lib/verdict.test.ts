@@ -22,6 +22,8 @@ describe("attemptBadge", () => {
   it("shows a guided round's readiness instead of its hire verdict", () => {
     expect(attemptBadge({ mode: "guided", verdict: "no_hire", readiness: "not_yet" })).toEqual({ label: "Not yet", tone: "warn" });
     expect(attemptBadge({ mode: "guided", verdict: "no_hire", readiness: "ready" })).toEqual({ label: "Ready", tone: "good" });
+    expect(attemptBadge({ mode: "guided", verdict: "no_hire", readiness: "ready", focus: true })).toEqual({ label: "Gap passed", tone: "good" });
+    expect(attemptBadge({ mode: "guided", verdict: "no_hire", readiness: "not_yet", focus: true })).toEqual({ label: "Not yet", tone: "warn" });
   });
 
   it("keeps the verdict for an interview round and for a guided round saved before readiness", () => {

@@ -270,6 +270,26 @@ describe("fields added later", () => {
     expect(summarize(session({ mode: "guided", status: "debriefed", scorecard: card })).readiness).toBe("not_yet");
   });
 
+  it("corrects a gap round that an older version held to every step", async () => {
+    const focus = { title: "Scale first", goodLooksLike: "x", source: { sessionId: ID, gapTitle: "Scale first", step: "requirements" } };
+    const card = { verdict: { sde2: "no_hire" }, readiness: { call: "not_yet", reasons: ["These steps did not pass: API."] } } as unknown as Session["scorecard"];
+    const old = session({ mode: "guided", status: "debriefed", scorecard: card, focus, stepVerdicts: { requirements: { verdict: "pass", at: 1 } } });
+    await mkdir(join(dir, ID), { recursive: true });
+    await writeFile(join(dir, ID, "session.json"), JSON.stringify(old));
+    expect((await store.load(ID))?.scorecard?.readiness).toEqual({ call: "ready", reasons: [] });
+  });
+
+  it("says which step an open round is on, and nothing once it is over", () => {
+    const history = [
+      { phase: "requirements", at: 0, by: "candidate" as const },
+      { phase: "api", at: 1, by: "candidate" as const },
+      { phase: "requirements", at: 2, by: "candidate" as const },
+    ];
+    const open = session({ status: "paused", phase: "requirements", phaseHistory: history });
+    expect(summarize(open).at).toEqual({ step: "requirements", visited: ["requirements", "api"] });
+    expect(summarize({ ...open, status: "debriefed" }).at).toBeUndefined();
+  });
+
   it("leaves the scores out of an unscored round and carries its clock", () => {
     const item = summarize(session());
     expect(item.scores).toBeUndefined();

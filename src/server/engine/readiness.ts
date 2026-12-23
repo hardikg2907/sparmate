@@ -1,5 +1,6 @@
 import type { Readiness, Session } from "../../shared/types";
 import { roundTimeMs } from "./clock";
+import { practisesGap } from "./gap-practice";
 
 /** A guided round may run this much longer than its plan before the time itself counts against readiness. */
 export const READY_TIME_FACTOR = 1.5;
@@ -12,13 +13,21 @@ function list(names: readonly string[]): string {
 /**
  * The readiness call for a guided round: ready only when every step passed on his own, he took no hint that offered two options,
  * and the round stayed near its plan. It is a fixed rule so the same round always gets the same call.
+ * A gap round works on one step, so it is held to that step alone, by the rule that marks its gap practised.
  */
 export function computeReadiness(
-  session: Pick<Session, "stepVerdicts" | "assists" | "hints" | "startedAt" | "pausedMs" | "pauseStartedAt" | "endedAt" | "durationMs">,
+  session: Pick<Session, "focus" | "stepVerdicts" | "assists" | "hints" | "startedAt" | "pausedMs" | "pauseStartedAt" | "endedAt" | "durationMs">,
   plan: readonly { id: string; label: string }[],
   nowMs: number = Date.now(),
 ): Readiness {
   const reasons: string[] = [];
+
+  const step = plan.find((p) => p.id === session.focus?.source?.step);
+  if (step) {
+    if (practisesGap(session)) return { call: "ready", reasons };
+    const passed = session.stepVerdicts?.[step.id]?.verdict === "pass";
+    return { call: "not_yet", reasons: [passed ? `${step.label} was assisted.` : `This step did not pass: ${step.label}.`] };
+  }
 
   const open = plan.filter((p) => session.stepVerdicts?.[p.id]?.verdict !== "pass").map((p) => p.label);
   if (open.length > 0) reasons.push(`${open.length === 1 ? "This step" : "These steps"} did not pass: ${list(open)}.`);

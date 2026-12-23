@@ -41,6 +41,8 @@ describe("resultHeadline", () => {
   it("answers readiness for a guided round that has the call", () => {
     expect(resultHeadline({ verdict: verdict(), readiness: { call: "ready", reasons: [] } })).toBe("Ready for interview mode");
     expect(resultHeadline({ verdict: verdict(), readiness: { call: "not_yet", reasons: ["x"] } })).toBe("Not ready for interview mode yet");
+    expect(resultHeadline({ verdict: verdict(), readiness: { call: "ready", reasons: [] } }, undefined, true)).toBe("You passed this gap");
+    expect(resultHeadline({ verdict: verdict(), readiness: { call: "not_yet", reasons: ["x"] } }, undefined, true)).toBe("This gap is not passed yet");
   });
 });
 

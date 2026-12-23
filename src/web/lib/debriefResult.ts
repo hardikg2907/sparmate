@@ -41,9 +41,13 @@ export function highestLevelLine(verdict: CardVerdict, level?: LevelId): string 
   return `You do not pass at ${levelWord(below)} or above.`;
 }
 
-/** The result as one phrase: readiness for a guided round that has the call, else the verdict at the target level. */
-export function resultHeadline(scorecard: Pick<Scorecard, "verdict" | "readiness">, level?: LevelId): string {
+/**
+ * The result as one phrase: readiness for a guided round that has the call, else the verdict at the target level. A
+ * gap round is held to one step, so it names the gap and not the whole interview.
+ */
+export function resultHeadline(scorecard: Pick<Scorecard, "verdict" | "readiness">, level?: LevelId, gapRound = false): string {
   const { readiness, verdict } = scorecard;
+  if (readiness && gapRound) return readiness.call === "ready" ? "You passed this gap" : "This gap is not passed yet";
   if (readiness) return readiness.call === "ready" ? "Ready for interview mode" : "Not ready for interview mode yet";
   return `${VERDICT_LABEL[verdict.sde2]} at ${levelWord(levelNames(verdict, level).target)}`;
 }

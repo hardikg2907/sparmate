@@ -267,7 +267,7 @@ export function DebriefView({ ctl, session, theme, boardImageUrl }: DebriefViewP
               {session.status === "failed" ? <DebriefFailed onRetry={actions.retryDebrief} connected={connected} /> : null}
               {scorecard ? (
                 <>
-                  <Result scorecard={scorecard} level={session.level} />
+                  <Result scorecard={scorecard} level={session.level} gapRound={session.focus !== null} />
                   <div>
                     <FixFirst
                       key={current?.title}

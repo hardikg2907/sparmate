@@ -9,7 +9,7 @@ import { cn } from "../ui";
 import { QUIET } from "./shared";
 
 /** The result in a few words, then as much of the summary as is asked for. */
-export function Result({ scorecard, level }: { scorecard: Scorecard; level?: LevelId }) {
+export function Result({ scorecard, level, gapRound }: { scorecard: Scorecard; level?: LevelId; gapRound: boolean }) {
   const { verdict, readiness, strengths, practiceTask } = scorecard;
   const [open, setOpen] = useState(false);
   const { head, rest } = splitAfterSentences(verdict.summary, 2);
@@ -18,7 +18,7 @@ export function Result({ scorecard, level }: { scorecard: Scorecard; level?: Lev
   return (
     <section id="verdict" aria-labelledby="verdict-heading">
       <h2 id="verdict-heading" className="text-display font-semibold tracking-[-0.045em] @[30rem]:text-[44px] @[30rem]:leading-[1.05]">
-        {resultHeadline(scorecard, level)}
+        {resultHeadline(scorecard, level, gapRound)}
       </h2>
       {readiness && readiness.reasons.length > 0 ? <p className="mt-2 text-ui text-muted-foreground">{readiness.reasons.join(" · ")}</p> : null}
       {highest ? <p className="mt-2 text-ui text-muted-foreground">{highest}</p> : null}
