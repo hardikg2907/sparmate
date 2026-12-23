@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { afterEach, beforeEach, vi } from "vitest";
-import { drillDetailPath, drillPath, guardNavigation, hashSnapshot, legacyTarget, navigate, parseRoute, subscribeToRoute } from "./router";
+import { ROUND_TYPE_IDS } from "../shared/roundTypes";
+import { drillDetailPath, drillPath, guardNavigation, hashSnapshot, legacyTarget, navigate, parseRoute, practicePath, subscribeToRoute } from "./router";
 
 describe("parseRoute", () => {
   it.each([
@@ -8,6 +9,7 @@ describe("parseRoute", () => {
     ["", "home"],
     ["/practice", "practice"],
     ["/practice/", "practice"],
+    ["/practice/dsa", "practice-dsa"],
     ["/practice/drills", "practice-drills"],
     ["/practice/new", "practice-new"],
     ["/progress", "progress"],
@@ -18,12 +20,22 @@ describe("parseRoute", () => {
     expect(parseRoute(path)).toEqual({ name });
   });
 
+  it.each(ROUND_TYPE_IDS.map((id) => [id]))("gives the round type %s its own Practice address", (type) => {
+    expect(parseRoute(practicePath(type))).toEqual({ name: "practice", type });
+    expect(parseRoute(`${practicePath(type)}/`)).toEqual({ name: "practice", type });
+  });
+
+  it("sends the old DSA section of Progress to the DSA page", () => {
+    expect(legacyTarget("/progress", "#dsa")).toBe("/practice/dsa");
+    expect(legacyTarget("/progress", "#history")).toBeNull();
+  });
+
   it.each([
     ["/library", "/practice", "practice"],
     ["/library/", "/practice", "practice"],
     ["/library/new", "/practice/new", "practice-new"],
     ["/gym", "/practice/drills", "practice-drills"],
-    ["/dsa", "/progress#dsa", "progress"],
+    ["/dsa", "/practice/dsa", "practice-dsa"],
     ["/history/", "/progress#history", "progress"],
   ])("sends the old address %s to %s", (path, target, name) => {
     expect(legacyTarget(path)).toBe(target);

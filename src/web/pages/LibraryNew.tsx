@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { Mode, Track } from "../../shared/phases";
+import type { Mode } from "../../shared/phases";
+import { ROUND_TYPE_IDS, type Track } from "../../shared/roundTypes";
 import type { CustomProblemJobStatus } from "../../shared/protocol";
 import { ApiError, api } from "../backend";
-import { ArrowLeftIcon, CheckIcon, WarnIcon } from "../components/icons";
-import { PageHeader, PageShell } from "../components/PageShell";
-import { GUIDED_HINT } from "../components/study";
+import { CheckIcon, WarnIcon } from "../components/icons";
+import { GUIDED_HINT, TRACK_TITLE_SHORT } from "../components/study";
 import { Alert, Badge, Button, Card, Segmented, Spinner, Textarea, Tooltip, cn } from "../components/ui";
 import { isFactualCorrection, lookupNote, preparedSummary, prepProgress } from "../lib/customPrep";
 import { TRACK_LABEL, TRACK_TITLE } from "../lib/format";
+import { useGym, type GymData } from "../lib/useGym";
+import { useNow } from "../lib/useNow";
 import { useStudyData, type StudyData } from "../lib/useStudyData";
-import { Link } from "../router";
 import type { PageContext } from "./context";
+import { PaneHeading } from "./Library";
+import { PracticeFrame } from "./Practice";
 
 const CUSTOM_MIN = 10;
 const CUSTOM_MAX = 4000;
@@ -37,7 +40,7 @@ function CustomPrompt({
   onReloadProblems?: () => void;
 }) {
   const [prompt, setPrompt] = useState("");
-  const [track, setTrack] = useState<Track>("hld");
+  const [track, setTrack] = useState<Track>(ROUND_TYPE_IDS[0]);
   const [job, setJob] = useState<CustomProblemJobStatus | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -148,7 +151,7 @@ function CustomPrompt({
   }, [jobId, jobStage, preparing]);
 
   return (
-    <section aria-label="Prepare a question" className="max-w-3xl">
+    <section aria-label="Prepare a question">
       <div>
         {jobError ? (
           <div className="mb-4">
@@ -157,7 +160,7 @@ function CustomPrompt({
         ) : null}
 
         {job?.stage === "ready" ? (
-          <Card className="flex flex-col gap-4 p-5">
+          <Card variant="wash" className="flex flex-col gap-4 px-[22px] py-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
@@ -224,7 +227,7 @@ function CustomPrompt({
             </div>
           </Card>
         ) : job?.stage === "cancelled" ? (
-          <Card className="flex flex-col gap-4 p-5">
+          <div className="flex flex-col gap-4">
             <h3 className="text-ui font-semibold text-foreground">Preparation cancelled</h3>
             <p className="text-ui text-muted-foreground">You cancelled the preparation of this question.</p>
             <div className="pt-2">
@@ -239,9 +242,9 @@ function CustomPrompt({
                 Try again
               </Button>
             </div>
-          </Card>
+          </div>
         ) : preparing || (job && (job.stage === "researching" || job.stage === "writing" || job.stage === "checking")) ? (
-          <Card className="flex flex-col gap-4 p-5">
+          <div className="flex flex-col gap-4">
             <h3 className="text-ui font-semibold text-foreground">Preparing the interviewer brief</h3>
             <ol className="space-y-2.5 text-ui">
               {progress.steps.map((step, index) => {
@@ -273,72 +276,70 @@ function CustomPrompt({
                 Cancel
               </Button>
             </div>
-          </Card>
+          </div>
         ) : (
-          <Card className="p-5">
-            <form onSubmit={startPreparation}>
-              <label htmlFor="custom-prompt" className="mb-1.5 block text-ui font-semibold">
-                Paste an interview question
-              </label>
-              <Textarea
-                id="custom-prompt"
-                rows={4}
-                value={prompt}
-                maxLength={CUSTOM_MAX}
+          <form onSubmit={startPreparation}>
+            <label htmlFor="custom-prompt" className="mb-1.5 block text-ui font-semibold">
+              Paste an interview question
+            </label>
+            <Textarea
+              id="custom-prompt"
+              rows={4}
+              value={prompt}
+              maxLength={CUSTOM_MAX}
+              disabled={busy || preparing}
+              onChange={(event) => setPrompt(event.target.value)}
+              placeholder="For example: Design a rate limiter that protects a public API."
+              className="resize-y"
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-3">
+              <Segmented
+                label="Question type"
+                value={track}
                 disabled={busy || preparing}
-                onChange={(event) => setPrompt(event.target.value)}
-                placeholder="For example: Design a rate limiter that protects a public API."
-                className="resize-y"
+                className="max-sm:[&>button]:h-10"
+                options={ROUND_TYPE_IDS.map((id) => ({ value: id, label: TRACK_TITLE_SHORT[id], title: TRACK_TITLE[id] }))}
+                onChange={setTrack}
               />
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-3">
-                <Segmented
-                  label="Question type"
-                  value={track}
-                  disabled={busy || preparing}
-                  options={[
-                    { value: "hld", label: "HLD", title: TRACK_TITLE.hld },
-                    { value: "lld", label: "LLD", title: TRACK_TITLE.lld },
-                  ]}
-                  onChange={setTrack}
-                />
-                <Button type="submit" variant="default" disabled={!valid || busy || preparing} busy={preparing}>
-                  Prepare question
-                </Button>
-                <span className={cn("ml-auto font-mono text-meta tabular-nums", prompt.length > CUSTOM_MAX * 0.9 ? "text-warning" : "text-faint")}>
-                  {prompt.length} / {CUSTOM_MAX}
-                </span>
-              </div>
-            </form>
-          </Card>
+              <Button type="submit" variant="default" disabled={!valid || busy || preparing} busy={preparing}>
+                Prepare question
+              </Button>
+              <span className={cn("ml-auto font-mono text-meta tabular-nums", prompt.length > CUSTOM_MAX * 0.9 ? "text-warning" : "text-faint")}>
+                {prompt.length} / {CUSTOM_MAX}
+              </span>
+            </div>
+          </form>
         )}
       </div>
     </section>
   );
 }
 
-export function LibraryNewView({ data, ctx }: { data: StudyData; ctx: PageContext }) {
+export function LibraryNewView({ data, gym, ctx, now: fixedNow }: { data: StudyData; gym: GymData; ctx: PageContext; now?: Date }) {
+  const liveNow = useNow();
   return (
-    <PageShell testMode={ctx.testMode}>
-      <div className="reveal-children space-y-6">
-        <Link href="/practice" className="inline-flex items-center gap-1.5 text-ui text-muted-foreground hover:text-foreground">
-          <ArrowLeftIcon size={14} />
-          Practice
-        </Link>
-        <PageHeader title="Practise any question" />
-        <p className="-mt-2 max-w-[60ch] text-body text-muted-foreground">
+    <PracticeFrame ctx={ctx} active="new" study={data} gym={gym} now={fixedNow ?? liveNow}>
+      <div className="reveal max-w-[620px]">
+        <PaneHeading title="Practise any question" />
+        <p className="mb-6 mt-2 max-w-[60ch] text-ui text-muted-foreground">
           Paste a question from a list or a past interview. The app can look up real systems, writes a private brief, and checks its facts before you start.
         </p>
-        {data.startError ? <ErrorLine text={data.startError} /> : null}
+        {data.startError ? (
+          <div className="mb-4">
+            <ErrorLine text={data.startError} />
+          </div>
+        ) : null}
         <CustomPrompt starting={data.starting} busy={data.starting !== null} onStart={(id, mode) => data.start(id, mode)} onReloadProblems={data.reload} />
       </div>
-    </PageShell>
+    </PracticeFrame>
   );
 }
 
 export function LibraryNewPage({ ctx }: { ctx: PageContext }) {
   const data = useStudyData();
+  const gym = useGym();
   useEffect(() => {
     document.title = "Practise any question · Sparmate";
   }, []);
-  return <LibraryNewView data={data} ctx={ctx} />;
+  return <LibraryNewView data={data} gym={gym} ctx={ctx} />;
 }

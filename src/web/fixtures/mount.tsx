@@ -33,14 +33,14 @@ import { hldDebrief, hldRoom, lldDebrief, lldRoom } from "./rooms";
 export const PAGE_FIXTURES = ["home", "library", "library-new", "progress", "history", "settings", "gym", "drill-detail", "dsa"] as const;
 const FIXTURE_PATH: Record<string, string> = {
   home: "/",
-  library: "/practice",
+  library: "/practice/hld",
   "library-new": "/practice/new",
   progress: "/progress",
   history: "/progress#history",
   settings: "/settings",
   gym: "/practice/drills",
   "drill-detail": `/practice/drills/${fixtureDetail.item.id}`,
-  dsa: "/progress#dsa",
+  dsa: "/practice/dsa",
 };
 export const FIXTURES = ["home", "room-hld", "room-lld", "debrief-hld", "debrief-lld", "usage", "drill-dialogue"] as const;
 
@@ -291,10 +291,11 @@ function FixtureBody({
   onSettings: (next: Settings) => void;
   firstRun: boolean;
 }) {
-  if (name === "library") return <PracticeView tab="rounds" study={data} gym={gym} ctx={ctx} />;
-  if (name === "library-new") return <LibraryNewView data={data} ctx={ctx} />;
-  if (name === "progress" || name === "history" || name === "dsa") return <ProgressView data={data} ctx={ctx} now={now} dsa={dsa} gym={fixtureGym} />;
-  if (name === "gym") return <PracticeView tab="drills" study={data} gym={gym} ctx={ctx} />;
+  if (name === "library") return <PracticeView section="hld" study={data} gym={gym} dsa={dsa} ctx={ctx} now={now} />;
+  if (name === "dsa") return <PracticeView section="dsa" study={data} gym={gym} dsa={dsa} ctx={ctx} now={now} />;
+  if (name === "library-new") return <LibraryNewView data={data} gym={gym} ctx={ctx} now={now} />;
+  if (name === "progress" || name === "history") return <ProgressView data={data} ctx={ctx} now={now} dsa={dsa} gym={fixtureGym} />;
+  if (name === "gym") return <PracticeView section="drills" study={data} gym={gym} dsa={dsa} ctx={ctx} now={now} />;
   if (name === "drill-detail") return <DrillDetailPage ctx={ctx} drillId={fixtureDetail.item.id} />;
   if (name === "settings") {
     return (

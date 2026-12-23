@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { topicFocus, type DsaResponse, type DsaSolve } from "../../shared/dsa";
-import { WEEKDAYS, planIndex } from "../../shared/week";
-import { ExternalIcon, TargetIcon } from "../components/icons";
+import { WEEKDAYS, planIndex, weekStart } from "../../shared/week";
+import { ExternalIcon } from "../components/icons";
 import { SidePanel } from "../components/SidePanel";
+import { StandingPill } from "../components/StandingPill";
 import { InfoTip } from "../components/study";
 import { Button, Card, SectionTitle, Skeleton, cn } from "../components/ui";
-import { dayMonth, shortDay } from "../lib/dates";
+import { dayMonth, shortDay, weekday } from "../lib/dates";
 import { failureText, waitText } from "../lib/dsaText";
 import { useNow } from "../lib/useNow";
 import type { DsaData } from "../lib/useDsa";
 import { Link } from "../router";
 import type { PageContext } from "./context";
+import { PaneHeading } from "./Library";
 
 const LEETCODE_URL = "https://leetcode.com/problemset/";
-/** The most topic chips the side card shows before it says how many more there are. */
+/** The most untouched topics named before the line says how many more there are. */
 const SHOWN_UNTOUCHED = 8;
 const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -46,10 +48,10 @@ function ReadAgain({
   const seconds = useSecondsUntil(res?.nextReadAt ?? null, now);
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-      <Button variant={variant} size={size} busy={data.refreshing} disabled={seconds > 0} onClick={data.refresh}>
+      <Button variant={variant} size={size} className={size === "sm" ? "max-sm:h-10" : undefined} busy={data.refreshing} disabled={seconds > 0} onClick={data.refresh}>
         Read again
       </Button>
-      {seconds > 0 ? <span className="text-ui text-faint">Try again in {waitText(seconds)}</span> : null}
+      {seconds > 0 ? <span className="text-ui text-muted-foreground">Try again in {waitText(seconds)}</span> : null}
     </span>
   );
 }
@@ -79,13 +81,16 @@ function OpenLeetcode({ variant = "default", size = "lg" }: { variant?: "default
   );
 }
 
-/** One calm card for a state with no numbers to show. */
-function Notice({ title, children, actions }: { title: string; children: ReactNode; actions: ReactNode }) {
+/** The one tinted panel of the page: the week's goal, or what stands in the way of the numbers. */
+function Panel({ kicker, title, children, actions }: { kicker?: string; title: string; children: ReactNode; actions: ReactNode }) {
   return (
-    <Card className="max-w-3xl p-8 sm:p-10">
-      <h2 className="text-title font-bold">{title}</h2>
-      <p className="mt-2 max-w-[52ch] text-body text-muted-foreground">{children}</p>
-      <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div>
+    <Card variant="wash" className="flex flex-wrap items-center justify-between gap-4 px-[22px] py-5">
+      <div className="min-w-[15rem] flex-1">
+        {kicker ? <p className="text-meta text-muted-foreground">{kicker}</p> : null}
+        <h3 className="text-[22px] font-semibold leading-7 tracking-[-0.03em]">{title}</h3>
+        <p className="max-w-[56ch] text-ui text-muted-foreground">{children}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">{actions}</div>
     </Card>
   );
 }
@@ -96,89 +101,137 @@ const SETTINGS_BUTTON = (
   </Button>
 );
 
-/** The DSA section of the Progress page: the weekly goal, this pass, and a notice when LeetCode cannot be read. */
-export function DsaSection({ ctx, data, now: fixedNow }: { ctx: PageContext; data: DsaData; now?: Date }) {
+const SCOPE_TIP = "These numbers count the practice you do on LeetCode. They do not say whether you are ready.";
+
+/** The LeetCode numbers of the response when it has any to show. */
+function numbersOf(res: DsaResponse | null): DsaResponse | null {
+  return res !== null && (res.status === "ok" || res.status === "stale") ? res : null;
+}
+
+/** DSA as a part of Practice: a log of what was solved on LeetCode, with no scored round. */
+export function DsaPane({ ctx, data, now }: { ctx: PageContext; data: DsaData; now?: Date }) {
+  const shown = ctx.settings.leetcodeUsername === undefined ? null : numbersOf(data.response);
+  return (
+    <div>
+      <PaneHeading
+        title={
+          <span className="flex items-center gap-2">
+            DSA
+            <InfoTip label="About these numbers">{SCOPE_TIP}</InfoTip>
+          </span>
+        }
+        aside={shown ? `${shown.week.mediums} of ${shown.weeklyGoal} this week` : null}
+      />
+      <div className="mt-4">
+        <DsaBody ctx={ctx} data={data} now={now} />
+      </div>
+    </div>
+  );
+}
+
+/** The same content as a section of another page. */
+export function DsaSection({ ctx, data, now }: { ctx: PageContext; data: DsaData; now?: Date }) {
+  return (
+    <section id="dsa" aria-labelledby="dsa-title" className="scroll-mt-[calc(var(--header-h)+4rem)]">
+      <SectionTitle id="dsa-title">
+        <span className="flex items-center gap-2">
+          DSA
+          <InfoTip label="About these numbers">{SCOPE_TIP}</InfoTip>
+        </span>
+      </SectionTitle>
+      <DsaBody ctx={ctx} data={data} now={now} />
+    </section>
+  );
+}
+
+function DsaBody({ ctx, data, now: fixedNow }: { ctx: PageContext; data: DsaData; now?: Date }) {
   const liveNow = useNow();
   const now = fixedNow ?? liveNow;
   const [panelOpen, setPanelOpen] = useState(false);
   const named = ctx.settings.leetcodeUsername !== undefined;
   const res = data.response;
   const status = !named ? "no_username" : (res?.status ?? null);
-  const shown = res !== null && (res.status === "ok" || res.status === "stale") ? res : null;
+  const shown = named ? numbersOf(res) : null;
 
-  const aside =
-    shown?.fetchedAt != null ? (
-      <span className="flex items-center gap-1.5 text-ui text-faint">
-        From LeetCode, read {readLabel(shown.fetchedAt, now)}
-        <InfoTip label="About this read">
-          Read from your public profile. If a read fails, this page keeps the last numbers and shows their date. Sparmate never asks for your LeetCode login.
-        </InfoTip>
-      </span>
-    ) : null;
-
-  return (
-    <section id="dsa" aria-labelledby="dsa-title" className="scroll-mt-[calc(var(--header-h)+4rem)]">
-      <SectionTitle id="dsa-title" aside={aside}>
-        <span className="flex items-center gap-2">
-          DSA
-          <InfoTip label="About these numbers">These numbers count the practice you do on LeetCode. They do not say whether you are ready.</InfoTip>
-        </span>
-      </SectionTitle>
-      <div className="space-y-6">
-        {shown && shown.status === "stale" ? <StaleNote res={shown} data={data} now={fixedNow} /> : null}
-        {data.loading && named ? (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]" role="status">
-            <span className="sr-only">Reading your LeetCode progress…</span>
-            <Skeleton className="h-80 rounded-xl" />
-            <Skeleton className="h-64 rounded-xl" />
-          </div>
-        ) : shown ? (
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-            <Hero res={shown} ctx={ctx} now={now} />
-            <PassCard res={shown} onOpen={() => setPanelOpen(true)} />
-          </div>
-        ) : status === "no_username" ? (
-          <Notice
-            title="Add your LeetCode username in Settings"
-            actions={
-              <>
-                {SETTINGS_BUTTON}
-                <OpenLeetcode variant="ghost" />
-              </>
-            }
-          >
-            Your weekly goal and the topics you have not touched yet will show here once the page can read your public profile.
-          </Notice>
-        ) : status === "not_found" ? (
-          <Notice
-            title={`No public LeetCode profile named ${res?.username ?? ctx.settings.leetcodeUsername ?? ""}`}
-            actions={
-              <>
-                {SETTINGS_BUTTON}
-                <OpenLeetcode variant="ghost" />
-              </>
-            }
-          >
-            Check the name in Settings. The profile must be public for Sparmate to read it.
-          </Notice>
-        ) : (
-          <Notice
-            title="LeetCode could not be read"
-            actions={
-              <>
-                <ReadAgain res={res} data={data} now={fixedNow} size="lg" variant="secondary" />
-                <OpenLeetcode variant="ghost" />
-              </>
-            }
-          >
-            {data.unreachable
-              ? "Sparmate could not load these numbers. Reload the page in a moment."
-              : "LeetCode did not answer, so there are no numbers yet. Nothing is lost. Try again in a few minutes."}
-          </Notice>
-        )}
+  if (data.loading && named) {
+    return (
+      <div className="space-y-8" role="status">
+        <span className="sr-only">Reading your LeetCode progress…</span>
+        <Skeleton className="h-28 rounded-xl" />
+        <Skeleton className="h-64 rounded-xl" />
       </div>
-      {panelOpen && shown ? <PassPanel res={shown} onClose={() => setPanelOpen(false)} /> : null}
-    </section>
+    );
+  }
+  if (status === "no_username") {
+    return (
+      <Panel
+        title="Add your LeetCode username in Settings"
+        actions={
+          <>
+            {SETTINGS_BUTTON}
+            <OpenLeetcode variant="ghost" />
+          </>
+        }
+      >
+        Your weekly goal and the topics you have not touched yet will show here once the page can read your public profile.
+      </Panel>
+    );
+  }
+  if (status === "not_found") {
+    return (
+      <Panel
+        title={`No public LeetCode profile named ${res?.username ?? ctx.settings.leetcodeUsername ?? ""}`}
+        actions={
+          <>
+            {SETTINGS_BUTTON}
+            <OpenLeetcode variant="ghost" />
+          </>
+        }
+      >
+        Check the name in Settings. The profile must be public for Sparmate to read it.
+      </Panel>
+    );
+  }
+  if (!shown) {
+    return (
+      <Panel
+        title="LeetCode could not be read"
+        actions={
+          <>
+            <ReadAgain res={res} data={data} now={fixedNow} size="lg" variant="secondary" />
+            <OpenLeetcode variant="ghost" />
+          </>
+        }
+      >
+        {data.unreachable
+          ? "Sparmate could not load these numbers. Reload the page in a moment."
+          : "LeetCode did not answer, so there are no numbers yet. Nothing is lost. Try again in a few minutes."}
+      </Panel>
+    );
+  }
+
+  const left = Math.max(0, shown.weeklyGoal - shown.week.mediums);
+  return (
+    <div className="space-y-8">
+      {shown.status === "stale" ? <StaleNote res={shown} data={data} now={fixedNow} /> : null}
+      <Panel kicker="This week" title={left === 0 ? "Goal met for this week" : `${left} more ${left === 1 ? "medium" : "mediums"} by Sunday`} actions={<OpenLeetcode />}>
+        Solve it on LeetCode. Sparmate reads it from your public profile.
+      </Panel>
+      <Logged res={shown} now={now} />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-11 gap-y-8 md:grid-cols-[minmax(0,1fr)_272px]">
+        <Topics res={shown} onOpen={() => setPanelOpen(true)} />
+        <Days res={shown} ctx={ctx} now={now} />
+      </div>
+      {shown.fetchedAt ? (
+        <p className="flex items-center gap-1.5 text-meta text-muted-foreground">
+          From LeetCode, read {readLabel(shown.fetchedAt, now)}
+          <InfoTip label="About this read">
+            Read from your public profile. If a read fails, this page keeps the last numbers and shows their date. Sparmate never asks for your LeetCode login.
+          </InfoTip>
+        </p>
+      ) : null}
+      {panelOpen ? <PassPanel res={shown} onClose={() => setPanelOpen(false)} /> : null}
+    </div>
   );
 }
 
@@ -193,62 +246,77 @@ function StaleNote({ res, data, now }: { res: DsaResponse; data: DsaData; now?: 
   );
 }
 
-function Hero({ res, ctx, now }: { res: DsaResponse; ctx: PageContext; now: Date }) {
+function Logged({ res, now }: { res: DsaResponse; now: Date }) {
+  const from = weekStart(now);
+  const solves = res.recent.filter((solve) => new Date(solve.solvedAt) >= from);
+  // The server lists only the newest solves, so a busy week can count more than it lists.
+  const more = res.week.solved - solves.length;
+  return (
+    <section aria-labelledby="logged-title">
+      <h3 id="logged-title" className="mb-1.5 text-body font-semibold">
+        Logged this week
+      </h3>
+      {solves.length === 0 ? <p className="text-ui text-muted-foreground">Nothing solved yet this week. A new solve shows up here after the next read.</p> : null}
+      <ul className="divide-y divide-border">
+        {solves.map((solve) => (
+          <li
+            key={`${solve.slug}-${solve.solvedAt}`}
+            className="grid min-h-[39px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[minmax(0,1fr)_4.5rem_7.375rem]"
+          >
+            <span className="min-w-0 text-ui">
+              <a href={`https://leetcode.com/problems/${solve.slug}/`} target="_blank" rel="noopener noreferrer" className="block truncate rounded py-2.5 hover:underline sm:py-1">
+                {solve.title}
+              </a>
+            </span>
+            <span className="text-ui text-muted-foreground max-sm:hidden">{solve.difficulty}</span>
+            <span className="justify-self-end">
+              <StandingPill standing={{ kind: "passed", label: weekday(new Date(solve.solvedAt)) }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {more > 0 ? <p className="mt-2 text-meta text-muted-foreground">And {countLabel(more)} more this week.</p> : null}
+    </section>
+  );
+}
+
+function Days({ res, ctx, now }: { res: DsaResponse; ctx: PageContext; now: Date }) {
   const today = planIndex(now);
   return (
-    <section aria-labelledby="dsa-hero" className="rounded-xl border border-border bg-background p-6 sm:p-8">
-      <div className="grid items-end gap-8 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-ui font-bold text-warning">
-            <TargetIcon size={14} />
-            Weekly goal
-          </span>
-          <h2 id="dsa-hero" className="mt-5 text-body font-medium text-muted-foreground">
-            Mediums this week
-          </h2>
-          <p className="mt-1 flex items-baseline gap-3">
-            <span className="text-mega font-bold leading-none tabular-nums">{res.week.mediums}</span>
-            <span className="text-title font-semibold text-muted-foreground">of {res.weeklyGoal}</span>
-          </p>
-          <p className="mt-2 text-ui text-muted-foreground">{countLabel(res.week.solved)} this week</p>
-          <div className="mt-8">
-            <OpenLeetcode />
-          </div>
-        </div>
-        <div className="rounded-2xl bg-sunken p-4 ring-1 ring-inset ring-border">
-          <p className="text-meta text-muted-foreground">Problems solved each day</p>
-          <ol aria-label="Problems solved each day this week" className="mt-3 grid grid-cols-7 gap-1.5 text-center">
-            {WEEKDAYS.map((name, index) => {
-              const count = res.week.perDay[index] ?? 0;
-              const planned = ctx.settings.weeklyPlan[index] === "dsa";
-              return (
-                <li key={name} aria-current={index === today ? "date" : undefined} className="w-[30px]">
-                  <span className="block text-meta text-muted-foreground" aria-hidden="true">
-                    {name.slice(0, 1)}
-                  </span>
-                  <span
-                    className={cn(
-                      "mx-auto mt-1.5 grid size-7 place-items-center rounded-lg text-meta font-bold tabular-nums",
-                      count > 0 ? "bg-gradient-to-b from-[#b3bcff] to-[#7c6cf0] text-[#0e1230]" : "bg-muted",
-                      planned && "ring-[1.5px] ring-inset ring-foreground/60",
-                      index === today && "outline outline-[1.5px] outline-offset-2 outline-foreground",
-                    )}
-                  >
-                    {count > 0 ? count : null}
-                    <span className="sr-only">
-                      {name}, {count} solved{planned ? ", a DSA day" : ""}
-                    </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="mt-3 flex items-center gap-2 text-meta text-muted-foreground">
-            <span aria-hidden="true" className="inline-block size-3 rounded-[4px] ring-[1.5px] ring-inset ring-foreground/60" />
-            DSA day in your plan
-          </p>
-        </div>
-      </div>
+    <section aria-labelledby="days-title">
+      <h3 id="days-title" className="mb-1.5 text-body font-semibold">
+        By day
+      </h3>
+      <p className="text-meta text-muted-foreground">{countLabel(res.week.solved)} this week</p>
+      <ol aria-label="Problems solved each day this week" className="mt-2 grid max-w-[272px] grid-cols-7 gap-1.5 text-center">
+        {WEEKDAYS.map((name, index) => {
+          const count = res.week.perDay[index] ?? 0;
+          const planned = ctx.settings.weeklyPlan[index] === "dsa";
+          return (
+            <li key={name} aria-current={index === today ? "date" : undefined}>
+              <span className={cn("block text-meta", index === today ? "font-semibold text-foreground" : "text-muted-foreground")} aria-hidden="true">
+                {name.slice(0, 1)}
+              </span>
+              <span
+                className={cn(
+                  "mx-auto mt-1 grid size-7 place-items-center rounded-md text-meta font-semibold tabular-nums",
+                  count > 0 ? "bg-success-soft text-success" : "bg-muted",
+                  planned && "ring-1 ring-inset ring-border-strong",
+                )}
+              >
+                {count > 0 ? count : null}
+                <span className="sr-only">
+                  {name}, {count} solved{planned ? ", a DSA day" : ""}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-2 flex items-center gap-2 text-meta text-muted-foreground">
+        <span aria-hidden="true" className="inline-block size-3 rounded-[4px] ring-1 ring-inset ring-border-strong" />
+        DSA day in your plan
+      </p>
     </section>
   );
 }
@@ -256,60 +324,54 @@ function Hero({ res, ctx, now }: { res: DsaResponse; ctx: PageContext; now: Date
 function TopicBar({ name, solved, max }: { name: string; solved: number; max: number }) {
   const width = solved === 0 ? 0 : Math.max(4, (solved / Math.max(1, max)) * 100);
   return (
-    <li className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_1.75rem] items-center gap-x-3.5 py-2.5">
-      <span className="truncate text-body font-semibold">{name}</span>
+    <li className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_1.75rem] items-center gap-x-3.5 py-2">
+      <span className="truncate text-ui">{name}</span>
       <span className="block h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-        <span className="block h-full rounded-full bg-primary/60" style={{ width: `${width}%` }} />
+        <span className="block h-full rounded-full bg-success-fill" style={{ width: `${width}%` }} />
       </span>
-      <span className="text-right text-body font-bold tabular-nums">{solved}</span>
+      <span className="text-right text-ui font-semibold tabular-nums">{solved}</span>
     </li>
   );
 }
 
-function PassCard({ res, onOpen }: { res: DsaResponse; onOpen: () => void }) {
+function Topics({ res, onOpen }: { res: DsaResponse; onOpen: () => void }) {
   const focus = useMemo(() => topicFocus(res.topics), [res.topics]);
   const since = res.countFrom ? ` since ${dayMonth(res.countFrom)}` : "";
   const max = Math.max(1, ...focus.topics.map((t) => t.solved), ...res.topics.map((t) => t.solved));
+  const rest = focus.topics.length - SHOWN_UNTOUCHED;
   return (
-    <Card className="p-5 sm:p-6">
-      <h2 className="text-lead font-semibold">This pass</h2>
-      <p className="mt-1 text-ui text-muted-foreground">
+    <section aria-labelledby="topics-title" className="min-w-0">
+      <h3 id="topics-title" className="mb-1.5 text-body font-semibold">
+        By topic
+      </h3>
+      <p className="text-meta text-muted-foreground">
         {countLabel(res.pass.solved)}
         {since}
       </p>
-      {res.pass.solved === 0 ? <p className="mt-4 text-ui text-muted-foreground">Nothing solved yet. A new solve shows up here after the next read.</p> : null}
+      {res.pass.solved === 0 ? <p className="mt-2 text-ui text-muted-foreground">Nothing solved yet. A new solve shows up here after the next read.</p> : null}
       {focus.untouched ? (
-        <section aria-labelledby="untouched-h" className="mt-5">
-          <h3 id="untouched-h" className="text-ui font-semibold text-muted-foreground">
-            Not touched yet
-          </h3>
-          <ul className="mt-2.5 flex flex-wrap gap-2">
-            {focus.topics.slice(0, SHOWN_UNTOUCHED).map((t) => (
-              <li key={t.slug} className="rounded-full bg-muted px-3 py-1 text-ui text-foreground ring-1 ring-inset ring-border-strong/50">
-                {t.name}
-              </li>
-            ))}
-            {focus.topics.length > SHOWN_UNTOUCHED ? <li className="px-1 py-1 text-ui text-muted-foreground">+{focus.topics.length - SHOWN_UNTOUCHED} more</li> : null}
-          </ul>
-        </section>
+        <p className="mt-2 text-ui">
+          <span className="text-muted-foreground">Not touched yet: </span>
+          {focus.topics
+            .slice(0, SHOWN_UNTOUCHED)
+            .map((t) => t.name)
+            .join(", ")}
+          {rest > 0 ? <span className="text-muted-foreground"> and {rest} more</span> : null}
+        </p>
       ) : (
-        <section aria-labelledby="fewest-h" className="mt-4">
-          <h3 id="fewest-h" className="text-ui font-semibold text-muted-foreground">
-            Fewest solved
-          </h3>
-          <ul className="mt-1 divide-y divide-border">
+        <>
+          <h4 className="mt-3 text-meta text-muted-foreground">Fewest solved</h4>
+          <ul className="divide-y divide-border">
             {focus.topics.map((t) => (
               <TopicBar key={t.slug} name={t.name} solved={t.solved} max={max} />
             ))}
           </ul>
-        </section>
+        </>
       )}
-      <div className="mt-4 flex justify-end border-t border-border pt-3.5">
-        <Button variant="ghost" size="sm" onClick={onOpen}>
-          All topics and problems
-        </Button>
-      </div>
-    </Card>
+      <Button variant="ghost" size="sm" className="-ml-3 mt-2 max-sm:h-10" onClick={onOpen}>
+        All topics and problems
+      </Button>
+    </section>
   );
 }
 
@@ -325,7 +387,9 @@ function PassPanel({ res, onClose }: { res: DsaResponse; onClose: () => void }) 
       title="This pass"
       kicker={`${countLabel(res.pass.solved)}${res.countFrom ? ` since ${dayMonth(res.countFrom)}` : ""}`}
       onClose={onClose}
-      footer={res.lifetimeSolved !== null ? <p className="text-meta text-faint">Lifetime on LeetCode: {res.lifetimeSolved} solved, includes earlier years</p> : undefined}
+      footer={
+        res.lifetimeSolved !== null ? <p className="text-meta text-muted-foreground">Lifetime on LeetCode: {res.lifetimeSolved} solved, includes earlier years</p> : undefined
+      }
     >
       <dl className="grid grid-cols-3 gap-3">
         {levels.map((level) => (
@@ -335,7 +399,7 @@ function PassPanel({ res, onClose }: { res: DsaResponse; onClose: () => void }) 
           </div>
         ))}
       </dl>
-      {res.pass.unread > 0 ? <p className="mt-2 text-meta text-faint">{res.pass.unread} not read yet</p> : null}
+      {res.pass.unread > 0 ? <p className="mt-2 text-meta text-muted-foreground">{res.pass.unread} not read yet</p> : null}
       <h3 className="mt-7 text-lead font-semibold">Topics</h3>
       {res.topics.length === 0 ? (
         <p className="mt-2 text-ui text-muted-foreground">No topic yet. Topics appear once a solve has been read.</p>
