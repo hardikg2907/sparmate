@@ -32,6 +32,7 @@ const FOCUS_ROUND_MINUTES = 20;
 
 import { CustomProblemJobManager } from "./custom-job";
 import type { CustomProblemJobStatus } from "../../shared/protocol";
+import { hasCode } from "../../shared/roundTypes";
 
 export interface ManagerDeps extends RuntimeDeps {
   problems: ProblemCatalog;
@@ -282,7 +283,7 @@ export class SessionManager {
       scorecard: null,
       models: { interviewer: settings.models.interviewer, judge: settings.models.judge },
     };
-    if (problem.meta.track === "lld") {
+    if (hasCode(problem.meta.track)) {
       const folder = problem.meta.lldFolder ?? problem.meta.id;
       let path: string;
       try {
@@ -356,7 +357,7 @@ export class SessionManager {
     // A discarded gap round no longer shows that its gap was practised.
     const source = session.focus?.source;
     if (source) await this.recordPractice(source, null, id);
-    if (session.track === "lld" && session.code) {
+    if (hasCode(session.track) && session.code) {
       try {
         const outcome = await removeAttemptIfUntouched(this.deps.config.studyDir, session.code.path, session.title);
         this.deps.log.info(`Session ${id} discarded; attempt file ${outcome}`);

@@ -2,9 +2,10 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "rea
 import { ChevronLeftIcon, ChevronRightIcon } from "../components/icons";
 import { Tooltip, cn } from "../components/ui";
 import { ARROW_SPECS, HLD_SHAPES, LLD_SHAPES, type ArrowPreset, type ArrowSpec, type ShapeKind, type ShapeSpec, type StrokeStyle } from "./palette";
+import { type Track } from "../../shared/roundTypes";
 
 export interface PaletteProps {
-  track: "hld" | "lld";
+  track: Track;
   theme: "light" | "dark";
   /** True until Excalidraw has handed over its API. */
   disabled: boolean;

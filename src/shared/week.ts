@@ -1,4 +1,6 @@
-export const DAY_KINDS = ["hld", "lld", "dsa", "redo", "rest"] as const;
+import { ROUND_TYPE_IDS } from "./roundTypes";
+
+export const DAY_KINDS = [...ROUND_TYPE_IDS, "dsa", "redo", "rest"] as const;
 export type DayKind = (typeof DAY_KINDS)[number];
 
 /** Monday first, to match the weekly plan array. */

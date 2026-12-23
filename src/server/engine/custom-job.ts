@@ -17,6 +17,7 @@ import type { Logger } from "./log";
 import { REDACTED, type PrivacyGuard } from "../guard/privacy";
 import type { SettingsStore } from "./settings";
 import { HttpError } from "./sessions";
+import { hasCode } from "../../shared/roundTypes";
 
 const CUSTOM_ID = /^[a-z0-9][a-z0-9-]{1,80}$/;
 
@@ -62,7 +63,7 @@ export function validateProblemBody(body: string, track: Track, id = "test-probl
       tags: ["test"],
       tracker: null,
       notesFile: `notes/${id}.md`,
-      ...(track === "lld" ? { lldFolder: id } : {}),
+      ...(hasCode(track) ? { lldFolder: id } : {}),
     };
     const text = `---\n${toYaml(dummyMeta)}---\n\n${body.trim()}\n`;
     const p = parseProblem(text, file, true);
@@ -384,7 +385,7 @@ export class CustomProblemJobManager {
         tags: initialWriterOut.meta.tags,
         tracker: null,
         notesFile: `notes/${id}.md`,
-        ...(job.track === "lld" ? { lldFolder: id } : {}),
+        ...(hasCode(job.track) ? { lldFolder: id } : {}),
         sources: initialWriterOut.sources,
         confidence: initialWriterOut.confidence,
         verified,

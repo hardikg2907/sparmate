@@ -1,5 +1,6 @@
 import type { Mode, Track } from "../../shared/phases";
 import type { TrackerMark, Verdict } from "../../shared/types";
+import { byTrack } from "../../shared/roundTypes";
 
 export type Tone = "neutral" | "good" | "warn" | "bad" | "accent";
 
@@ -71,8 +72,8 @@ export function summaryInWords(summary: string): string {
   return summary.replace(/\(mark (\[(~|x| )\])/, (_all, mark: string) => `(mark it ${MARK_LABEL[mark as TrackerMark].toLowerCase()}`);
 }
 
-export const TRACK_LABEL: Record<Track, string> = { hld: "HLD", lld: "LLD" };
-export const TRACK_TITLE: Record<Track, string> = { hld: "High-level design", lld: "Low-level design in C++" };
+export const TRACK_LABEL: Record<Track, string> = byTrack((type) => type.label);
+export const TRACK_TITLE: Record<Track, string> = byTrack((type) => type.title);
 export const MODE_LABEL: Record<Mode, string> = { interview: "Interview", guided: "Guided" };
 
 export const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 } as const;

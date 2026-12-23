@@ -7,6 +7,7 @@ import { numberedCode, stepEntries, stepNotesText, transcriptLines } from "./env
 import { codeScopeFor, stepCodeText, unnumberedCode } from "../../shared/stepCode";
 import { phasesFor } from "../../shared/phases";
 import type { TesterOutput } from "./schemas";
+import { hasCode } from "../../shared/roundTypes";
 
 export type JudgedCard = Omit<Scorecard, "quoteChecks" | "phaseTiming" | "lintIssues">;
 export type QuoteCheck = NonNullable<Scorecard["quoteChecks"]>[number];
@@ -179,7 +180,7 @@ export function judgeMessage(input: JudgeInput, retryNote: string | null = null)
     input.hasImage ? "(the final board is also attached as an image; trust this text for labels and connections)" : "(no image of the board was available)",
     "</board_final>",
   );
-  if (session.track === "lld") {
+  if (hasCode(session.track)) {
     parts.push("<code_final>", input.finalCode ? numberedCode(input.finalCode) : "(no code)", "</code_final>");
     parts.push("<tester_results>", testerText(input.tester), "</tester_results>");
   }
@@ -219,13 +220,14 @@ export function failedQuoteNote(card: JudgedCard, checks: readonly QuoteCheck[],
 
 const HLD_DIMENSIONS = ["navigation", "design", "depth", "scale_reliability", "communication", "drive_time"];
 const LLD_DIMENSIONS = ["requirements", "working_code", "design", "extensibility", "edge_cases", "concurrency", "code_quality", "communication_time"];
+const DIMENSIONS: Record<Session["track"], readonly string[]> = { hld: HLD_DIMENSIONS, lld: LLD_DIMENSIONS };
 type Verdict = JudgedCard["verdict"]["sde2"];
 
 /** The rubric's verdict table, or null when a dimension it needs was not scored. Concurrency may be left out of an LLD card. */
 const passes = (v: Verdict | undefined): boolean => v === "hire" || v === "strong_hire";
 
 function verdictsFor(track: Session["track"], dimensions: JudgedCard["dimensions"]): { sde2: Verdict; senior: Verdict; below: Verdict } | null {
-  const known = track === "lld" ? LLD_DIMENSIONS : HLD_DIMENSIONS;
+  const known = DIMENSIONS[track];
   const score = new Map<string, number>();
   for (const d of dimensions) if (known.includes(d.id) && !score.has(d.id)) score.set(d.id, d.score);
   if (known.some((id) => id !== "concurrency" && !score.has(id))) return null;
@@ -310,7 +312,7 @@ export function enforceRules(
 ): JudgedCard {
   const out: JudgedCard = { ...card };
   // Scenario results come from the tester alone; without one, a judge's own list would be unchecked model text.
-  if (ctx.track === "lld") out.lldScenarios = ctx.tester ? ctx.tester.scenarios.map((s) => ({ ...s })) : [];
+  if (hasCode(ctx.track)) out.lldScenarios = ctx.tester ? ctx.tester.scenarios.map((s) => ({ ...s })) : [];
   else out.lldScenarios = [];
 
   // A step tag is model output: one that names no step of this track is dropped rather than trusted.
@@ -343,7 +345,7 @@ export function enforceRules(
   if (out.trackerMark === "[x]") {
     const reasons: string[] = [];
     if (ctx.mode === "guided") reasons.push("A guided round is marked partly done at most.");
-    if (ctx.track === "lld") {
+    if (hasCode(ctx.track)) {
       if (!ctx.tester) reasons.push("The scenario tester did not run, so the mark stays partly done.");
       else if (!ctx.tester.compiled) reasons.push("The code did not compile, so the mark stays partly done.");
       else if (ctx.tester.scenarios.length === 0) reasons.push("No scenario ran, so the mark stays partly done.");

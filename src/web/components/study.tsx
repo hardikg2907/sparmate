@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import type { Mode, Track } from "../../shared/phases";
+import { hasCode } from "../../shared/roundTypes";
+import type { DayKind } from "../../shared/week";
 import { MODE_LABEL, TRACK_TITLE } from "../lib/format";
 import { CodeIcon, CompassIcon, InfoIcon, MicIcon, NetworkIcon } from "./icons";
 import { Segmented, Tooltip, cn } from "./ui";
@@ -19,7 +21,7 @@ export function InfoTip({ label, children }: { label: string; children: ReactNod
 }
 
 export function TrackIcon({ track, size = 14 }: { track: Track; size?: number }) {
-  return track === "hld" ? <NetworkIcon size={size} /> : <CodeIcon size={size} />;
+  return hasCode(track) ? <CodeIcon size={size} /> : <NetworkIcon size={size} />;
 }
 
 export function ModeIcon({ mode, size = 14, className }: { mode: Mode; size?: number; className?: string }) {
@@ -42,7 +44,7 @@ export function TrackChip({ track, onMesh }: { track: Track; onMesh?: boolean })
 }
 
 export const TRACK_TITLE_SHORT: Record<Track, string> = { hld: "System design", lld: "Machine coding" };
-export const DAY_TITLE = { hld: "System design day", lld: "Machine coding day", dsa: "DSA day", redo: "Redo day", rest: "Rest day" } as const;
+export const DAY_TITLE = { hld: "System design day", lld: "Machine coding day", dsa: "DSA day", redo: "Redo day", rest: "Rest day" } as const satisfies Record<DayKind, string>;
 export { TRACK_TITLE };
 
 export function ModeSwitch({ value, onChange, disabled }: { value: Mode; onChange: (mode: Mode) => void; disabled?: boolean }) {

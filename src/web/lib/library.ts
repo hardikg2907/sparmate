@@ -3,8 +3,9 @@ import { isFresh, isOpenRound } from "../../shared/today";
 import { dayMonth } from "./dates";
 import { redoDueText } from "./redoDue";
 import { attemptBadge } from "./verdict";
+import { byTrack, type Track } from "../../shared/roundTypes";
 
-export type LibraryTab = "hld" | "lld" | "custom";
+export type LibraryTab = Track | "custom";
 export type LibraryFilter = "fresh" | "redo" | "all";
 
 export const FILTER_LABEL: Record<LibraryFilter, string> = { fresh: "Not tried first", redo: "Redo due", all: "All" };
@@ -16,7 +17,8 @@ export function inTab(problem: ProblemSummary, tab: LibraryTab): boolean {
 }
 
 export function tabCounts(problems: readonly ProblemSummary[]): Record<LibraryTab, number> {
-  return { hld: problems.filter((p) => inTab(p, "hld")).length, lld: problems.filter((p) => inTab(p, "lld")).length, custom: problems.filter((p) => p.custom).length };
+  const count = (tab: LibraryTab) => problems.filter((p) => inTab(p, tab)).length;
+  return { ...byTrack((type) => count(type.id)), custom: count("custom") };
 }
 
 export interface LibraryGroup {

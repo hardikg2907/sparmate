@@ -1,4 +1,5 @@
 import type { Track } from "../../shared/phases";
+import { ROUND_TYPE_IDS } from "../../shared/roundTypes";
 import type { Problem } from "../../shared/problem";
 import type { ProblemSummary, TrackerMark } from "../../shared/types";
 import { isFresh, redoIntervalDays, roundEndedDay } from "../../shared/today";
@@ -59,8 +60,6 @@ export function lastTableRow(table: string | null): string | null {
     .filter((l) => l.startsWith("|") && !/^\|[\s:|-]+\|?$/.test(l));
   return rows.length >= 2 ? (rows.at(-1) ?? null) : null;
 }
-
-const TRACK_ORDER: Record<Track, number> = { hld: 0, lld: 1 };
 
 /** The first sentence of the opening prompt: what the candidate hears first, never the hidden sections. */
 export function openingSummary(opening: string): string {
@@ -123,7 +122,7 @@ export function buildProblemSummaries(problems: readonly Problem[], tracker: Tra
   const newest = history.filter((h) => !h.focus).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   const lastTrack = newest?.track ?? tracker.lastLogTrack;
   const fresh = rows.filter((r) => isFresh(r.summary) && !r.summary.custom).sort((a, b) => a.lineIndex - b.lineIndex);
-  const wanted: Track | null = lastTrack === null ? null : lastTrack === "hld" ? "lld" : "hld";
+  const wanted = lastTrack === null ? null : ROUND_TYPE_IDS[(ROUND_TYPE_IDS.indexOf(lastTrack) + 1) % ROUND_TYPE_IDS.length];
   const next = (wanted ? fresh.find((r) => r.summary.track === wanted) : undefined) ?? fresh[0];
   if (next) next.summary.badge = "next";
 
@@ -131,7 +130,7 @@ export function buildProblemSummaries(problems: readonly Problem[], tracker: Tra
     .sort(
       (a, b) =>
         Number(a.summary.custom) - Number(b.summary.custom) ||
-        TRACK_ORDER[a.summary.track] - TRACK_ORDER[b.summary.track] ||
+        ROUND_TYPE_IDS.indexOf(a.summary.track) - ROUND_TYPE_IDS.indexOf(b.summary.track) ||
         a.lineIndex - b.lineIndex ||
         a.summary.title.localeCompare(b.summary.title),
     )

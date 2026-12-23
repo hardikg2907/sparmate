@@ -1,5 +1,6 @@
 import { DRILL_INFO, MAX_VARIANT_ID, drillServesTrack, drillsForTrack, type DrillPrompt, type DrillType } from "../../shared/drills";
 import type { Problem } from "../../shared/problem";
+import { ROUND_TYPES } from "../../shared/roundTypes";
 
 /** What a drill shows the candidate, and the answer key only the grader reads. */
 export interface DrillContent {
@@ -259,7 +260,7 @@ const MAX_FITS = 8;
 const SEEN_MARKERS = ["already seen", "already used", "seen before", "past session", "earlier attempt", "earlier session"];
 
 function variantSection(problem: Problem): string {
-  return section(problem, problem.meta.track === "lld" ? "Extensions" : "Curveballs").slice(0, MAX_VARIANT_SECTION);
+  return section(problem, ROUND_TYPES[problem.meta.track].extensionSection).slice(0, MAX_VARIANT_SECTION);
 }
 
 /** A line that opens a numbered item, such as "1. **Hot link:** ...". Returns the text after the number. */

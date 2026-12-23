@@ -15,13 +15,14 @@ import { loadBoardFonts, loadSceneFonts } from "./fonts";
 import { arrowSpecFor, shapeSpecFor, type ArrowPreset, type ShapeKind } from "./palette";
 import { findShapeByLabel, isBindableShape, planArrow, planShape, type ArrowPlan, type BindableShape, type Point } from "./elements";
 import { resolveBoardFocusTarget, type BoardFocusResult } from "../lib/roomAnchor";
+import { type Track } from "../../shared/roundTypes";
 
 export interface BoardProps {
   sessionId: string;
   /** Saved scene to start from (GET /api/sessions/:id/board). Loaded through Excalidraw's initialData. */
   initialElements: readonly Record<string, unknown>[];
   initialVersion: number;
-  track: "hld" | "lld";
+  track: Track;
   theme: "light" | "dark";
   readOnly?: boolean;
   /** Notes the AI attached to elements, drawn over the canvas. */

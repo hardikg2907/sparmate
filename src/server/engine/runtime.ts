@@ -130,6 +130,7 @@ import { TesterOutputSchema, toApiSchema, toCompatSchema, type TesterOutput } fr
 import { buildScribeInput } from "./scribe";
 import type { SettingsStore } from "./settings";
 import { scorecardWithCurrentPlan, type SessionStore } from "./store";
+import { hasCode } from "../../shared/roundTypes";
 
 export const ATTEMPT_PATH = /^lld\/[a-z0-9][a-z0-9-]*\/attempt-\d{4}-\d{2}-\d{2}(?:-\d+)?\.cpp$/;
 
@@ -421,7 +422,7 @@ export class SessionRuntime {
     if (Object.keys(s.checklist).length === 0 && (s.status === "live" || s.status === "paused")) {
       s.checklist = deriveChecklist(s.track, this.problem.sections);
     }
-    if (s.track === "lld" && s.code) {
+    if (hasCode(s.track) && s.code) {
       if (!ATTEMPT_PATH.test(s.code.path)) throw new Error("The session has an unexpected attempt file path");
       try {
         this.codeAbs = await resolveInside(this.deps.config.studyDir, s.code.path);
@@ -436,7 +437,7 @@ export class SessionRuntime {
       // any other code, so the first step gets the whole file.
       const first = this.phases[0]?.id;
       const open = s.status === "live" || s.status === "paused";
-      s.stepCode = s.track === "lld" && open && first ? { [first]: newLines("", this.codeContent).slice(0, MAX_STEP_LINES) } : {};
+      s.stepCode = hasCode(s.track) && open && first ? { [first]: newLines("", this.codeContent).slice(0, MAX_STEP_LINES) } : {};
       if (open) this.saveSoon();
     }
     this.checkpoints = planCheckpoints(s.track, s.mode, s.durationMs, this.plan);
@@ -1004,7 +1005,7 @@ export class SessionRuntime {
     const frameStep = evidenceStepFor(s.track, phase);
     const frame = frameStep === null ? null : frameEvidence(this.boardElements, frameStep);
     // A board drawn before the app laid out step frames has no frames, so every step reads the whole board.
-    const unframed = s.track === "hld" && stepFrames(this.boardElements).size === 0;
+    const unframed = !hasCode(s.track) && stepFrames(this.boardElements).size === 0;
     const boardText = unframed ? this.boardText() : frame?.frameId ? frame.text : "";
     const scope = codeScopeFor(s.track, phase);
     const codeText =
@@ -1970,7 +1971,7 @@ export class SessionRuntime {
         }),
       );
     }
-    if (this.session.track === "lld") {
+    if (hasCode(this.session.track)) {
       tools.push(
         defineTool("read_code", "Read the candidate's C++ file as it is now, with line numbers, plus the result of the last syntax check.", {}, async () => {
           ch.codeSeen = Math.max(ch.codeSeen, this.session.code?.version ?? -1);
@@ -2119,7 +2120,7 @@ export class SessionRuntime {
         stepCode: () => ({}),
       }),
     ];
-    if (this.session.track === "lld") {
+    if (hasCode(this.session.track)) {
       tools.push(
         defineTool("read_code", "Read the candidate's C++ file as it is now, with line numbers.", {}, async () => {
           const content = (await this.readAttemptFile()) ?? (await this.deps.store.readFinalCode(this.session.id)) ?? "";
@@ -2237,7 +2238,7 @@ export class SessionRuntime {
 
   private async onCodeUpdate(version: number, content: string, peer: Peer): Promise<void> {
     const s = this.session;
-    if (s.track !== "lld" || !s.code) throw new UserError("not_lld", "This round has no code file.");
+    if (!hasCode(s.track) || !s.code) throw new UserError("not_lld", "This round has no code file.");
     if (s.status !== "live" && s.status !== "paused" && !this.acceptsLateEdit()) throw new UserError("not_live", "The round is over, so the code file is frozen.");
     if (!this.codeAbs) throw new UserError("no_file", "The code file is not available.");
     if (version <= s.code.version) {
@@ -2293,7 +2294,7 @@ export class SessionRuntime {
 
   private async onCodeRun(): Promise<void> {
     const s = this.session;
-    if (s.track !== "lld" || !s.code) throw new UserError("not_lld", "This round has no code file.");
+    if (!hasCode(s.track) || !s.code) throw new UserError("not_lld", "This round has no code file.");
     if (s.status !== "live" && s.status !== "paused") throw new UserError("not_live", "The round is over.");
     this.markActive();
     await this.runProgram("candidate");
@@ -2366,13 +2367,13 @@ export class SessionRuntime {
       if (fresh) await this.deps.store.writeFinalPng(s.id, fresh);
       const image = fresh ?? (await this.deps.store.readFinalPng(s.id));
       let finalCode: string | null = null;
-      if (s.track === "lld") {
+      if (hasCode(s.track)) {
         finalCode = (await this.readAttemptFile()) ?? (await this.deps.store.readFinalCode(s.id));
         if (finalCode !== null) await this.deps.store.writeFinalCode(s.id, finalCode);
       }
 
       let tester: TesterOutput | null = null;
-      if (s.track === "lld") {
+      if (hasCode(s.track)) {
         this.progress("testing", "Running the demo scenarios");
         tester = await this.runTester(finalCode);
       }

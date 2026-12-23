@@ -27,8 +27,10 @@ const LLD_FRAMES: readonly StepFrameDef[] = [
   { step: "behaviour", name: "Behaviour", x: 1500, y: 40, width: 1160, height: 1040 },
 ];
 
+const FRAMES: Record<Track, readonly StepFrameDef[]> = { hld: HLD_FRAMES, lld: LLD_FRAMES };
+
 export function stepFramesFor(track: Track): readonly StepFrameDef[] {
-  return track === "hld" ? HLD_FRAMES : LLD_FRAMES;
+  return FRAMES[track];
 }
 
 /** The step whose frame holds the board evidence for `phase`, or null when the step lives in the code. */

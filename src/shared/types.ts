@@ -40,7 +40,7 @@ export const SettingsSchema = z.strictObject({
   durations: z.strictObject({
     hld: z.union([z.literal(45), z.literal(60)]),
     lld: z.union([z.literal(90), z.literal(120)]),
-  }),
+  } satisfies Record<Track, z.ZodType>),
   /** The career bar the interviewer, guide, judge, coach and drills calibrate against. */
   level: z.enum(LEVEL_IDS).default(DEFAULT_LEVEL),
   theme: z.enum(["light", "dark"]),

@@ -1,4 +1,5 @@
 import type { Mode, Track } from "./phases";
+import { ROUND_TYPE_IDS } from "./roundTypes";
 import type { HistoryGap, ProblemSummary, SessionHistoryItem } from "./types";
 import { planIndex, type DayKind } from "./week";
 
@@ -222,21 +223,24 @@ export function selectToday({ now, plan, problems, history }: TodayInput): Today
     if (oldest) return finish(redoHero(oldest));
     const since = nowMs - RECENT_ROUNDS_DAYS * DAY;
     const rounds = (track: Track) => history.filter((h) => isAttempt(h) && h.track === track && Date.parse(h.createdAt) >= since).length;
-    const first: Track = rounds("hld") <= rounds("lld") ? "hld" : "lld";
-    const other: Track = first === "hld" ? "lld" : "hld";
-    const pick = newFor(first) ?? newFor(other);
+    // The sort is stable, so a tie keeps display order.
+    const pick = [...ROUND_TYPE_IDS]
+      .sort((a, b) => rounds(a) - rounds(b))
+      .map(newFor)
+      .find(Boolean);
     return finish(pick ? newHero(pick) : { kind: "empty" });
   }
 
   const track: Track = dayKind;
-  const other: Track = track === "hld" ? "lld" : "hld";
   const unfinished = open.find((item) => item.track === track);
   if (unfinished) return finish({ kind: "resume", round: unfinishedRound(unfinished, nowMs) });
   const next = newFor(track);
   if (next) return finish(newHero(next));
   const redo = dueRedos.find((e) => e.problem.track === track);
   if (redo) return finish(redoHero(redo));
-  const nextOther = newFor(other);
+  const nextOther = ROUND_TYPE_IDS.filter((t) => t !== track)
+    .map(newFor)
+    .find(Boolean);
   if (nextOther) return finish(newHero(nextOther));
   const anyRedo = dueRedos[0];
   return finish(anyRedo ? redoHero(anyRedo) : { kind: "empty" });

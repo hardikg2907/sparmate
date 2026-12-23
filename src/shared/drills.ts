@@ -148,6 +148,8 @@ export interface GapForDrill {
   aboutTheRound?: boolean | undefined;
 }
 
+const GAP_RULES: Record<Track, typeof HLD_RULES> = { hld: HLD_RULES, lld: LLD_RULES };
+
 /**
  * Picks a drill for a scorecard gap. A gap about how the round was run (pace, time, staying in the round, answering
  * what was asked) gets none: the judge marks one with `aboutTheRound`, and a title that can only mean that overrules
@@ -163,7 +165,7 @@ export function drillForGap(gap: GapForDrill, track: Track): DrillType | null {
   if (ROUND_ONLY.test(title)) return null;
   if (gap.drill && drillServesTrack(gap.drill, track)) return gap.drill;
   if (ROUND_LIKELY.test(title)) return null;
-  const rules = track === "lld" ? LLD_RULES : HLD_RULES;
+  const rules = GAP_RULES[track];
   const full = `${title} ${(gap.whyItMatters ?? "").slice(0, MAX_MATCH_CHARS).toLowerCase()}`;
   for (const text of [title, full]) {
     const hit = rules.find((r) => (text === title || !r.titleOnly) && r.pattern.test(text));

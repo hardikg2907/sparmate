@@ -1,5 +1,6 @@
 import { DRILL_INFO, DRILL_TYPES, addDays, drillSkill, localDay, type DrillAttempt, type DrillOutcome, type DrillPoint, type DrillType } from "./drills";
 import type { Mode, Track } from "./phases";
+import { isTrack } from "./roundTypes";
 import { isAttempt, isFinishedAttempt, isRedoRound, roundEndedDay } from "./today";
 import type { HistoryGap, HistoryScore, SessionHistoryItem } from "./types";
 import { DEFAULT_WEEKLY_PLAN, weekStart, type DayKind } from "./week";
@@ -270,7 +271,7 @@ export function weekStats(history: readonly SessionHistoryItem[], plan: readonly
   });
   const redos = mine.filter((h) => isRedoRound(h, history)).length;
   return {
-    rounds: { done: mine.length - redos, planned: plan.filter((d) => d === "hld" || d === "lld").length },
+    rounds: { done: mine.length - redos, planned: plan.filter(isTrack).length },
     redos: { done: redos, planned: plan.filter((d) => d === "redo").length },
   };
 }

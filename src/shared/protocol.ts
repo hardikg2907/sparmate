@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ROUND_TYPE_IDS, type Track } from "./roundTypes";
 import type { CompileDiagnostic, Proposal, PublicSession, RunResult, Scorecard, TranscriptEntry } from "./types";
 
 // One WebSocket per open session page: ws://<host>/ws/session/<sessionId>
@@ -127,7 +128,7 @@ export const CreateSessionSchema = z.strictObject({
     .regex(/^[a-z0-9][a-z0-9-]{1,80}$/)
     .optional(),
   customPrompt: z.string().min(10).max(4000).optional(),
-  customTrack: z.enum(["hld", "lld"]).optional(),
+  customTrack: z.enum(ROUND_TYPE_IDS).optional(),
   mode: z.enum(["interview", "guided"]),
   /** A short guided round on one debrief gap. Needs problemId and mode "guided". */
   focus: z
@@ -143,7 +144,7 @@ export type CreateSessionRequest = z.infer<typeof CreateSessionSchema>;
 
 export const PrepareCustomProblemSchema = z.strictObject({
   prompt: z.string().min(10).max(4000),
-  track: z.enum(["hld", "lld"]),
+  track: z.enum(ROUND_TYPE_IDS),
 });
 export type PrepareCustomProblemRequest = z.infer<typeof PrepareCustomProblemSchema>;
 
@@ -157,7 +158,7 @@ export interface CustomProblemJobStatus {
   error?: string;
   problemId?: string;
   title?: string;
-  track?: "hld" | "lld";
+  track?: Track;
   sourcesCount?: number;
   corrections?: { section: string; claim: string; fix: string; source: string }[];
   confidence?: string;
