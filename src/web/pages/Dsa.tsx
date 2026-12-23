@@ -5,7 +5,7 @@ import { ExternalIcon } from "../components/icons";
 import { SidePanel } from "../components/SidePanel";
 import { StandingPill } from "../components/StandingPill";
 import { InfoTip } from "../components/study";
-import { Button, Card, SectionTitle, Skeleton, cn } from "../components/ui";
+import { Button, Card, Skeleton, cn } from "../components/ui";
 import { dayMonth, shortDay, weekday } from "../lib/dates";
 import { failureText, waitText } from "../lib/dsaText";
 import { useNow } from "../lib/useNow";
@@ -126,21 +126,6 @@ export function DsaPane({ ctx, data, now }: { ctx: PageContext; data: DsaData; n
         <DsaBody ctx={ctx} data={data} now={now} />
       </div>
     </div>
-  );
-}
-
-/** The same content as a section of another page. */
-export function DsaSection({ ctx, data, now }: { ctx: PageContext; data: DsaData; now?: Date }) {
-  return (
-    <section id="dsa" aria-labelledby="dsa-title" className="scroll-mt-[calc(var(--header-h)+4rem)]">
-      <SectionTitle id="dsa-title">
-        <span className="flex items-center gap-2">
-          DSA
-          <InfoTip label="About these numbers">{SCOPE_TIP}</InfoTip>
-        </span>
-      </SectionTitle>
-      <DsaBody ctx={ctx} data={data} now={now} />
-    </section>
   );
 }
 

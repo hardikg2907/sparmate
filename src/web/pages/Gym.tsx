@@ -80,7 +80,7 @@ export function DrillsPane({ data }: { data: GymData }) {
             10 to 15 minutes on one skill
             {hero ? (
               <Button variant="outline" size="sm" className="max-sm:h-10" onClick={() => setAllOpen(true)}>
-                All drills
+                Train any skill
               </Button>
             ) : null}
           </span>
@@ -240,7 +240,7 @@ function NothingDue({ gym, onAll }: { gym: GymSummary; onAll: () => void }) {
           : "A drill appears the day after a debrief names a gap. You can also train any skill now."}
       </p>
       <Button size="lg" variant="default" className="mt-4" onClick={onAll}>
-        All drills
+        Train any skill
       </Button>
     </Card>
   );
@@ -273,14 +273,14 @@ function AllDrillsPanel({ gym, onClose }: { gym: GymSummary; onClose: () => void
   const info = picked ? DRILL_INFO[picked] : null;
   return (
     <SidePanel
-      kicker={picked ? "Choose a problem" : "Train any skill now"}
-      title={info?.title ?? "All drills"}
+      kicker={picked ? "Choose a problem" : "10 to 15 minutes each"}
+      title={info?.title ?? "Train any skill"}
       onClose={onClose}
       footer={
         picked ? (
           <Button variant="ghost" onClick={() => setPicked(null)}>
             <ArrowLeftIcon size={14} />
-            All drills
+            All skills
           </Button>
         ) : null
       }
