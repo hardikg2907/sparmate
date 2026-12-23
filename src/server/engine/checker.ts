@@ -87,7 +87,8 @@ function clip(text: string, max: number): string {
  * that is really in the step's chat, the frame text, the step's code or his written answer; a claim that cannot be found counts as not
  * covered, and the time shown next to a chat claim comes from the matched line, never from the model. Given the
  * previous check, coverage only rises: what he said cannot be unsaid, and a routine check that misses a point it saw
- * before must not take it away. Given none, the result stands alone, which is how a re-read clears a wrong tick.
+ * before must not take it away. A point that is still partial takes the newer reading, because what it lacks shrinks as
+ * he says more. Given none, the result stands alone, which is how a re-read clears a wrong tick.
  */
 export function mergeCheck(previous: StepCheck | undefined, output: CheckerOutput, evidence: CheckerEvidence, at: number): StepCheck {
   const known = new Set(evidence.items.map((i) => i.id));
@@ -97,7 +98,7 @@ export function mergeCheck(previous: StepCheck | undefined, output: CheckerOutpu
     const verified = verify(claim, evidence);
     if (!verified) continue;
     const before = items[claim.id];
-    if (before && RANK[before.state] >= RANK[claim.state]) continue;
+    if (before && (before.state === "covered" || RANK[before.state] > RANK[claim.state])) continue;
     items[claim.id] = {
       state: claim.state,
       source: verified.source,

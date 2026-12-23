@@ -82,6 +82,12 @@ describe("mergeCheck", () => {
     expect(upgraded.items["requirements-2"]).toMatchObject({ state: "covered", detail: "" });
   });
 
+  it("takes the newer reading of an item that is still partial, so the guide never hears of a point he has since made", () => {
+    const first = mergeCheck(undefined, { items: [claim("requirements-2", "partial", "chat", "under 50 ms", "no percentile, no reason")] }, evidence(), 1);
+    const later = mergeCheck(first, { items: [claim("requirements-2", "partial", "chat", "under 50 ms at p99", "no reason")] }, evidence(), 2);
+    expect(later.items["requirements-2"]).toMatchObject({ state: "partial", quote: "under 50 ms at p99", detail: "no reason" });
+  });
+
   it("re-reads from scratch when given no previous check, so a wrong tick it no longer finds goes away", () => {
     const wrong = mergeCheck(undefined, { items: [claim("requirements-1", "covered", "chat", "Users create short links")] }, evidence(), 1);
     const fresh = mergeCheck(undefined, { items: [claim("requirements-1", "missing", "none", "")] }, evidence(), 2);
