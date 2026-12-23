@@ -128,7 +128,8 @@ async function main(): Promise<void> {
   const usageLedger = new UsageLedger({ filePath: paths.usage, problems, log });
   const driver = wrapDriverWithLedger(rawDriver, usageLedger);
   const cppTmpRoot = process.env.SPARMATE_IN_CONTAINER === "1" ? "/tmp/runtime/cpp" : paths.cppTmp;
-  const earlierMarks = await loadEarlierMarks(config.dataDir, config.studyDir, problems.list(), log);
+  // The import runs once and looks each problem up, so the catalogue must be loaded before it.
+  const earlierMarks = await loadEarlierMarks(config.dataDir, config.studyDir, await problems.reload(), log);
   const manager = new SessionManager({ config, store, settings, driver, guard, runner: lazyRunner(cppTmpRoot, config.studyDir), prompts, log, problems, earlierMarks });
   await manager.init();
   const drillStore = new DrillStore(paths.drills, log);

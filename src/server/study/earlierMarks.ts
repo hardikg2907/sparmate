@@ -47,6 +47,9 @@ export async function loadEarlierMarks(dataDir: string, studyDir: string, proble
     }
   }
 
+  // Without problems nothing can match, and saving that result would end the import with every mark lost.
+  if (problems.length === 0) return new Map();
+
   const marks = new Map<string, EarlierMark>();
   try {
     const tracker = await readFile(await resolveInside(studyDir, "TRACKER.md"), "utf8");

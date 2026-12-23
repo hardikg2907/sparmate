@@ -59,6 +59,13 @@ describe("loadEarlierMarks", () => {
     expect(await load()).toEqual(first);
   });
 
+  it("writes nothing when no problem is loaded, so a later start can still import", async () => {
+    await writeFile(join(studyDir, "TRACKER.md"), TRACKER);
+    expect((await loadEarlierMarks(dataDir, studyDir, [], log)).size).toBe(0);
+    await expect(stored()).rejects.toThrow();
+    expect((await load()).size).toBe(2);
+  });
+
   it("writes nothing when there is no tracker", async () => {
     expect((await load()).size).toBe(0);
     await expect(stored()).rejects.toThrow();

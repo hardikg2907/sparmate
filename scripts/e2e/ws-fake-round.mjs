@@ -27,6 +27,14 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const ORIGIN = BASE;
 // A real 1x1 PNG.
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+/** Marks a person kept by hand before their first round here. */
+const OLD_TRACKER = `### B3. Applied Practice — Classic LLD Problems
+- [x] LRU Cache (code-level)
+
+### C2. Classic HLD Problems
+- [ ] URL Shortener
+- [~] Rate Limiter → 2026-01-05
+`;
 
 const results = [];
 function check(name, ok, detail = "") {
@@ -329,6 +337,7 @@ async function prepare() {
   await mkdir(join(study, "lld"), { recursive: true });
   await mkdir(data, { recursive: true });
   await copyStudyKit(study);
+  await writeFile(join(study, "TRACKER.md"), OLD_TRACKER);
   await writeFile(join(root, "claude.json"), JSON.stringify({ oauthAccount: { emailAddress: "test.person@examplecorp.dev" } }));
   await writeFile(join(root, "denylist.txt"), "secretterm\n");
   return { root, study, data };
@@ -1043,6 +1052,11 @@ async function main() {
     TOKEN = boot.json.csrfToken;
     check("server starts in fake mode", boot.json.fakeAgent === true && boot.json.studyDir.endsWith("/data/study"));
     const problems = await api.get("/api/problems");
+    // Only a data folder made here holds the tracker that the import reads.
+    if (!process.env.DATA_DIR && !TARGET_EXISTING) {
+      const marked = problems.json.filter((p) => p.progress !== null).map((p) => `${p.id} ${p.progress} ${p.redoDueOn}`);
+      check("marks of an older tracker are imported at the first start", marked.sort().join() === "b3-lru-cache done null,c2-rate-limiter partly 2026-01-12", marked.join());
+    }
     const next = problems.json.filter((p) => p.badge === "next").map((p) => p.id);
     check("problem list has both fixtures and one next pick", problems.json.length >= 2 && next.length === 1, next.join(","));
 
