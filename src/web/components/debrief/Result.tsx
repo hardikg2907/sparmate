@@ -22,7 +22,7 @@ export function Result({ scorecard, level, gapRound }: { scorecard: Scorecard; l
       </h2>
       {readiness && readiness.reasons.length > 0 ? <p className="mt-2 text-ui text-muted-foreground">{readiness.reasons.join(" · ")}</p> : null}
       {highest ? <p className="mt-2 text-ui text-muted-foreground">{highest}</p> : null}
-      {verdict.confidence === "low" ? <p className="mt-1 text-ui text-muted-foreground">The judge's confidence is low.</p> : null}
+      {verdict.confidence === "low" && !gapRound ? <p className="mt-1 text-ui text-muted-foreground">The judge's confidence is low.</p> : null}
 
       <div className="mt-3 max-w-[66ch] text-[16px] leading-relaxed text-foreground">
         {/* The button follows the last word of the two sentences, so their last paragraph runs inline. */}

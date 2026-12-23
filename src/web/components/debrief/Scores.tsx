@@ -7,14 +7,17 @@ import { EvidenceItem } from "./Evidence";
 import { toggled } from "./shared";
 
 /** The scores, weakest first. A row opens the words behind the score and what a 4 sounds like. */
-export function Scores({ scorecard, level }: { scorecard: Scorecard; level?: LevelId }) {
+export function Scores({ scorecard, level, gapRound }: { scorecard: Scorecard; level?: LevelId; gapRound: boolean }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const checks = new Map((scorecard.quoteChecks ?? []).map((c) => [`${c.dimensionId}:${c.index}`, c.verified]));
+  // A gap round works on one step, so a skill it gave no work for has no score to show.
+  const judged = gapRound ? scorecard.dimensions.filter((d) => d.evidence.length > 0) : scorecard.dimensions;
+  const left = scorecard.dimensions.filter((d) => !judged.includes(d)).map((d) => d.name);
   return (
     <>
       <div role="group" aria-label="Scores by dimension">
         <ul>
-          {byScore(scorecard.dimensions).map((dimension) => {
+          {byScore(judged).map((dimension) => {
             const expanded = open.has(dimension.id);
             const panel = `score-${dimension.id}-panel`;
             return (
@@ -55,7 +58,8 @@ export function Scores({ scorecard, level }: { scorecard: Scorecard; level?: Lev
           })}
         </ul>
       </div>
-      <p className="mt-3 text-meta text-muted-foreground">{barLine(scorecard, level)}</p>
+      {judged.length > 0 ? <p className="mt-3 text-meta text-muted-foreground">{barLine(scorecard, level)}</p> : null}
+      {left.length > 0 ? <p className="mt-1 text-meta text-muted-foreground">Not part of this round: {left.join(", ")}.</p> : null}
     </>
   );
 }

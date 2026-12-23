@@ -52,8 +52,16 @@ export function Steps({
   onToggle: (step: string) => void;
   focusedElementId: string | null;
 }) {
-  const phases = phasesFor(session.track);
   const judged = new Map(scorecard.steps.map((s) => [s.phase, s]));
+  // A gap round leaves most steps out on purpose, so a row for each of them would read as work not done.
+  const phases = phasesFor(session.track).filter(
+    (p) =>
+      session.focus === null ||
+      p.id === session.focus.source?.step ||
+      judged.has(p.id) ||
+      (session.steps?.[p.id]?.covered ?? 0) > 0 ||
+      (session.stepNotes[p.id] ?? "").trim() !== "",
+  );
   const timing = new Map((scorecard.phaseTiming ?? []).map((row) => [row.phase, row]));
   const checks = new Map((scorecard.stepQuoteChecks ?? []).map((c) => [`${c.phase}:${c.index}`, c.verified]));
   const moments = momentsByStep(

@@ -290,7 +290,7 @@ export function DebriefView({ ctl, session, theme, boardImageUrl }: DebriefViewP
                         <h2 id="scores-heading" className="mb-1.5 text-body font-semibold">
                           Scores
                         </h2>
-                        <Scores scorecard={scorecard} level={session.level} />
+                        <Scores scorecard={scorecard} level={session.level} gapRound={session.focus !== null} />
                       </section>
                     ) : null}
                     <div className={stacked ? "mt-6" : "mt-3.5"}>
@@ -342,7 +342,7 @@ export function DebriefView({ ctl, session, theme, boardImageUrl }: DebriefViewP
                     className={cn("absolute inset-0 flex flex-col", coachSide && "invisible")}
                   >
                     <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
-                      <Scores scorecard={scorecard} level={session.level} />
+                      <Scores scorecard={scorecard} level={session.level} gapRound={session.focus !== null} />
                     </div>
                     <button
                       type="button"

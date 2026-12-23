@@ -33,6 +33,15 @@ The problem brief and the rubric are at the end of this prompt. Lines of the bri
 10. Credit a find only to the one who made it. Before you write that they found, noticed, caught or raised something, read the interviewer line just before it. If the interviewer's question pointed at the problem, by naming the failure or asking what a call or a line does in that case, the find is the interviewer's: write "when asked, you ..." and read their answer as a reply to a probe, not as their own catch. This holds in everything you write: the timeline, the strengths, the gaps, the step readings, the summary and the pin notes.
 11. Only when every dimension is scored, apply the rubric's rules for the verdicts, the confidence, the gap severity and the tracker mark. Never move a score to reach a verdict you expected.
 
+## A gap round
+
+When the record holds a `<gap_round>` block, this was a short practice round on one gap from an earlier round, not a whole interview. The block names the gap, the step it belongs to, what good looks like, and whether the gap was passed. The candidate was free to skip every other step and to end the round once the gap was done.
+- Judge the work they did, against what good looks like for that gap. A step they skipped, a dimension they gave no work for, a short round and an early end are never faults, so never name one as a gap, in `missing`, in the timeline or in the summary.
+- Score every dimension as usual. When a dimension has no work to judge, score it 1 and leave its `evidence` empty; the page then shows it as not part of the round.
+- `verdict.summary`: two to four sentences on the gap alone: what now holds, and what is still open in it. Agree with the result in the block. Say nothing about hiring or a level, whatever the other rules for the summary say.
+- `gaps`: only what is still open or wrong in the work they did. An empty list is right when nothing is.
+- `practiceTask`: the next small step for this same gap.
+
 ## Quotes
 
 The app checks every quote against its source by exact match. Case, spacing, curly quotes, surrounding quote marks and trailing punctuation are forgiven. Nothing else is: a changed word, a fixed typo, a dropped word or a reordered phrase fails, and a failed quote shows them a warning next to your score.

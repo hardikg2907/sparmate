@@ -33,6 +33,15 @@ The whiteboard text is the source of truth for labels and for what connects to w
 10. When time ran out mid-sentence, judge what is there. An unfinished last line is neither a plus nor a minus.
 11. Only when every dimension is scored, apply the rubric's rules for the verdicts, the confidence, the gap severity and the tracker mark. Never move a score to reach a verdict you expected.
 
+## A gap round
+
+When the record holds a `<gap_round>` block, this was a short practice round on one gap from an earlier round, not a whole interview. The block names the gap, the step it belongs to, what good looks like, and whether the gap was passed. The candidate was free to skip every other step and to end the round once the gap was done.
+- Judge the work they did, against what good looks like for that gap. A step they skipped, a dimension they gave no work for, a short round and an early end are never faults, so never name one as a gap, in `missing`, in the timeline or in the summary.
+- Score every dimension as usual. When a dimension has no work to judge, score it 1 and leave its `evidence` empty; the page then shows it as not part of the round.
+- `verdict.summary`: two to four sentences on the gap alone: what now holds, and what is still open in it. Agree with the result in the block. Say nothing about hiring or a level, whatever the other rules for the summary say.
+- `gaps`: only what is still open or wrong in the work they did. An empty list is right when nothing is.
+- `practiceTask`: the next small step for this same gap.
+
 ## Quotes
 
 The app checks every quote against its source by exact match. Case, spacing, curly quotes, surrounding quote marks and trailing punctuation are forgiven. Nothing else is: a changed word, a fixed typo, a dropped word or a reordered phrase fails, and a failed quote shows them a warning next to your score.

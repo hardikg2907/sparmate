@@ -210,11 +210,15 @@ export function focusText(focus: { title: string; goodLooksLike: string } | null
     ? ` The gap belongs to the ${stepLabel} step: the gap counts as practised when that step passes with no "I'm stuck" on it, so judge that step by the same evidence rules as any other.`
     : "";
   return [
-    `**Focus for this session.** He came back to practise one gap from an earlier round on this problem: "${focus.title}". The session is short, about 20 minutes. Run the steps as usual, but steer each one toward this gap, and spend your teaching on it.${step} What good looks like, in the judge's words:`,
+    `**Focus for this session.** He came back to practise one gap from an earlier round on this problem: "${focus.title}". The session is short, about 20 minutes. Steer the steps he works on toward this gap, and spend your teaching on it.${step} What good looks like, in the judge's words:`,
     "",
     `> ${focus.goodLooksLike.replace(/\n+/g, " ")}`,
     "",
     "Judge his steps against that standard before any other. When he handles it well, say so and stop drilling it.",
+    "",
+    stepLabel
+      ? `In your first reply, after the Opening prompt, name the gap in a few words and say he can go straight to the ${stepLabel} step. The steps he skips are not open work: never send him back to them, and never list them. Once the ${stepLabel} step passes, say that the gap is practised and that he can end the round, or go on if he wants to.`
+      : "The steps he skips are not open work: never send him back to them, and never list them. Once he has met that standard, say so and tell him he can end the round, or go on if he wants to.",
   ].join("\n");
 }
 

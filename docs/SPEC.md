@@ -466,7 +466,10 @@ On end: status `debriefing`, `debrief.progress` updates, then:
    verdict for a guided round that has a readiness call. `GET /api/sessions` and the Library list carry `readiness.call`
    for the badge. Sessions saved before the field existed have none and show their verdict. A gap round is held only to
    the step of its gap: `ready` when that step passed with no assist there, the same rule that marks the gap practised. It
-   reads "Gap passed" in the history and "You passed this gap" on its debrief.
+   reads "Gap passed" in the history and "You passed this gap" on its debrief. The guide never sends the candidate back to
+   the steps they skipped, and the judge's message carries a `<gap_round>` block (the gap, its step, what good looks like
+   and whether it was passed), so its summary and gaps are about that gap alone. A skill with no work to judge has no
+   evidence, and the page lists it as "Not part of this round" instead of showing a score.
 6. Add `phaseTiming` and `quoteChecks`, save, status `debriefed`, send `debrief.ready` and a fresh
    `session.state` (which now includes `reference`).
 7. On repeated failure: status `failed`, keep everything, offer `debrief.retry`.
@@ -722,7 +725,7 @@ The answer is untrusted. For each item claimed `covered` or `partial`, the quote
 folding of section 9.2) in one of his own chat lines of the step (the line's round time becomes "said at mm:ss"), in
 the frame text, in the step's code without its line numbers, or in his written answer for the step (source `notes`). A board claim with an empty quote counts only when the
 image was attached. Anything else is dropped. Across the automatic checks, coverage only rises: a covered item keeps
-where it was first covered. The entry in `Session.stepChecks[phase]` becomes `checking` while a call runs, then `done`
+where it was first covered, and an item that is still partial takes the newer reading. The entry in `Session.stepChecks[phase]` becomes `checking` while a call runs, then `done`
 (with `checkedAt` and `usedImage`) or back to its earlier state, and each change is sent as `session.state`. A
 `checking` entry loaded from disk becomes `done` when it had a finished check, else `failed`. The call is recorded on
 the usage ledger as role `checker`. Only the guide's step feedback waits for it; nothing else in the round does.
@@ -1256,7 +1259,7 @@ bundled; nothing loads from another host.
   marks a gap "sent".
 - The last line of the gaps says when the problem comes back as a redo, from its `redoDueOn` (`GET /api/problems`,
   read once). Due today or earlier it says so and links to Practice. It shows nothing without a date.
-- Step by step: one row per step in plan order with its time against the plan (amber when over) and its checklist
+- Step by step: one row per step in plan order (in a gap round, only the gap's step and the steps they worked on) with its time against the plan (amber when over) and its checklist
   count. A row opens the step's frame cropped from the saved board with its numbered pins (only when the frame holds a
   drawing), "What held" (points with the quote and its time), "What was missing", "Pinned on the board", "Key moments"
   (the scorecard's `timeline` entries that fall in the step by the phase history, else in the nearest step) and any

@@ -86,6 +86,7 @@ describe("focus text", () => {
     expect(focusText({ title: "Hot keys", goodLooksLike: "Split the key." }, "Deep dives")).toContain(
       'The gap belongs to the Deep dives step: the gap counts as practised when that step passes with no "I\'m stuck" on it',
     );
+    expect(focusText({ title: "Hot keys", goodLooksLike: "Split the key." }, "Deep dives")).toContain("he can go straight to the Deep dives step");
   });
 });
 
