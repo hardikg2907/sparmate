@@ -464,13 +464,14 @@ body {
       var(--background) 75%
     );
   }
-  /* The same light from the top of a page, for the page that has one job. */
-  .page-wash {
+  /* The same light from the top of a page that has one job. The scroller paints it, so it also runs under the bar. */
+  .page-canvas:has(> .page-wash) {
     background-image:
       radial-gradient(60% 100% at 30% 0, color-mix(in srgb, var(--wash-1) 6%, transparent), transparent),
       radial-gradient(50% 90% at 78% 0, color-mix(in srgb, var(--wash-2) 6%, transparent), transparent);
-    background-size: 100% 300px;
+    background-size: 100% 340px;
     background-repeat: no-repeat;
+    background-attachment: local;
   }
 
   .surface-float {

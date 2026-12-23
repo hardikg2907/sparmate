@@ -60,9 +60,9 @@ export function VerdictCard({ scorecard, level }: { scorecard: Scorecard; level?
       <h2 id="verdict-heading" className="sr-only">
         Verdict
       </h2>
-      <p className="text-ui font-semibold text-muted-foreground">{readiness ? "Ready for interview mode?" : `At the ${levels.target} bar`}</p>
+      <p className="text-ui text-muted-foreground">{readiness ? "Ready for interview mode?" : `At the ${levels.target} bar`}</p>
       <p className="flex flex-wrap items-baseline gap-x-3">
-        <span className={cn("text-title font-bold", TONE_TEXT[tone])}>{readiness ? READINESS_TITLE[readiness.call] : VERDICT_LABEL[verdict.sde2]}</span>
+        <span className={cn("text-display font-bold", TONE_TEXT[tone])}>{readiness ? READINESS_TITLE[readiness.call] : VERDICT_LABEL[verdict.sde2]}</span>
         <span className="text-meta text-muted-foreground">{readiness ? confidence : `${levels.stretch}: ${VERDICT_LABEL[verdict.senior]} · ${confidence}`}</span>
       </p>
       <p className="mt-0.5 text-ui text-muted-foreground">
@@ -86,36 +86,33 @@ export function ScoreRow({ scorecard, level, onEvidence }: { scorecard: Scorecar
   const caption = `Scores run from 1 to 4. A 3 meets the ${target} bar. Select a score to read its evidence.`;
   return (
     <Tooltip content={caption} side="top">
-      <div
-        role="group"
-        aria-label="Scores by dimension"
-        className="grid w-full grid-cols-3 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none md:grid-flow-row md:auto-cols-auto md:grid-cols-3 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none"
-      >
-        {scorecard.dimensions.map((dimension) => {
-          const tone = dimension.score < 3 ? "warn" : "good";
-          return (
-            <button
-              key={dimension.id}
-              type="button"
-              onClick={() => onEvidence(dimension.id)}
-              aria-label={`${dimension.name}, ${dimension.score} of 4`}
-              className="flex min-w-0 flex-col gap-1 bg-card px-3 py-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-            >
-              <span className="text-meta leading-tight text-muted-foreground max-xl:min-h-[2.5em] xl:truncate" title={dimension.name}>
-                {dimension.name}
-              </span>
-              <span className="flex items-baseline gap-0.5">
-                <span className={cn("text-[20px] font-semibold leading-6 tabular-nums", TONE_TEXT[tone])}>{dimension.score}</span>
-                <span className="text-meta text-muted-foreground">/4</span>
-              </span>
-              <span aria-hidden="true" className="flex gap-0.5">
-                {[1, 2, 3, 4].map((step) => (
-                  <span key={step} className={cn("h-1 flex-1 rounded-full", step <= dimension.score ? TONE_FILL[tone] : "bg-muted")} />
-                ))}
-              </span>
-            </button>
-          );
-        })}
+      {/* The chat beside it can be dragged wider, so the columns follow the strip's own width and a name is never cut. */}
+      <div role="group" aria-label="Scores by dimension" className="@container w-full overflow-hidden rounded-lg border border-border">
+        <div className="grid grid-cols-2 gap-px bg-border @[28rem]:grid-cols-3 @[52rem]:grid-cols-6">
+          {scorecard.dimensions.map((dimension) => {
+            const tone = dimension.score < 3 ? "warn" : "good";
+            return (
+              <button
+                key={dimension.id}
+                type="button"
+                onClick={() => onEvidence(dimension.id)}
+                aria-label={`${dimension.name}, ${dimension.score} of 4`}
+                className="flex min-w-0 flex-col justify-between gap-1 bg-background px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              >
+                <span className="text-meta leading-tight text-muted-foreground">{dimension.name}</span>
+                <span className="flex items-baseline gap-0.5">
+                  <span className={cn("text-[20px] font-semibold leading-6 tabular-nums", TONE_TEXT[tone])}>{dimension.score}</span>
+                  <span className="text-meta text-muted-foreground">/4</span>
+                </span>
+                <span aria-hidden="true" className="flex gap-0.5">
+                  {[1, 2, 3, 4].map((step) => (
+                    <span key={step} className={cn("h-1 flex-1 rounded-full", step <= dimension.score ? TONE_FILL[tone] : "bg-muted")} />
+                  ))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </Tooltip>
   );

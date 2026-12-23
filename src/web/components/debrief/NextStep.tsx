@@ -8,8 +8,8 @@ import { Link } from "../../router";
 export function NextStep({ next, busy, canSend, onAct }: { next: NextAction; busy: boolean; canSend: boolean; onAct: () => void }) {
   const working = busy && (next.kind === "practise_gap" || next.kind === "try_interview");
   return (
-    <Card variant="flat" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-primary/40 bg-primary-soft px-4 py-3 text-primary-soft-foreground">
-      <span className="text-meta font-bold tracking-[0.08em] text-primary-text">NEXT</span>
+    <Card variant="wash" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
+      <span className="text-ui text-muted-foreground">Next</span>
       <p className="min-w-0 flex-1 basis-48 text-body font-semibold">{next.label}</p>
       {next.kind === "home" ? (
         <Button asChild variant="default">

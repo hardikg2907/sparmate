@@ -43,7 +43,7 @@ export function Details({ tab, onTab, view, onView, session, scorecard, board, g
   return (
     <section id="details" aria-label="Details" className="scroll-mt-4">
       <Tabs value={shown} onValueChange={(value) => onTab(value as DetailTab)}>
-        <TabsUnderlineList className="h-auto overflow-x-auto border-b border-border" aria-label="Details">
+        <TabsUnderlineList className="h-auto flex-wrap border-b border-border" aria-label="Details">
           <TabsUnderlineTrigger value="evidence">Evidence</TabsUnderlineTrigger>
           {hasTime ? <TabsUnderlineTrigger value="time">Time</TabsUnderlineTrigger> : null}
           <TabsUnderlineTrigger value="judge">What the judge saw</TabsUnderlineTrigger>
