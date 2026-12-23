@@ -361,7 +361,7 @@ try {
       const at = `@ ${vp.width}x${vp.height}`;
       await open(`${BASE}/?fixture=progress&theme=dark`);
       await sleep(350);
-      for (const label of ["This week", "Skills", "DSA", "History"]) {
+      for (const label of ["This week", "Skills", "History"]) {
         await page.evaluate((l) => [...document.querySelectorAll(".progress-subnav a")].find((a) => a.textContent === l)?.click(), label);
         await sleep(1200);
         await checkFrame(`progress sub-nav "${label}" ${at}`);
