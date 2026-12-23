@@ -1,21 +1,36 @@
-import type { ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import type { Mode, Track } from "../../shared/phases";
 import { hasCode } from "../../shared/roundTypes";
 import { MODE_LABEL, TRACK_TITLE } from "../lib/format";
 import { CodeIcon, CompassIcon, InfoIcon, MicIcon, NetworkIcon } from "./icons";
-import { Segmented, Tooltip, cn } from "./ui";
+import { Segmented, TooltipContent, TooltipRoot, TooltipTrigger, cn } from "./ui";
 
-export const GUIDED_HINT = "Step by step, with feedback and hints, no timer pressure. Earns at most partly done.";
+export const GUIDED_HINT = "Step by step, with feedback and hints, no timer pressure. The problem always comes back as a redo.";
 export const INTERVIEW_HINT = "A timed round. The interviewer answers questions and pushes deeper, and gives no hints. Scored at the end.";
 
 /** An ⓘ that explains a term on hover or focus, so the surface stays free of the explanation. */
 export function InfoTip({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  // A tooltip closes on a press and never opens on touch. This one holds text found nowhere else, so a press opens it.
+  const openOnPress = (event: MouseEvent) => {
+    event.preventDefault();
+    setOpen(true);
+  };
   return (
-    <Tooltip content={children}>
-      <button type="button" aria-label={label} className="inline-flex rounded-full text-faint transition-colors hover:text-foreground focus-visible:text-foreground">
-        <InfoIcon size={14} />
-      </button>
-    </Tooltip>
+    <TooltipRoot open={open} onOpenChange={setOpen}>
+      <TooltipTrigger asChild onPointerDown={(event) => event.preventDefault()} onClick={openOnPress}>
+        <button
+          type="button"
+          aria-label={label}
+          className="relative inline-flex rounded-full text-faint transition-colors after:absolute after:-inset-1 hover:text-foreground focus-visible:text-foreground max-sm:after:-inset-[13px]"
+        >
+          <InfoIcon size={14} />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>
+        <span>{children}</span>
+      </TooltipContent>
+    </TooltipRoot>
   );
 }
 
