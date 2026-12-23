@@ -1166,9 +1166,10 @@ bundled; nothing loads from another host.
   "End interview" and a "More round actions" menu that holds "Discard round". A press on the step time opens the list of
   steps with their used and planned minutes; a press on a step moves there. A thin line under the header repeats the plan.
   On a phone, Problem, the sound switch and Pause move into the menu.
-- Bar under the header: the goal of the current step. In a timed round, when the step's planned time is used, the time turns
-  amber and counts over ("+0:12"), a soft two-tone sound plays once, and the bar offers "Go to <next step>" with the time
-  that step has left. The interviewer says one short line at the next pause (section 5.5). The app never moves the
+- Bar under the header: the goal of the current step and a quiet "Next: <next step>" button, which moves there at any time
+  (none on the last step). In a timed round, when the step's planned time is used, the time turns amber and counts over
+  ("+0:12"), a soft two-tone sound plays once, and the button becomes a filled "Go to <next step>" beside the time that
+  step has left. The interviewer says one short line at the next pause (section 5.5). The app never moves the
   candidate. The sound can be turned off, and the browser remembers the choice.
 - "Problem" opens a pane beside the work with the opening question and the goal of the step.
 - The confirm for End interview says it ends the round and runs the scored debrief; holding the button ends at once. The

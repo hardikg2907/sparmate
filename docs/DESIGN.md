@@ -144,7 +144,7 @@ The week in numbers and its focus skill, skills over time per round type, then e
  ┌──────────────────────────────────────────────────────────────────────────────┐
  │ ←  URL Shortener  Interview      9:24 High-level design   20:08 left   ⟨⋯⟩   │ 52 px
  ├━━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────────────────────────────────────  │  3 px
- │ The step's goal, or "Go to Deep dives" when its time is used      ⟨views⟩    │ 46 px
+ │ The step's goal                          Next: Deep dives         ⟨views⟩    │ 46 px
  ├───┬──────────────────────────────────────────────────────┬───────────────────┤
  │ ▢ │                                                      │ older messages    │
  │ ▢ │                  board, or code and console          │ the newest        │
@@ -156,8 +156,10 @@ The week in numbers and its focus skill, skills over time per round type, then e
 - **Time is one small item.** The time left in the step and the step's name sit in the middle of the header, and the time
   left in the round is small grey text at the right. The 3 px line under the header repeats the plan in grey and is
   decoration. A press on the time opens the list of steps with used and planned minutes, and a press on a step moves there.
+  An arrow after the step's name shows that it opens.
+- **The next step is always in sight.** The sub bar holds a quiet "Next: <next step>" button during the whole step.
 - **Pacing in a timed round.** When a step's planned time is used, the time turns amber and counts over ("+0:12"), two
-  soft tones play once, and the sub bar offers "Go to <next step>" with the time that step has left. The interviewer says
+  soft tones play once, and that button becomes a filled "Go to <next step>" beside the time that step has left. The interviewer says
   one short line at the next pause. Nothing moves the candidate, each step gets one nudge, and minutes saved early roll
   forward. The speaker button turns the sound off and the browser remembers it. Guided and gap-practice rounds count up
   and have no nudge.

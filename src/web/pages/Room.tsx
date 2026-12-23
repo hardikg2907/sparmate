@@ -13,6 +13,7 @@ import {
   ArrowLeftIcon,
   BookIcon,
   CheckIcon,
+  ChevronDownIcon,
   CopyIcon,
   CrossIcon,
   InfoIcon,
@@ -244,9 +245,9 @@ export function RoomView({ ctl, session, theme, studyDir }: RoomViewProps) {
           inert={pauseCover !== null || workHidden}
           aria-hidden={pauseCover !== null || workHidden}
         >
-          <div className="room-toolbar flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5 md:pl-5 lg:h-[46px] lg:flex-nowrap lg:py-0">
+          <div className="room-toolbar flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5 md:pl-5 xl:h-[46px] xl:flex-nowrap xl:py-0">
             <StepPrompt session={session} offsetMs={state.clockOffsetMs} onMove={selectPhase} />
-            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-1.5 lg:shrink-0 lg:flex-nowrap">
+            <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-1.5 xl:shrink-0 xl:flex-nowrap">
               {lld ? <WorkTabs tab={tab} onChange={setTab} errorCount={errorCount} /> : null}
               {boardShown ? (
                 <BoardViews
@@ -658,6 +659,7 @@ function TimeButton({
           <span className="sr-only">{!timed ? " elapsed, " : over ? " over the planned time, " : " left in this step, "}</span>
           <span className="max-w-[18ch] truncate text-ui text-muted-foreground max-md:sr-only">{label}</span>
           <span className="sr-only">. Show all steps</span>
+          <ChevronDownIcon size={14} className="-ml-1 shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -694,29 +696,35 @@ function TimeButton({
   );
 }
 
-/** What the current step must produce, or, once its time is used, the way on to the next one. The app never moves him. */
+/**
+ * What the current step must produce, and the way on to the next one. The app never moves him, so the button is there
+ * for the whole step and only stands out once the step's time is used.
+ */
 function StepPrompt({ session, offsetMs, onMove }: { session: PublicSession; offsetMs: number; onMove: (phase: string) => void }) {
   const roundMs = useRoundMs(session, offsetMs);
-  const pace = isTimedRound(session) && session.status !== "ended" ? stepPace(session.phasePlan, session.phase, roundMs) : null;
-  if (pace?.next && pace.overMs > 0) {
-    const next = pace.next;
-    return (
-      <div className="flex min-w-0 flex-1 items-center gap-3 max-lg:basis-full">
-        <Button variant="default" size="sm" className="max-md:h-10" onClick={() => onMove(next.id)}>
-          Go to {next.label}
-        </Button>
-        <p className="min-w-0 text-ui text-muted-foreground lg:truncate">
-          or finish this thought first.{pace.nextLeftMs >= 60_000 ? ` ${next.label} now has ${shortClock(pace.nextLeftMs)}` : null}
-        </p>
-      </div>
-    );
-  }
-  const phase = phasesFor(session.track).find((p) => p.id === session.phase);
-  if (!phase) return <span className="min-w-0 flex-1" />;
+  const ended = session.status === "ended";
+  const pace = isTimedRound(session) && !ended ? stepPace(session.phasePlan, session.phase, roundMs) : null;
+  const goal = phasesFor(session.track).find((p) => p.id === session.phase)?.goal;
+  const at = session.phasePlan.findIndex((p) => p.id === session.phase);
+  const next = ended || at < 0 ? undefined : session.phasePlan[at + 1];
+  const over = pace?.next && pace.overMs > 0 ? pace : null;
   return (
-    <p className="min-w-0 flex-1 truncate text-ui text-muted-foreground max-lg:basis-full" title={phase.goal}>
-      {phase.goal}
-    </p>
+    <div className="flex min-w-0 flex-1 items-center gap-3 max-xl:basis-full">
+      {over && next ? (
+        <p className="min-w-0 flex-1 text-ui text-muted-foreground xl:truncate">
+          Finish your thought first.{over.nextLeftMs >= 60_000 ? ` ${next.label} now has ${shortClock(over.nextLeftMs)}` : null}
+        </p>
+      ) : (
+        <p className="min-w-0 flex-1 truncate text-ui text-muted-foreground" title={goal}>
+          {goal}
+        </p>
+      )}
+      {next ? (
+        <Button variant={over ? "default" : "ghost"} size="sm" className="shrink-0 max-md:h-10" onClick={() => onMove(next.id)}>
+          {over ? "Go to" : "Next:"} {next.label}
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
